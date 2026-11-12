@@ -1,7 +1,7 @@
 import React from 'react';
 import dayjs from 'dayjs';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { restBaseUrl } from '@openmrs/esm-framework';
 import { useHandleMutate } from '../utils';
@@ -56,10 +56,6 @@ const setup = ({
 };
 
 describe('StockHomeInventoryCard', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('says there are no alerts, without View All, when no batch expires within 6 months', () => {
     setup({ batches: [batch('LATER', 400)] });
 
