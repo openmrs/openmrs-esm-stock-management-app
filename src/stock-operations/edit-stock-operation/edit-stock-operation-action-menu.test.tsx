@@ -25,11 +25,11 @@ const mockUseStockOperationAndItems = vi.mocked(useStockOperationAndItems);
 const mockUseFilteredOperationTypesByRoles = vi.mocked(useFilteredOperationTypesByRoles);
 const mockLaunchWorkspace = vi.mocked(launchStockoperationAddOrEditWorkSpace);
 
-const receiptType = { uuid: 'receipt-type-uuid', name: 'Receipt' } as StockOperationType;
+const receiptType = { operationType: 'receipt', name: 'Receipt' } as StockOperationType;
 const stockOperation = {
   uuid: 'operation-uuid',
   operationNumber: 'RCPT-0001',
-  operationTypeUuid: 'receipt-type-uuid',
+  operationType: 'receipt',
 } as StockOperationDTO;
 
 describe('EditStockOperationActionMenu', () => {

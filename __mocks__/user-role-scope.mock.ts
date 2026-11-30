@@ -38,8 +38,8 @@ export const userRoleScopeMock: UserRoleScope = {
   enabled: true,
   operationTypes: roleScopeOperationTypes.map((operation) => ({
     ...auditFields,
-    uuid: `scope-operation-${operation.uuid}`,
-    operationTypeUuid: operation.uuid,
+    uuid: `scope-operation-${operation.operationType}`,
+    operationType: operation.operationType,
     operationTypeName: operation.name,
   })),
   locations: [

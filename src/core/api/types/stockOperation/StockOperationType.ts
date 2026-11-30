@@ -1,9 +1,7 @@
-import { type BaseOpenmrsData } from '../BaseOpenmrsData';
 import { type LocationType } from './LocationType';
 
-export interface StockOperationType extends BaseOpenmrsData {
+export interface StockOperationType {
   name: string;
-  description: string;
   operationType: string;
   hasSource: boolean;
   sourceType: LocationType;
@@ -17,7 +15,6 @@ export interface StockOperationType extends BaseOpenmrsData {
 }
 
 export interface StockOperationTypeLocationScope {
-  uuid: string;
   locationTag: string;
   isSource: string;
   isDestination: string;

@@ -70,7 +70,6 @@ const requisition = {
 
 const savedIssue = {
   uuid: 'issue-uuid',
-  operationTypeUuid: stockIssueOperationtypeMock.uuid,
   operationType: 'stockissue',
   status: 'NEW',
   sourceUuid: 'issue-source-uuid',
@@ -303,7 +302,6 @@ describe('StockOperationForm editing a saved receipt', () => {
     const user = userEvent.setup();
     const savedReceipt = {
       uuid: 'receipt-uuid',
-      operationTypeUuid: receiptOperationTypeMock.uuid,
       operationType: 'receipt',
       status: 'NEW',
       sourceUuid: 'issue-source-uuid',

@@ -23,7 +23,7 @@ vi.mock('../../utils', () => ({ useHandleMutate: vi.fn(() => vi.fn()) }));
 const stockRole = { uuid: 'stock-role-uuid', display: 'Inventory Clerk' };
 const otherRole = { uuid: 'other-role-uuid', display: 'Provider' };
 const jane = { uuid: 'user-uuid', display: 'Jane Doe', roles: [stockRole, otherRole] };
-const operationType = { uuid: 'operation-type-uuid', name: 'Receipt' };
+const operationType = { operationType: 'receipt', name: 'Receipt' };
 const location = { id: 'location-uuid', name: 'Main Store' };
 
 const savedScope = {
@@ -37,7 +37,7 @@ const savedScope = {
   permanent: false,
   activeFrom: '2020-01-15T00:00:00.000+0000',
   activeTo: '2020-02-20T00:00:00.000+0000',
-  operationTypes: [{ operationTypeUuid: operationType.uuid, operationTypeName: operationType.name }],
+  operationTypes: [{ operationType: operationType.operationType, operationTypeName: operationType.name }],
   locations: [{ locationUuid: location.id, locationName: location.name, enableDescendants: false }],
 } as unknown as UserRoleScope;
 
@@ -290,6 +290,7 @@ describe('AddStockUserRoleScope', () => {
             role: 'Inventory Clerk',
             enabled: false,
             permanent: true,
+            operationTypes: [expect.objectContaining({ operationType: 'receipt', operationTypeName: 'Receipt' })],
           }),
         ),
       );
