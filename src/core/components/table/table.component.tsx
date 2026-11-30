@@ -170,7 +170,7 @@ const DataList: React.FC<ListProps> = ({ columns, data, children, totalItems, go
                   </Tile>
                 </div>
               )}
-              {(totalItems || data?.length) > 0 && (
+              {rows.length > 0 && (totalItems || data?.length) > 0 && (
                 <Pagination
                   forwardText={t('nextPage', 'Next page')}
                   backwardText={t('previousPage', 'Previous page')}

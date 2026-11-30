@@ -247,7 +247,7 @@ const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
                 <Tile className={styles.tile}>
                   <div className={styles.tileContent}>
                     <p className={styles.content}>{t('noStockItemsToDisplay', 'No stock items to display')}</p>
-                    {(searchInput || isDrug != null) && (
+                    {Boolean(searchInput || isDrug) && (
                       <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
                     )}
                   </div>
