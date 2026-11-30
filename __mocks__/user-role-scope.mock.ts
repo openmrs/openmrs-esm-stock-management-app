@@ -17,7 +17,6 @@ const auditFields: Omit<BaseOpenmrsData, 'uuid'> = {
 export const roleScopeOperationTypes = operationTypesMock.map(
   (operation): StockOperationType => ({
     ...operation,
-    ...auditFields,
     hasRecipient: false,
     recipientRequired: false,
     sourceType: operation.hasSource ? 'Location' : null,

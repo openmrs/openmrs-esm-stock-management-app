@@ -419,7 +419,7 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
               {stockOperations?.length > 0 &&
                 stockOperations.map((type) => {
                   return (
-                    <div className={styles.flexRow}>
+                    <div className={styles.flexRow} key={type.operationType}>
                       <Checkbox
                         checked={isOperationChecked(type)}
                         className={styles.checkbox}

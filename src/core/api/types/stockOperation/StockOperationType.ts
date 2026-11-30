@@ -16,8 +16,8 @@ export interface StockOperationType {
 
 export interface StockOperationTypeLocationScope {
   locationTag: string;
-  isSource: string;
-  isDestination: string;
+  isSource: boolean;
+  isDestination: boolean;
 }
 
 export enum OperationType {
