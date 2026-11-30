@@ -19,19 +19,16 @@ import {
   TableHeader,
   TableRow,
   TableToolbar,
-  TableToolbarAction,
   TableToolbarContent,
-  TableToolbarMenu,
   TableToolbarSearch,
   Tile,
 } from '@carbon/react';
 import { ArrowRight } from '@carbon/react/icons';
 import { useTranslation } from 'react-i18next';
-import { isDesktop, restBaseUrl, useConfig, useSession } from '@openmrs/esm-framework';
+import { isDesktop, useConfig, useSession } from '@openmrs/esm-framework';
 import { type ConfigObject } from '../config-schema';
 import { DATE_PICKER_CONTROL_FORMAT, DATE_PICKER_FORMAT, StockFilters } from '../constants';
 import { formatDisplayDate, getDatePickerLocale } from '../core/utils/datetimeUtils';
-import { useHandleMutate } from '../utils';
 import { ResourceRepresentation } from '../core/api/api';
 import { useDebounce } from '../core/hooks/debounce-hook';
 import { useStockOperationPages } from './stock-operations-table.resource';
@@ -49,12 +46,7 @@ interface StockOperationsTableProps {
 const StockOperations: React.FC<StockOperationsTableProps> = () => {
   const { t } = useTranslation();
   const session = useSession();
-  const handleMutate = useHandleMutate();
   const { stockSourceTypeUUID } = useConfig<ConfigObject>();
-
-  const handleRefresh = () => {
-    handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
-  };
 
   const [selectedFromDate, setSelectedFromDate] = useState(null);
   const [selectedToDate, setSelectedToDate] = useState(null);
@@ -241,80 +233,78 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
                   <StockOperationsFilters filterName={StockFilters.STATUS} onFilterChange={handleOnFilterChange} />
                   <StockOperationsFilters filterName={StockFilters.OPERATION} onFilterChange={handleOnFilterChange} />
                 </div>
-                <TableToolbarMenu>
-                  <TableToolbarAction className={styles.toolbarMenuAction} onClick={handleRefresh}>
-                    {t('refresh', 'Refresh')}
-                  </TableToolbarAction>
-                </TableToolbarMenu>
 
                 <StockOperationTypesSelector />
               </TableToolbarContent>
             </TableToolbar>
-            <Table {...getTableProps()}>
-              <TableHead>
-                <TableRow>
-                  <TableExpandHeader />
-                  {headers.map(
-                    (header: any) =>
-                      header.key !== 'details' && (
-                        <TableHeader
-                          {...getHeaderProps({
-                            header,
-                            isSortable: header.isSortable,
-                          })}
-                          className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
-                          key={`${header.key}`}
-                        >
-                          {header.header?.content ?? header.header}
-                        </TableHeader>
-                      ),
-                  )}
-                  <TableHeader></TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows?.map((row: any) => {
-                  const props = getRowProps({ row });
-                  const expandedRowProps = getExpandedRowProps({ row });
-                  const operation = itemsById.get(row.id);
-                  return (
-                    <React.Fragment key={row.id}>
-                      <TableExpandRow className={isDesktop ? styles.desktopRow : styles.tabletRow} {...props}>
-                        {row.cells.map((cell) => (
-                          <TableCell key={cell.id}>
-                            {cell?.info?.header === 'stockOperationItems' ? (
-                              <span>
-                                <span>{cell.value.commonNames}</span>
-                                {cell.value.more > 0 && (
-                                  <Link onClick={() => expandRow(row.id)}>{`...(${cell.value.more} more)`}</Link>
-                                )}
-                              </span>
-                            ) : cell?.info?.header === 'status' ? (
-                              <StockOperationStatusTag status={cell.value} />
-                            ) : (
-                              cell.value
-                            )}
-                          </TableCell>
-                        ))}
-                      </TableExpandRow>
-                      {row.isExpanded && operation ? (
-                        <TableExpandedRow colSpan={headers.length + 2}>
-                          <StockOperationExpandedRow model={operation} />
-                        </TableExpandedRow>
-                      ) : (
-                        <TableExpandedRow className={styles.hiddenRow} colSpan={headers.length + 2} />
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-            {rows.length === 0 && !isLoading && !error ? (
+            {rows.length > 0 ? (
+              <Table {...getTableProps()}>
+                <TableHead>
+                  <TableRow>
+                    <TableExpandHeader />
+                    {headers.map(
+                      (header: any) =>
+                        header.key !== 'details' && (
+                          <TableHeader
+                            {...getHeaderProps({
+                              header,
+                              isSortable: header.isSortable,
+                            })}
+                            className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
+                            key={`${header.key}`}
+                          >
+                            {header.header?.content ?? header.header}
+                          </TableHeader>
+                        ),
+                    )}
+                    <TableHeader></TableHeader>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {rows?.map((row: any) => {
+                    const props = getRowProps({ row });
+                    const expandedRowProps = getExpandedRowProps({ row });
+                    const operation = itemsById.get(row.id);
+                    return (
+                      <React.Fragment key={row.id}>
+                        <TableExpandRow className={isDesktop ? styles.desktopRow : styles.tabletRow} {...props}>
+                          {row.cells.map((cell) => (
+                            <TableCell key={cell.id}>
+                              {cell?.info?.header === 'stockOperationItems' ? (
+                                <span>
+                                  <span>{cell.value.commonNames}</span>
+                                  {cell.value.more > 0 && (
+                                    <Link onClick={() => expandRow(row.id)}>{`...(${cell.value.more} more)`}</Link>
+                                  )}
+                                </span>
+                              ) : cell?.info?.header === 'status' ? (
+                                <StockOperationStatusTag status={cell.value} />
+                              ) : (
+                                cell.value
+                              )}
+                            </TableCell>
+                          ))}
+                        </TableExpandRow>
+                        {row.isExpanded && operation ? (
+                          <TableExpandedRow colSpan={headers.length + 2}>
+                            <StockOperationExpandedRow model={operation} />
+                          </TableExpandedRow>
+                        ) : (
+                          <TableExpandedRow className={styles.hiddenRow} colSpan={headers.length + 2} />
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            ) : !isLoading && !error ? (
               <div className={styles.tileContainer}>
                 <Tile className={styles.tile}>
                   <div className={styles.tileContent}>
                     <p className={styles.content}>{t('noOperationsToDisplay', 'No stock operations to display')}</p>
-                    <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
+                    {Boolean(filterApplied) && (
+                      <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
+                    )}
                   </div>
                 </Tile>
               </div>
@@ -327,7 +317,7 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
           </TableContainer>
         )}
       </DataTable>
-      {items.length > 0 && (
+      {totalItems > 0 && (
         <Pagination
           page={currentPage}
           pageSize={currentPageSize}
