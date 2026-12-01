@@ -37,10 +37,19 @@ interface ListProps {
   children?: (renderProps: DataTableRenderProps) => React.ReactElement;
   totalItems?: number;
   goToPage?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
   hasToolbar?: boolean;
 }
 
-const DataList: React.FC<ListProps> = ({ columns, data, children, totalItems, goToPage, hasToolbar = true }) => {
+const DataList: React.FC<ListProps> = ({
+  columns,
+  data,
+  children,
+  totalItems,
+  goToPage,
+  onPageSizeChange,
+  hasToolbar = true,
+}) => {
   const { t } = useTranslation();
   const layout = useLayoutType();
   const isTablet = useLayoutType() === 'tablet';
@@ -181,6 +190,11 @@ const DataList: React.FC<ListProps> = ({ columns, data, children, totalItems, go
                 onChange={({ pageSize, page }) => {
                   if (pageSize !== currentPageSize) {
                     setPageSize(pageSize);
+                    if (onPageSizeChange) {
+                      onPageSizeChange(pageSize);
+                      goToPage?.(1);
+                      return;
+                    }
                   }
                   if (page !== currentPage) {
                     if (goToPage) {

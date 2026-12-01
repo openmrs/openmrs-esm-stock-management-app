@@ -43,6 +43,27 @@ describe('DataList', () => {
     expect(screen.queryByRole('cell', { name: 'Item 31' })).not.toBeInTheDocument();
   });
 
+  it('passes a new page size to a server-paged table and goes back to its first page', async () => {
+    const user = userEvent.setup();
+    const goToPage = vi.fn();
+    const onPageSizeChange = vi.fn();
+    const data = Array.from({ length: 10 }, (_, index) => ({ name: `Item ${index + 1}` }));
+    render(
+      <DataList
+        columns={columns}
+        data={data}
+        totalItems={25}
+        goToPage={goToPage}
+        onPageSizeChange={onPageSizeChange}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText(/items per page/i), '20');
+
+    expect(onPageSizeChange).toHaveBeenCalledWith(20);
+    expect(goToPage).toHaveBeenCalledWith(1);
+  });
+
   it('handles missing and empty data', () => {
     const { rerender } = render(<DataList columns={columns} data={undefined} />);
 
