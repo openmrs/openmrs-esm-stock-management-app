@@ -1,17 +1,24 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
-import { useLayoutType, isDesktop, useExtensionSlotMeta, ExtensionSlot } from '@openmrs/esm-framework';
+import { useLayoutType, isDesktop, useExtensionSlotMeta, ExtensionSlot, useLeftNav } from '@openmrs/esm-framework';
 import { type DashboardConfig } from '../types';
 import DashboardView from './dashboard-view.component';
 import styles from './home-dashboard.scss';
 
-export default function Dashboard() {
-  const params = useParams();
-  const extensionMetas = useExtensionSlotMeta('stock-page-dashboard-slot');
+export default function Dashboard({ configuration = false }: { configuration?: boolean }) {
+  const { dashboard } = useParams();
+  // Existing bookmarks for the two setup views predate the configuration route.
+  const isConfiguration = configuration || dashboard === 'sources' || dashboard === 'user-scopes';
+  const slotName = isConfiguration ? 'stock-configuration-dashboard-slot' : 'stock-page-dashboard-slot';
+  const extensionMetas = useExtensionSlotMeta(slotName);
   const layout = useLayoutType();
   const dashboards = (Object.values(extensionMetas).filter((e) => Object.keys(e).length) ||
     []) as Array<DashboardConfig>;
-  const activeDashboard = dashboards.find((dashboard) => dashboard.name === params?.dashboard) || dashboards[0];
+  const activeDashboard = dashboards.find(({ name }) => name === dashboard) || dashboards[0];
+  useLeftNav({
+    name: slotName,
+    basePath: `${window.spaBase}/stock-management${isConfiguration ? '/configuration' : ''}`,
+  });
 
   return (
     <div className={styles.homePageWrapper}>
