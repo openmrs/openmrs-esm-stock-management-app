@@ -60,4 +60,18 @@ describe('EditStockOperationActionMenu', () => {
 
     expect(screen.getByRole('button', { name: 'RCPT-0001' })).toBeInTheDocument();
   });
+
+  it('opens Receipt when Adjustment is first and operation types have no UUIDs', async () => {
+    const adjustmentType = { operationType: 'adjustment', name: 'Adjustment' } as StockOperationType;
+    mockUseFilteredOperationTypesByRoles.mockReturnValue({
+      operationTypes: [adjustmentType, receiptType],
+      isLoading: false,
+      error: null,
+    });
+    render(<EditStockOperationActionMenu stockOperation={stockOperation} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'RCPT-0001' }));
+
+    expect(mockLaunchWorkspace).toHaveBeenCalledWith(receiptType, stockOperation, undefined);
+  });
 });

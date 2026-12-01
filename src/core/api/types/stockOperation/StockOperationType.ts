@@ -7,8 +7,6 @@ export interface StockOperationType {
   sourceType: LocationType;
   hasDestination: boolean;
   destinationType: LocationType;
-  hasRecipient: boolean;
-  recipientRequired: boolean;
   availableWhenReserved: boolean;
   allowExpiredBatchNumbers: boolean;
   stockOperationTypeLocationScopes: StockOperationTypeLocationScope[];

@@ -96,6 +96,32 @@ describe('AddStockUserRoleScope', () => {
   });
 
   describe('editing a saved scope', () => {
+    it('checks and saves only the selected operation codes without type UUIDs', async () => {
+      const user = userEvent.setup();
+      vi.mocked(useStockOperationTypes).mockReturnValue({
+        types: { results: [operationType, { operationType: 'disposed', name: 'Disposal' }] },
+        isLoading: false,
+      } as never);
+      renderForm(savedScope);
+
+      const receipt = screen.getByRole('checkbox', { name: 'Receipt' });
+      const disposal = screen.getByRole('checkbox', { name: 'Disposal' });
+      expect(receipt).toBeChecked();
+      expect(disposal).not.toBeChecked();
+
+      await user.click(receipt);
+      await user.click(disposal);
+      await user.click(screen.getByRole('button', { name: /save/i }));
+
+      await waitFor(() =>
+        expect(createOrUpdateUserRoleScope).toHaveBeenCalledWith(
+          expect.objectContaining({
+            operationTypes: [{ operationType: 'disposed', operationTypeName: 'Disposal' }],
+          }),
+        ),
+      );
+    });
+
     it('shows the saved user as read-only, even when they are not in the user search results', () => {
       vi.mocked(useSearchUser).mockReturnValue({ userList: [], setSearchString: vi.fn(), isLoading: false } as never);
       renderForm(savedScope);
