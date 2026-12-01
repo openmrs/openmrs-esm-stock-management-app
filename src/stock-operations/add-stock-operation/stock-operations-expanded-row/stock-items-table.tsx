@@ -12,7 +12,8 @@ import {
   TableRow,
   Tile,
 } from '@carbon/react';
-import { formatDate, parseDate, usePagination } from '@openmrs/esm-framework';
+import { formatDate, usePagination } from '@openmrs/esm-framework';
+import { parseStockExpiryDate } from '../../expiry-date.utils';
 import { type StockOperationItemDTO } from '../../../core/api/types/stockOperation/StockOperationItemDTO';
 import styles from './stock-items-table.scss';
 
@@ -27,7 +28,7 @@ const StockItemsTable: React.FC<Props> = ({ items }) => {
 
   const handleSearch = (item: StockOperationItemDTO) => {
     if (!searchText) return true;
-    return item.commonName.toLowerCase().includes(searchText);
+    return item.commonName?.toLowerCase().includes(searchText.trim().toLowerCase());
   };
   const filtered = items.filter(handleSearch);
   const { results, totalPages, currentPage, goTo } = usePagination(filtered, pageSize);
@@ -63,7 +64,7 @@ const StockItemsTable: React.FC<Props> = ({ items }) => {
       results.map((item, index) => ({
         id: index,
         ...item,
-        expiration: item.expiration ? formatDate(parseDate(`${item.expiration}`)) : '--',
+        expiration: item.expiration ? formatDate(parseStockExpiryDate(item.expiration)) : '--',
       })),
     [results],
   );

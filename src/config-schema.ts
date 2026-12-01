@@ -41,7 +41,19 @@ export const configSchema = {
     _type: Type.String,
     _default: 'Main Store',
     _description:
-      "The name of the location tag for the main store. The source or destination of a new stock operation is prefilled when this is the only tag the operation type allows on that side. It needs to match a tag in the backend's operation type location scopes",
+      'The name of the location tag for the main store. The source or destination of a new stock operation is prefilled when this is the only tag the operation type allows on that side. It needs to match a tag configured for that operation type in the backend',
+  },
+  nonDrugItemsConceptClassUUID: {
+    _type: Type.UUID,
+    _description:
+      'UUID of the concept class that non-drug stock items are chosen from, when nonDrugItemsConceptSetUUID is empty. Defaults to the CIEL Medical supply class',
+    _default: '0dcf23d4-3008-4d8e-b12c-4ec95d1cfd97',
+  },
+  nonDrugItemsConceptSetUUID: {
+    _type: Type.ConceptUuid,
+    _description:
+      'UUID of the concept set that non-drug stock items are chosen from. If empty, the search finds concepts of the class in nonDrugItemsConceptClassUUID',
+    _default: '',
   },
   packingUnitsUUID: {
     _type: Type.ConceptUuid,
@@ -75,7 +87,7 @@ export const configSchema = {
     },
     _default: ['Main Store', 'Main Pharmacy', 'Dispensary', 'Sub Store'],
     _description:
-      "The names of the location tags for stock locations. Locations without one of these tags don't appear in the stock locations table, the user role scope form, stock rules, reports or the location filters. This doesn't change which locations stock operations accept. That comes from each operation type's location scopes in the backend",
+      "The names of the location tags for stock locations. Locations without one of these tags don't appear in the stock locations table, the user role scope form, stock rules, reports or the location filters. This doesn't change which locations stock operations accept; that is configured per operation type in the backend via the stockmanagement.<type>.sourceLocationTags and .destinationLocationTags global properties (blank by default, allowing any location)",
   },
   stockRoleUUIDs: {
     _type: Type.Array,
@@ -119,6 +131,8 @@ export type ConfigObject = {
     name: string;
   };
   mainStoreLocationTag: string;
+  nonDrugItemsConceptClassUUID: string;
+  nonDrugItemsConceptSetUUID: string;
   packingUnitsUUID: string;
   printBalanceOnHand: boolean;
   printItemCost: boolean;
