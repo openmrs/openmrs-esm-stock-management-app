@@ -1,3 +1,5 @@
+import { type StockOperationType } from '../src/core/api/types/stockOperation/StockOperationType';
+
 export const adjustmentOpeationTypeMock = {
   name: 'Adjustment',
   operationType: 'adjustment',
@@ -24,7 +26,7 @@ export const adjustmentOpeationTypeMock = {
       isDestination: false,
     },
   ],
-};
+} satisfies StockOperationType;
 
 export const disposalOperationTypeMock = {
   name: 'Disposal',
@@ -52,7 +54,7 @@ export const disposalOperationTypeMock = {
       isDestination: false,
     },
   ],
-};
+} satisfies StockOperationType;
 
 export const tranferOutOperationTypeMock = {
   name: 'Transfer Out',
@@ -70,7 +72,7 @@ export const tranferOutOperationTypeMock = {
       isDestination: false,
     },
   ],
-};
+} satisfies StockOperationType;
 
 export const receiptOperationTypeMock = {
   name: 'Receipt',
@@ -88,7 +90,7 @@ export const receiptOperationTypeMock = {
       isDestination: true,
     },
   ],
-};
+} satisfies StockOperationType;
 
 export const returnOperationTypeMock = {
   name: 'Return',
@@ -116,7 +118,7 @@ export const returnOperationTypeMock = {
       isDestination: true,
     },
   ],
-};
+} satisfies StockOperationType;
 
 export const stockIssueOperationtypeMock = {
   name: 'Stock Issue',
@@ -144,7 +146,7 @@ export const stockIssueOperationtypeMock = {
       isDestination: false,
     },
   ],
-};
+} satisfies StockOperationType;
 
 export const requisitionOperationTypeMock = {
   name: 'Requisition',
@@ -172,7 +174,7 @@ export const requisitionOperationTypeMock = {
       isDestination: true,
     },
   ],
-};
+} satisfies StockOperationType;
 
 export const stockTakeOperationTypeMock = {
   name: 'Stock Take',
@@ -200,7 +202,7 @@ export const stockTakeOperationTypeMock = {
       isDestination: false,
     },
   ],
-};
+} satisfies StockOperationType;
 
 export const openingStockOperationTypeMock = {
   name: 'Opening Stock',
@@ -228,7 +230,7 @@ export const openingStockOperationTypeMock = {
       isDestination: false,
     },
   ],
-};
+} satisfies StockOperationType;
 
 export const operationTypesMock = [
   adjustmentOpeationTypeMock,
