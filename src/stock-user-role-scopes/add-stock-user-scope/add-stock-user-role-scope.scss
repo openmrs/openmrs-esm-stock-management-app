@@ -27,6 +27,12 @@
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); /* Adjust the values as needed */
   gap: 16px; /* Adjust the gap between checkboxes */
   align-items: center;
+
+  // Carbon gives the last checkbox in a container a smaller bottom margin, which puts it out of line with its row
+  :global(.cds--checkbox-wrapper),
+  :global(.cds--checkbox-wrapper:last-of-type) {
+    margin-block-end: 0;
+  }
 }
 
 .hr {
@@ -99,4 +105,9 @@
 .flexRow {
   display: flex;
   align-items: center;
+
+  // Keep the toggle beside its location's name instead of at the far end of the cell
+  :global(.cds--checkbox-wrapper) {
+    flex: 0 1 auto;
+  }
 }
