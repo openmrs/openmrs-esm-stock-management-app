@@ -5,7 +5,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Button,
   FilterableMultiSelect,
-  FormGroup,
   InlineNotification,
   ModalBody,
   ModalFooter,
@@ -17,7 +16,6 @@ import { getCoreTranslation } from '@openmrs/esm-framework';
 import { useTranslation } from 'react-i18next';
 import { type locationData } from '../stock-items/types';
 import { useLocationTags } from './stock-locations-table.resource';
-import styles from './stock-locations-table.scss';
 
 const LocationAdministrationSchema = z.object({
   name: z.string().max(255),
@@ -88,47 +86,43 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
       <ModalHeader closeModal={close} title={headerTitle} />
       <ModalBody hasScrollingContent>
         <form id="stock-location-form" onSubmit={handleSubmit(onSubmit, onError)}>
-          <Stack gap={3}>
-            <FormGroup legendText={''}>
-              <Controller
-                name="name"
-                control={control}
-                rules={{ required: true }}
-                render={({ field, fieldState }) => (
-                  <>
-                    <TextInput
-                      id="location"
-                      labelText={t('locationName', 'Location name')}
-                      placeholder={t('locationPlaceholder', 'Add a location')}
-                      invalidText={fieldState.error?.message}
-                      {...field}
-                    />
-                  </>
-                )}
-              />
-              <div className={styles.loaderContainer}>
-                <Controller
-                  name="tags"
-                  control={control}
-                  render={({ field }) => (
-                    <FilterableMultiSelect
-                      id="tag"
-                      titleText={t('selectTags', 'Select tags')}
-                      helperText={t('selectTagsHelper', 'Select one or more tags for this location')}
-                      items={Tags ?? []}
-                      {...field}
-                      itemToString={(item) => {
-                        if (item && typeof item === 'object' && 'display' in item) {
-                          return (item as { display: string }).display;
-                        }
-                        return '';
-                      }}
-                      selectionFeedback="top-after-reopen"
-                    />
-                  )}
+          <Stack gap={5}>
+            <Controller
+              name="name"
+              control={control}
+              rules={{ required: true }}
+              render={({ field, fieldState }) => (
+                <TextInput
+                  id="location"
+                  labelText={t('locationName', 'Location name')}
+                  placeholder={t('locationPlaceholder', 'Add a location')}
+                  invalid={!!fieldState.error}
+                  invalidText={fieldState.error?.message}
+                  {...field}
                 />
-              </div>
-            </FormGroup>
+              )}
+            />
+            <Controller
+              name="tags"
+              control={control}
+              render={({ field }) => (
+                <FilterableMultiSelect
+                  id="tag"
+                  autoAlign
+                  titleText={t('selectTags', 'Select tags')}
+                  helperText={t('selectTagsHelper', 'Select one or more tags for this location')}
+                  items={Tags ?? []}
+                  {...field}
+                  itemToString={(item) => {
+                    if (item && typeof item === 'object' && 'display' in item) {
+                      return (item as { display: string }).display;
+                    }
+                    return '';
+                  }}
+                  selectionFeedback="top-after-reopen"
+                />
+              )}
+            />
 
             {showErrorNotification && (
               <InlineNotification

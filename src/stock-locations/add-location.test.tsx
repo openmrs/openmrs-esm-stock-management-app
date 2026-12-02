@@ -71,6 +71,17 @@ describe('create location modal', () => {
     expect(mutate).toHaveBeenCalledOnce();
   });
 
+  it('marks a name that is too long on the field', async () => {
+    const user = userEvent.setup();
+    render(<NewLocationModal close={vi.fn()} mutate={vi.fn()} />);
+    const name = screen.getByRole('textbox', { name: 'Location name' });
+    await user.click(name);
+    await user.paste('x'.repeat(256));
+
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByText(/at most 255 character/)).toBeInTheDocument();
+  });
+
   it('cancels without submitting', async () => {
     const user = userEvent.setup();
     const close = vi.fn();
