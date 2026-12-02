@@ -3,10 +3,11 @@
 @use '@carbon/colors';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
+// Fills the workspace so each step scrolls its own content and the step list and buttons stay in view
 .layer {
   display: flex;
   flex-direction: row;
-  min-block-size: 100%;
+  block-size: 100%;
 }
 
 // Styled like the Carbon vertical tabs in the stock item workspace
@@ -16,6 +17,7 @@
   flex: 0 0 13rem;
   background-color: $ui-01;
   box-shadow: inset -1px 0 $ui-03;
+  overflow-y: auto;
 }
 
 .stepperItem {

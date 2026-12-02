@@ -14,12 +14,17 @@
 // A step fills the stepper's content column so its actions sit at the bottom of the workspace
 .step {
   flex: 1;
+  min-block-size: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
+// The step's content scrolls on its own so its buttons stay at the bottom
 .grid {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
   padding: layout.$spacing-05;
 }
 
