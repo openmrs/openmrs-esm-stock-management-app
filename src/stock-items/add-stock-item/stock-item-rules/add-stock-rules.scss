@@ -1,14 +1,39 @@
 @use '@carbon/type';
 @use '@carbon/layout';
 @use '@carbon/colors';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
+// The content scrolls and the buttons stay pinned to the bottom of the workspace
 .formContainer {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   width: 100%;
   height: 100%;
-  padding: layout.$spacing-03;
+}
+
+.formContent {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: layout.$spacing-05;
+}
+
+// Style each group's legend as a section heading, so it doesn't read like the field labels below it
+.section > :global(legend.cds--label) {
+  @include type.type-style('heading-compact-02');
+  color: $text-02;
+  margin-bottom: layout.$spacing-05;
+}
+
+.checkboxRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: layout.$spacing-05;
+}
+
+.description {
+  @include type.type-style('body-compact-01');
+  color: $text-02;
 }
 
 .button {
@@ -21,6 +46,7 @@
 
 .buttonSet {
   display: flex;
+  flex-shrink: 0;
   justify-content: space-between;
   width: 100%;
 }
