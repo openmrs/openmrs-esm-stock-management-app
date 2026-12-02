@@ -371,6 +371,7 @@
   "selectSourceType": "Select source type",
   "selectTags": "Select tags",
   "selectTagsHelper": "Select one or more tags for this location",
+  "selectUserFirst": "Select a user to see their stock roles",
   "source": "Source",
   "sources": "Sources",
   "sourceType": "Source type",

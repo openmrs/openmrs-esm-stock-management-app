@@ -340,8 +340,14 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
           )}
           <Select
             id="select-role"
+            // The roles on offer are the selected user's stock roles
+            disabled={!formModel?.userUuid}
             helperText={
-              user?.uuid && roleOptions.length === 0 ? t('noStockRoles', 'This user has no stock roles') : undefined
+              !formModel?.userUuid
+                ? t('selectUserFirst', 'Select a user to see their stock roles')
+                : user?.uuid && roleOptions.length === 0
+                ? t('noStockRoles', 'This user has no stock roles')
+                : undefined
             }
             invalid={!!errors.role}
             invalidText={errors.role}

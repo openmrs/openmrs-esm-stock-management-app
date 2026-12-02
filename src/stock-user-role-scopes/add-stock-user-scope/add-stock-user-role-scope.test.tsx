@@ -148,6 +148,20 @@ describe('AddStockUserRoleScope', () => {
   });
 
   describe('role list', () => {
+    it('is disabled until a user is chosen', async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      const role = screen.getByRole('combobox', { name: 'Role' });
+      expect(role).toBeDisabled();
+      expect(screen.getByText('Select a user to see their stock roles')).toBeInTheDocument();
+
+      await selectUser(user);
+
+      expect(role).toBeEnabled();
+      expect(screen.queryByText('Select a user to see their stock roles')).not.toBeInTheDocument();
+    });
+
     it('only offers stock roles once the user has loaded', async () => {
       const user = userEvent.setup();
       renderForm();
