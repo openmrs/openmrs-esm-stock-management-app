@@ -214,6 +214,7 @@
   "locationCreatedSuccessfully": "Location {{locationName}} was created successfully.",
   "locationCreatedTitle": "Location created",
   "locationName": "Location name",
+  "locationNameRequired": "Location name is required",
   "locationPlaceholder": "Add a location",
   "locations": "Locations",
   "locationsDescription": "Select the locations this scope applies to. Turn on a location's toggle to include the locations under it.",

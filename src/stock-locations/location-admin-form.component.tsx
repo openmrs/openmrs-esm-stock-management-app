@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { z } from 'zod';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,10 +7,6 @@ import { getCoreTranslation } from '@openmrs/esm-framework';
 import { useTranslation } from 'react-i18next';
 import { type locationData } from '../stock-items/types';
 import { useLocationTags } from './stock-locations-table.resource';
-
-const LocationAdministrationSchema = z.object({
-  name: z.string().max(255),
-});
 
 interface LocationAdministrationFormProps {
   close: () => void;
@@ -28,6 +24,14 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
 }) => {
   const { t } = useTranslation();
 
+  const locationSchema = useMemo(
+    () =>
+      z.object({
+        name: z.string().trim().min(1, t('locationNameRequired', 'Location name is required')).max(255),
+      }),
+    [t],
+  );
+
   // Location tag types
   const { locationTagList: Tags } = useLocationTags();
 
@@ -38,7 +42,7 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
     formState: { isDirty, isSubmitting },
   } = useForm<locationData>({
     mode: 'all',
-    resolver: zodResolver(LocationAdministrationSchema),
+    resolver: zodResolver(locationSchema),
     defaultValues: {
       name: initialData.name || '',
       tags: initialData.tags || [],
@@ -53,7 +57,7 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
       name: formDataFormSubmission.name,
       tags: locationTagsUuid,
     };
-    const result = LocationAdministrationSchema.safeParse(formData);
+    const result = locationSchema.safeParse(formData);
     if (result.success) {
       return handleCreateQuestion(payload);
     }
