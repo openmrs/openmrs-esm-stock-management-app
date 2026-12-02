@@ -73,4 +73,16 @@ describe('StockItemForm quantity', () => {
     expect(quantity).toHaveAccessibleDescription('Required');
     expect(screen.queryByText(/received nan/i)).not.toBeInTheDocument();
   });
+
+  it('asks for the quantity when it is typed and then cleared on an adjustment line', async () => {
+    const user = userEvent.setup();
+    renderItemForm(adjustmentOpeationTypeMock);
+
+    const quantity = screen.getByRole('spinbutton', { name: 'Quantity' });
+    await user.type(quantity, '5');
+    await user.clear(quantity);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(quantity).toHaveAccessibleDescription('Required');
+  });
 });
