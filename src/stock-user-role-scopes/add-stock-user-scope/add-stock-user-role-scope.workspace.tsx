@@ -429,7 +429,10 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
             legendText={t('locations', 'Locations')}
           >
             <p className={styles.subTitle}>
-              {t('toggleMessage', 'Use the toggle to apply this scope to the locations under the selected location.')}
+              {t(
+                'locationsDescription',
+                "Select the locations this scope applies to. Turn on a location's toggle to include the locations under it.",
+              )}
             </p>
             <div className={classNames(styles.checkboxGrid, styles.locationGrid)}>
               {stockLocations?.length > 0 &&
