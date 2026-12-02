@@ -112,6 +112,23 @@ describe('CreateReport', () => {
       await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Location' })).not.toBeInTheDocument());
       expect(screen.getByRole('combobox', { name: 'Report name' })).toHaveValue('');
     });
+
+    it('starts the report over when it is cleared and chosen again', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Stock Expiry Report');
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
+
+      await user.click(screen.getByRole('button', { name: 'Clear selected item' }));
+      await selectReport(user, 'Stock Expiry Report');
+      typeDate('Start date', '01/01/2026');
+      typeDate('End date', '31/01/2026');
+      await save(user);
+
+      expect(screen.getByRole('combobox', { name: 'Location' })).toHaveValue('');
+      expect(await screen.findByText(/location/i, { selector: '.cds--form-requirement' })).toBeInTheDocument();
+      expect(createBatchJob).not.toHaveBeenCalled();
+    });
   });
 
   describe('saving an incomplete form', () => {

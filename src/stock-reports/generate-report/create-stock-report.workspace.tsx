@@ -246,6 +246,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
     handleSubmit,
     control,
     formState: { errors, defaultValues, isDirty },
+    reset,
     setValue,
   } = useForm<StockReportSchema>({
     mode: 'all',
@@ -490,6 +491,10 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
                 itemToString={(item) => item?.name ?? ''}
                 placeholder={t('filter', 'Filter...')}
                 onChange={({ selectedItem }) => {
+                  // Clearing the report hides its fields, so drop their values too
+                  if (!selectedItem) {
+                    reset();
+                  }
                   onChange(selectedItem?.name ?? '');
                   handleReportNameChange(selectedItem?.name ?? '');
                 }}
