@@ -114,7 +114,9 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
   const handleReportNameChange = (name: string) => {
     setSelectedReportName(name);
   };
-
+  const isExpiryReport =
+    (Array.isArray(reportTypes) ? reportTypes.find((p) => p.name === selectedReportName) : undefined)?.systemName ===
+    'STOCK_EXPIRY_REPORT';
   useEffect(() => {
     let hasResetParameters = false;
     if (selectedReportName) {
@@ -531,7 +533,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
               render={({ field: { onChange, value } }) => (
                 <DatePicker
                   datePickerType="single"
-                  maxDate={formatForDatePicker(today())}
+                  maxDate={isExpiryReport ? undefined : formatForDatePicker(today())}
                   locale={getDatePickerLocale(session?.locale)}
                   dateFormat={DATE_PICKER_CONTROL_FORMAT}
                   invalid={!!errors?.startDate?.message}
@@ -555,7 +557,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
               render={({ field: { onChange, value } }) => (
                 <DatePicker
                   datePickerType="single"
-                  maxDate={formatForDatePicker(today())}
+                  maxDate={isExpiryReport ? undefined : formatForDatePicker(today())}
                   locale={getDatePickerLocale(session?.locale)}
                   dateFormat={DATE_PICKER_CONTROL_FORMAT}
                   invalid={!!errors?.endDate?.message}
@@ -732,7 +734,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
               <Controller
                 control={control}
                 name="fullFillment"
-                render={({ field: { onChange, value } }) => (
+                render={({ field: { onChange, value = [] } }) => (
                   <>
                     <Checkbox
                       id="allFulfillment"
