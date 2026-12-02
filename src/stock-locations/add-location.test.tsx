@@ -71,6 +71,39 @@ describe('create location modal', () => {
     expect(mutate).toHaveBeenCalledOnce();
   });
 
+  it('marks a name that is too long on the field', async () => {
+    const user = userEvent.setup();
+    render(<NewLocationModal close={vi.fn()} mutate={vi.fn()} />);
+    const name = screen.getByRole('textbox', { name: 'Location name' });
+    await user.click(name);
+    await user.paste('x'.repeat(256));
+
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByText(/at most 255 character/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(screen.getAllByText(/at most 255 character/)).toHaveLength(1);
+    expect(saveLocation).not.toHaveBeenCalled();
+  });
+
+  it.each(['', '   '])('marks a blank name (%j) on the field and does not save it', async (blankName) => {
+    const user = userEvent.setup();
+    render(<NewLocationModal close={vi.fn()} mutate={vi.fn()} />);
+    const name = screen.getByRole('textbox', { name: 'Location name' });
+    // Type something first, so Save is enabled once the field is dirty
+    await user.type(name, 'x');
+    await user.clear(name);
+    if (blankName) {
+      await user.type(name, blankName);
+    }
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Location name is required')).toBeInTheDocument();
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(saveLocation).not.toHaveBeenCalled();
+  });
+
   it('cancels without submitting', async () => {
     const user = userEvent.setup();
     const close = vi.fn();

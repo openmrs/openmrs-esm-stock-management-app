@@ -54,7 +54,6 @@ const UsersSelector = () => {
               titleText={t('responsiblePerson', 'Responsible Person')}
               name={'responsiblePersonUuid'}
               id={'responsiblePersonUuid'}
-              size="lg"
               items={[...(userList || []), otherUser]}
               onChange={(data: { selectedItem: User }) => {
                 field.onChange(data.selectedItem?.uuid);
@@ -91,7 +90,6 @@ const UsersSelector = () => {
                 disabled={false}
                 id="responsiblePersonOther"
                 name="responsiblePersonOther"
-                size="lg"
                 labelText={t('responsiblePerson', 'Responsible Person')}
                 placeholder={t('pleaseSpecify', 'Please specify')}
                 invalid={!!error?.message}
