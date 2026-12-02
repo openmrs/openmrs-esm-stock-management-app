@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { showSnackbar, useConfig } from '@openmrs/esm-framework';
 import { mockWorkspace2Props } from '@mocks';
@@ -33,6 +33,11 @@ const reportTypes = [
     name: 'Most Moving Items/Least Moving Items',
     systemName: 'MOST_LEAST_MOVING_STOCK_REPORT',
     parameters: ['StartDate', 'EndDate', 'Location', 'Limit'],
+  },
+  {
+    name: 'Fulfillment Prescriptions Report',
+    systemName: 'FULFILLMENT_PRESCRIPTIONS_REPORT',
+    parameters: ['StartDate', 'EndDate', 'StockItemCategory', 'Location', 'Fullfillment'],
   },
 ];
 
@@ -70,6 +75,30 @@ describe('CreateReport', () => {
       stockLocations: [{ id: 'location-uuid', name: 'Main Store' }],
     } as never);
     vi.mocked(createBatchJob).mockResolvedValue({ status: 201 } as never);
+  });
+
+  describe('labels', () => {
+    it('labels each combobox once', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Fulfillment Prescriptions Report');
+
+      expect(screen.getAllByText('Report name')).toHaveLength(1);
+      expect(screen.getAllByText('Stock Item Category')).toHaveLength(1);
+    });
+
+    it('groups the fulfillment checkboxes under a legend', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Fulfillment Prescriptions Report');
+
+      const group = screen.getByRole('group', { name: 'Fulfillment' });
+      expect(
+        within(group)
+          .getAllByRole('checkbox')
+          .map((checkbox) => checkbox.getAttribute('id')),
+      ).toEqual(['allFulfillment', 'fullFulfillment', 'partialFulfillment', 'noneFulfillment']);
+    });
   });
 
   describe('saving an incomplete form', () => {
