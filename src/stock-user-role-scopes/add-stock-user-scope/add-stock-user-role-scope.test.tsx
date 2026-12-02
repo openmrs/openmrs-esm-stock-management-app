@@ -11,7 +11,6 @@ import { createOrUpdateUserRoleScope } from '../stock-user-role-scopes.resource'
 import AddStockUserRoleScope from './add-stock-user-role-scope.workspace';
 
 vi.mock('../../stock-lookups/stock-lookups.resource', () => ({
-  useRoles: vi.fn(() => ({ isLoading: false })),
   useStockOperationTypes: vi.fn(),
   useStockTagLocations: vi.fn(),
   useUser: vi.fn(),
@@ -71,6 +70,14 @@ describe('AddStockUserRoleScope', () => {
       isLoading: false,
     } as never);
     vi.mocked(createOrUpdateUserRoleScope).mockResolvedValue({} as never);
+  });
+
+  it('labels the user field once and names the checkbox groups', () => {
+    renderForm();
+
+    expect(screen.getAllByText('User')).toHaveLength(1);
+    expect(screen.getByRole('group', { name: 'Stock operations' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Locations' })).toBeInTheDocument();
   });
 
   describe('child locations toggle', () => {
@@ -139,6 +146,25 @@ describe('AddStockUserRoleScope', () => {
       expect(screen.getByLabelText(/^Active To/)).toHaveValue('20/02/2020');
     });
 
+    it('shows the saved active dates on the same calendar days in a timezone behind the server', () => {
+      const originalTimeZone = process.env.TZ;
+      process.env.TZ = 'America/New_York';
+      try {
+        // The saved dates are UTC midnight, which is the evening before in New York
+        expect(new Date(2020, 0, 15).getTimezoneOffset()).toBe(300);
+        renderForm(savedScope);
+
+        expect(screen.getByLabelText(/^Active From/)).toHaveValue('15/01/2020');
+        expect(screen.getByLabelText(/^Active To/)).toHaveValue('20/02/2020');
+      } finally {
+        if (originalTimeZone === undefined) {
+          delete process.env.TZ;
+        } else {
+          process.env.TZ = originalTimeZone;
+        }
+      }
+    });
+
     it('keeps a saved role selectable when it is no longer a configured stock role', () => {
       vi.mocked(useConfig).mockReturnValue({ stockRoleUUIDs: ['another-role-uuid'] });
       renderForm(savedScope);
@@ -148,6 +174,20 @@ describe('AddStockUserRoleScope', () => {
   });
 
   describe('role list', () => {
+    it('is disabled until a user is chosen', async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      const role = screen.getByRole('combobox', { name: 'Role' });
+      expect(role).toBeDisabled();
+      expect(screen.getByText('Select a user to see their stock roles')).toBeInTheDocument();
+
+      await selectUser(user);
+
+      expect(role).toBeEnabled();
+      expect(screen.queryByText('Select a user to see their stock roles')).not.toBeInTheDocument();
+    });
+
     it('only offers stock roles once the user has loaded', async () => {
       const user = userEvent.setup();
       renderForm();
@@ -271,8 +311,10 @@ describe('AddStockUserRoleScope', () => {
       await user.click(screen.getByRole('button', { name: /save/i }));
 
       await expectValidationError('User is required');
+      // The role field stays disabled with its hint until a user is picked
+      expect(screen.queryByText('Role is required')).not.toBeInTheDocument();
+      expect(screen.getByText('Select a user to see their stock roles')).toBeInTheDocument();
       for (const message of [
-        'Role is required',
         'Active From is required',
         'Active To is required',
         'Select at least one stock operation',
