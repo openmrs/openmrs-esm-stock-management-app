@@ -13,8 +13,9 @@
 }
 
 .subTitle {
-  font-size: 14px;
-  margin-bottom: layout.$spacing-04;
+  @include type.type-style('body-compact-01');
+  color: $text-02;
+  margin-bottom: layout.$spacing-05;
 }
 
 .modalBody {
@@ -33,11 +34,32 @@
 }
 
 .toggle {
-  margin: 5px;
+  margin-inline-start: layout.$spacing-03;
 }
 
-.checkbox {
-  width: 100%;
+// Stretch the From and To inputs to fill the row, so their labels don't wrap
+.dateRange {
+  :global(.cds--date-picker--range) {
+    inline-size: 100%;
+  }
+
+  :global(.cds--date-picker--range .cds--date-picker-container) {
+    flex: 1;
+  }
+
+  :global(.cds--date-picker--range > .cds--date-picker-container:first-child) {
+    margin-inline-end: layout.$spacing-05;
+  }
+
+  :global(.cds--date-picker-input__wrapper > span),
+  :global(.cds--date-picker--range .cds--date-picker__input) {
+    inline-size: 100%;
+  }
+}
+
+// Wider cells than the operation types, to leave room for the toggle next to each location
+.locationGrid {
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
 }
 
 .container {

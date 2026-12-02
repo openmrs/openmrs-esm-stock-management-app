@@ -9,7 +9,6 @@ import {
   DatePicker,
   DatePickerInput,
   Form,
-  FormGroup,
   InlineLoading,
   Select,
   SelectItem,
@@ -312,37 +311,33 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
     <Workspace2 title={title}>
       <Form className={styles.container} onSubmit={addStockUserRole}>
         <Stack className={styles.form} gap={5}>
-          <div>
-            <FormGroup legendText={t('user', 'User')}>
-              {isEditing ? (
-                <TextInput
-                  id="userName"
-                  labelText={t('user', 'User')}
-                  readOnly
-                  size="md"
-                  value={`${model?.userFamilyName ?? ''} ${model?.userGivenName ?? ''}`.trim() || model?.userName}
-                />
-              ) : (
-                <ComboBox
-                  id="userName"
-                  items={usersResults}
-                  itemToString={(item) => {
-                    if (!item || typeof item !== 'object') return '';
-                    const itemWithPerson = item as { person?: { display?: string }; display?: string };
-                    return `${itemWithPerson?.person?.display ?? itemWithPerson?.display ?? ''}`;
-                  }}
-                  titleText={t('user', 'User')}
-                  invalid={!!errors.user}
-                  invalidText={errors.user}
-                  onChange={onUserChanged}
-                  onInputChange={debouncedSearch}
-                  placeholder={t('searchUsers', 'Search users')}
-                  shouldFilterItem={() => true}
-                  size="md"
-                />
-              )}
-            </FormGroup>
-          </div>
+          {isEditing ? (
+            <TextInput
+              id="userName"
+              labelText={t('user', 'User')}
+              readOnly
+              size="md"
+              value={`${model?.userFamilyName ?? ''} ${model?.userGivenName ?? ''}`.trim() || model?.userName}
+            />
+          ) : (
+            <ComboBox
+              id="userName"
+              items={usersResults}
+              itemToString={(item) => {
+                if (!item || typeof item !== 'object') return '';
+                const itemWithPerson = item as { person?: { display?: string }; display?: string };
+                return `${itemWithPerson?.person?.display ?? itemWithPerson?.display ?? ''}`;
+              }}
+              titleText={t('user', 'User')}
+              invalid={!!errors.user}
+              invalidText={errors.user}
+              onChange={onUserChanged}
+              onInputChange={debouncedSearch}
+              placeholder={t('searchUsers', 'Search users')}
+              shouldFilterItem={() => true}
+              size="md"
+            />
+          )}
           <Select
             id="select-role"
             helperText={
@@ -364,7 +359,7 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
               })
             )}
           </Select>
-          <CheckboxGroup className={styles.checkboxGrid} legendText="">
+          <div className={styles.checkboxGrid}>
             <Checkbox
               checked={formModel?.enabled}
               id="chk-userEnabled"
@@ -380,67 +375,66 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
               onChange={onPermanentChanged}
               value={model?.permanent ? 'true' : 'false'}
             />
-
-            {!formModel?.permanent && (
-              <DatePicker
-                dateFormat={DATE_PICKER_CONTROL_FORMAT}
-                datePickerType="range"
-                // The picker sets its inputs' invalid state
-                invalid={!!(errors.activeFrom || errors.activeTo)}
-                light
-                locale={getDatePickerLocale(currentUser?.locale)}
-                minDate={formatForDatePicker(minActiveDate)}
-                onChange={onActiveDatesChange}
-                value={activeDates}
-              >
-                <DatePickerInput
-                  id="date-picker-input-id-start"
-                  invalidText={errors.activeFrom}
-                  labelText={`${t('activeFrom', 'Active From')} (${DATE_PICKER_FORMAT})`}
-                  placeholder={DATE_PICKER_FORMAT}
-                />
-                <DatePickerInput
-                  id="date-picker-input-id-finish"
-                  invalidText={errors.activeTo}
-                  labelText={`${t('activeTo', 'Active To')} (${DATE_PICKER_FORMAT})`}
-                  placeholder={DATE_PICKER_FORMAT}
-                />
-              </DatePicker>
-            )}
-          </CheckboxGroup>
-          <FormGroup legendText={t('stockOperations', 'Stock operations')}>
-            <span className={styles.subTitle}>
-              {t('roleDescription', 'The role will be applicable to only selected stock operations.')}
-            </span>
-          </FormGroup>
+          </div>
+          {!formModel?.permanent && (
+            <DatePicker
+              className={styles.dateRange}
+              dateFormat={DATE_PICKER_CONTROL_FORMAT}
+              datePickerType="range"
+              // The picker sets its inputs' invalid state
+              invalid={!!(errors.activeFrom || errors.activeTo)}
+              locale={getDatePickerLocale(currentUser?.locale)}
+              minDate={formatForDatePicker(minActiveDate)}
+              onChange={onActiveDatesChange}
+              value={activeDates}
+            >
+              <DatePickerInput
+                id="date-picker-input-id-start"
+                invalidText={errors.activeFrom}
+                labelText={`${t('activeFrom', 'Active From')} (${DATE_PICKER_FORMAT})`}
+                placeholder={DATE_PICKER_FORMAT}
+              />
+              <DatePickerInput
+                id="date-picker-input-id-finish"
+                invalidText={errors.activeTo}
+                labelText={`${t('activeTo', 'Active To')} (${DATE_PICKER_FORMAT})`}
+                placeholder={DATE_PICKER_FORMAT}
+              />
+            </DatePicker>
+          )}
           {/* The grid is inside the group so that the group's error shows below it */}
-          <CheckboxGroup invalid={!!errors.operationTypes} invalidText={errors.operationTypes} legendText="">
+          <CheckboxGroup
+            invalid={!!errors.operationTypes}
+            invalidText={errors.operationTypes}
+            legendText={t('stockOperations', 'Stock operations')}
+          >
+            <p className={styles.subTitle}>
+              {t('roleDescription', 'The role will be applicable to only selected stock operations.')}
+            </p>
             <div className={styles.checkboxGrid}>
               {stockOperations?.length > 0 &&
-                stockOperations.map((type) => {
-                  return (
-                    <div className={styles.flexRow} key={type.operationType}>
-                      <Checkbox
-                        checked={isOperationChecked(type)}
-                        className={styles.checkbox}
-                        id={type.operationType}
-                        labelText={type.name}
-                        onChange={(event) => onStockOperationTypeChanged(event)}
-                        value={type.operationType}
-                      />
-                    </div>
-                  );
-                })}
+                stockOperations.map((type) => (
+                  <Checkbox
+                    checked={isOperationChecked(type)}
+                    id={type.operationType}
+                    key={type.operationType}
+                    labelText={type.name}
+                    onChange={(event) => onStockOperationTypeChanged(event)}
+                    value={type.operationType}
+                  />
+                ))}
             </div>
           </CheckboxGroup>
-          <FormGroup legendText={t('locations', 'Locations')}>
-            <span className={styles.subTitle}>
-              {t('toggleMessage', 'Use the toggle to apply this scope to the locations under the selected location.')}
-            </span>
-          </FormGroup>
           {/* The grid is inside the group so that the group's error shows below it */}
-          <CheckboxGroup invalid={!!errors.locations} invalidText={errors.locations} legendText="">
-            <div className={styles.checkboxGrid}>
+          <CheckboxGroup
+            invalid={!!errors.locations}
+            invalidText={errors.locations}
+            legendText={t('locations', 'Locations')}
+          >
+            <p className={styles.subTitle}>
+              {t('toggleMessage', 'Use the toggle to apply this scope to the locations under the selected location.')}
+            </p>
+            <div className={classNames(styles.checkboxGrid, styles.locationGrid)}>
               {stockLocations?.length > 0 &&
                 stockLocations.map((type) => {
                   const checkedLocation = findCheckedLocation(type);
@@ -451,12 +445,10 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
                   };
 
                   return (
-                    <div className={styles.flexRow}>
+                    <div className={styles.flexRow} key={type.id}>
                       <Checkbox
                         checked={checkedLocation != null}
-                        className={styles.checkbox}
                         id={`chk-loc-child-${type.id}`}
-                        key={`chk-loc-child-key-${type.id}`}
                         labelText={type.name}
                         name="location"
                         onChange={(event) => onLocationCheckBoxChanged(event)}
@@ -472,7 +464,6 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
                             className={styles.toggle}
                             hideLabel
                             id={`tg-loc-child-${type.id}`}
-                            key={`tg-loc-child-key-${type.id}`}
                             onToggle={(checked) => onEnableDescendantsToggled(type.id, checked)}
                             toggled={getToggledValue(type.id)}
                             size="sm"
