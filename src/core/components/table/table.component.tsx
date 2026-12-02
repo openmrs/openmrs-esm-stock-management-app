@@ -38,6 +38,8 @@ interface ListProps {
   totalItems?: number;
   goToPage?: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
+  /** The page size a server-paged table loaded, so it survives the table mounting again while loading. */
+  pageSize?: number;
   hasToolbar?: boolean;
 }
 
@@ -48,13 +50,14 @@ const DataList: React.FC<ListProps> = ({
   totalItems,
   goToPage,
   onPageSizeChange,
+  pageSize,
   hasToolbar = true,
 }) => {
   const { t } = useTranslation();
   const layout = useLayoutType();
   const isTablet = useLayoutType() === 'tablet';
   const pageSizes = [10, 20, 30, 40, 50];
-  const [currentPageSize, setPageSize] = useState(10);
+  const [currentPageSize, setPageSize] = useState(pageSize ?? 10);
   const { goTo, results: paginatedList, currentPage } = usePagination(data ?? [], currentPageSize);
   const allRows = useMemo(() => paginatedList.map((item: any, index) => ({ ...item, id: index })), [paginatedList]);
 

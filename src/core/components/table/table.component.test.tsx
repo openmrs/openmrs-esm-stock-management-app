@@ -64,6 +64,23 @@ describe('DataList', () => {
     expect(goToPage).toHaveBeenCalledWith(1);
   });
 
+  it('keeps the page size a server-paged table loaded when it mounts again', () => {
+    const data = Array.from({ length: 20 }, (_, index) => ({ name: `Item ${index + 1}` }));
+    render(
+      <DataList
+        columns={columns}
+        data={data}
+        totalItems={25}
+        goToPage={vi.fn()}
+        onPageSizeChange={vi.fn()}
+        pageSize={20}
+      />,
+    );
+
+    expect(screen.getByRole('cell', { name: 'Item 20' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/items per page/i)).toHaveValue('20');
+  });
+
   it('handles missing and empty data', () => {
     const { rerender } = render(<DataList columns={columns} data={undefined} />);
 
