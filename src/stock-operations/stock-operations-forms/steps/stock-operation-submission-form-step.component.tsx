@@ -196,7 +196,12 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
       </Stack>
       <ButtonSet className={styles.buttonSet}>
         {typeof onPrevious === 'function' && (
-          <Button className={styles.button} kind="ghost" onClick={onPrevious} data-testid="previous-btn">
+          <Button
+            className={styles.button}
+            kind={editable ? 'ghost' : 'secondary'}
+            onClick={onPrevious}
+            data-testid="previous-btn"
+          >
             {t('previousButton', 'Previous')}
           </Button>
         )}

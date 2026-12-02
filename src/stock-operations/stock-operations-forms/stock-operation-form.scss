@@ -25,6 +25,7 @@
 
 .buttonSet:global(.cds--btn-set) {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   width: 100%;
@@ -33,10 +34,12 @@
     max-inline-size: none;
     height: layout.$spacing-10;
     align-items: baseline;
+    // These buttons have no icon, so they don't need Carbon's icon space on the right
+    padding-inline-end: layout.$spacing-05;
   }
 
-  // A lone action takes the right half, like the primary button of a pair
-  .button:only-child {
+  // A lone primary action takes the right half, like the primary button of a pair
+  .button:global(.cds--btn--primary):only-child {
     grid-column-start: 2;
   }
 }
