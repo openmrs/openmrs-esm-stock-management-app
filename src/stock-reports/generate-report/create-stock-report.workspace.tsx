@@ -487,11 +487,11 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
                 invalidText={errors?.reportName?.message}
                 titleText={t('reportName', 'Report name')}
                 items={Array.isArray(reportTypes) ? reportTypes : [reportTypes]}
-                itemToString={(item) => `${item?.name ?? item?.name ?? ''}`}
+                itemToString={(item) => item?.name ?? ''}
                 placeholder={t('filter', 'Filter...')}
                 onChange={({ selectedItem }) => {
-                  onChange(selectedItem.name);
-                  handleReportNameChange(selectedItem.name);
+                  onChange(selectedItem?.name ?? '');
+                  handleReportNameChange(selectedItem?.name ?? '');
                 }}
               />
             )}

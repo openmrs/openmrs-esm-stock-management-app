@@ -101,6 +101,19 @@ describe('CreateReport', () => {
     });
   });
 
+  describe('clearing the report name', () => {
+    it('hides the cleared report fields', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Stock Expiry Report');
+
+      await user.click(screen.getByRole('button', { name: 'Clear selected item' }));
+
+      await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Location' })).not.toBeInTheDocument());
+      expect(screen.getByRole('combobox', { name: 'Report name' })).toHaveValue('');
+    });
+  });
+
   describe('saving an incomplete form', () => {
     it('marks the missing fields instead of listing them in a toast', async () => {
       const user = userEvent.setup();
