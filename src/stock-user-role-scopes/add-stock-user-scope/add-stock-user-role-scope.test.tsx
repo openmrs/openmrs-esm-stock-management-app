@@ -311,8 +311,10 @@ describe('AddStockUserRoleScope', () => {
       await user.click(screen.getByRole('button', { name: /save/i }));
 
       await expectValidationError('User is required');
+      // The role field stays disabled with its hint until a user is picked
+      expect(screen.queryByText('Role is required')).not.toBeInTheDocument();
+      expect(screen.getByText('Select a user to see their stock roles')).toBeInTheDocument();
       for (const message of [
-        'Role is required',
         'Active From is required',
         'Active To is required',
         'Select at least one stock operation',

@@ -339,7 +339,8 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
                 ? t('noStockRoles', 'This user has no stock roles')
                 : undefined
             }
-            invalid={!!errors.role}
+            // Until a user is picked, the user field carries the error and this field shows why it's disabled
+            invalid={!!formModel?.userUuid && !!errors.role}
             invalidText={errors.role}
             labelText={t('role', 'Role')}
             name="role"
