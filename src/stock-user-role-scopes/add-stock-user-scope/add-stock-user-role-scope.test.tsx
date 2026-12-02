@@ -146,6 +146,25 @@ describe('AddStockUserRoleScope', () => {
       expect(screen.getByLabelText(/^Active To/)).toHaveValue('20/02/2020');
     });
 
+    it('shows the saved active dates on the same calendar days in a timezone behind the server', () => {
+      const originalTimeZone = process.env.TZ;
+      process.env.TZ = 'America/New_York';
+      try {
+        // The saved dates are UTC midnight, which is the evening before in New York
+        expect(new Date(2020, 0, 15).getTimezoneOffset()).toBe(300);
+        renderForm(savedScope);
+
+        expect(screen.getByLabelText(/^Active From/)).toHaveValue('15/01/2020');
+        expect(screen.getByLabelText(/^Active To/)).toHaveValue('20/02/2020');
+      } finally {
+        if (originalTimeZone === undefined) {
+          delete process.env.TZ;
+        } else {
+          process.env.TZ = originalTimeZone;
+        }
+      }
+    });
+
     it('keeps a saved role selectable when it is no longer a configured stock role', () => {
       vi.mocked(useConfig).mockReturnValue({ stockRoleUUIDs: ['another-role-uuid'] });
       renderForm(savedScope);

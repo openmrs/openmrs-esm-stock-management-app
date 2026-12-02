@@ -43,6 +43,7 @@ import useSearchUser from '../../stock-operations/stock-operations-forms/hooks/u
 import { useDebounce } from '../../core/hooks/debounce-hook';
 import styles from './add-stock-user-role-scope.scss';
 import { getDatePickerLocale } from '../../core/utils/datetimeUtils';
+import { parseStockExpiryDate } from '../../stock-operations/expiry-date.utils';
 
 const MinDate: Date = today();
 
@@ -90,11 +91,11 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
   }, [user?.roles, roles, stockRoleUUIDs, model?.role]);
 
   const activeDates = useMemo(
-    () => [formModel?.activeFrom, formModel?.activeTo].filter(Boolean).map((date) => new Date(date)),
+    () => [formModel?.activeFrom, formModel?.activeTo].filter(Boolean).map((date) => parseStockExpiryDate(date)),
     [formModel?.activeFrom, formModel?.activeTo],
   );
   // The picker drops dates before its minimum, so an existing scope's start date has to stay in range
-  const savedActiveFrom = model?.activeFrom ? new Date(model.activeFrom) : null;
+  const savedActiveFrom = model?.activeFrom ? parseStockExpiryDate(model.activeFrom) : null;
   const minActiveDate = savedActiveFrom && savedActiveFrom < MinDate ? savedActiveFrom : MinDate;
 
   // operation types
