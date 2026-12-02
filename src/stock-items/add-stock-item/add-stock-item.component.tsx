@@ -78,7 +78,9 @@ const AddEditStockItem: React.FC<Workspace2DefinitionProps<AddStockItemProps>> =
     },
     {
       name: t('references', 'References'),
-      component: <StockReferences stockItemUuid={stockItem?.uuid} isEditing={isEditing} />,
+      component: (
+        <StockReferences handleTabChange={handleTabChange} stockItemUuid={stockItem?.uuid} isEditing={isEditing} />
+      ),
       disabled: !isEditing,
     },
   ];

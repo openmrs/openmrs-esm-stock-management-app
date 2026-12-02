@@ -116,7 +116,6 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
                           </TableHeader>
                         ),
                     )}
-                    <TableHeader></TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
