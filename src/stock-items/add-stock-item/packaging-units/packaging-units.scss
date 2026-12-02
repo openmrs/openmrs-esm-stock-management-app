@@ -2,25 +2,12 @@
 @use '@carbon/layout';
 @use '@carbon/type';
 
-.packingTable {
-  min-height: 15rem;
-  display: block;
-}
-
 .packingTableCell {
   display: flex;
   align-items: center;
 }
 
-.packagingTableBody {
-  min-height: layout.$spacing-13;
-}
-
 .packagingTableContainer {
-  padding-bottom: 1rem;
-  min-height: 15rem;
-  display: block;
-
   :global(.cds--data-table-content) {
     overflow-x: visible;
   }
@@ -43,10 +30,4 @@
       }
     }
   }
-}
-
-.packageUnitsBtn {
-  display: flex;
-  justify-content: flex-end;
-  margin-right: 2rem;
 }
