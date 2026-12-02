@@ -72,6 +72,14 @@ describe('AddStockUserRoleScope', () => {
     vi.mocked(createOrUpdateUserRoleScope).mockResolvedValue({} as never);
   });
 
+  it('labels the user field once and names the checkbox groups', () => {
+    renderForm();
+
+    expect(screen.getAllByText('User')).toHaveLength(1);
+    expect(screen.getByRole('group', { name: 'Stock operations' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Locations' })).toBeInTheDocument();
+  });
+
   describe('child locations toggle', () => {
     it('switches on and is saved with the location', async () => {
       const user = userEvent.setup();
