@@ -74,7 +74,7 @@ describe('StockOperationItemsFormStep', () => {
     // A receipt's source is a supplier.
     { name: 'receipt', type: receiptOperationTypeMock, party: 'destination-party-uuid' },
   ])('shows stock availability for a $name at the party it draws from', ({ type, party }) => {
-    render(<ItemsStepWithForm stockOperationType={type as unknown as StockOperationType} />);
+    render(<ItemsStepWithForm stockOperationType={type} />);
 
     expect(screen.getByText('Out of Stock')).toBeInTheDocument();
     expect(mockUseStockItemInventory).toHaveBeenLastCalledWith(
@@ -105,7 +105,7 @@ describe('StockOperationItemsFormStep', () => {
       };
     });
 
-    const disposalType = disposalOperationTypeMock as unknown as StockOperationType;
+    const disposalType = disposalOperationTypeMock;
     const { rerender } = render(<ItemsStepWithForm stockOperationType={disposalType} />);
 
     expect(screen.getByText('Available: 796 Tablet')).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe('StockOperationItemsFormStep', () => {
       { partyUuid: 'destination-party-uuid', privilege: APP_STOCKMANAGEMENT_STOCKITEMS },
     ]);
 
-    render(<ItemsStepWithForm stockOperationType={stockIssueOperationtypeMock as unknown as StockOperationType} />);
+    render(<ItemsStepWithForm stockOperationType={stockIssueOperationtypeMock} />);
 
     expect(mockUseStockItemInventory).not.toHaveBeenCalled();
   });
