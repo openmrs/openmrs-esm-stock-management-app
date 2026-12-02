@@ -11,7 +11,6 @@ import { createOrUpdateUserRoleScope } from '../stock-user-role-scopes.resource'
 import AddStockUserRoleScope from './add-stock-user-role-scope.workspace';
 
 vi.mock('../../stock-lookups/stock-lookups.resource', () => ({
-  useRoles: vi.fn(() => ({ isLoading: false })),
   useStockOperationTypes: vi.fn(),
   useStockTagLocations: vi.fn(),
   useUser: vi.fn(),

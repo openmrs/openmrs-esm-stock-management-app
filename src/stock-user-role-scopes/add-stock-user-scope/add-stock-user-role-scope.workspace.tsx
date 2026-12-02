@@ -28,14 +28,8 @@ import {
   Workspace2,
   type Workspace2DefinitionProps,
 } from '@openmrs/esm-framework';
-import {
-  useRoles,
-  useStockOperationTypes,
-  useStockTagLocations,
-  useUser,
-} from '../../stock-lookups/stock-lookups.resource';
+import { useStockOperationTypes, useStockTagLocations, useUser } from '../../stock-lookups/stock-lookups.resource';
 import { type ConfigObject } from '../../config-schema';
-import { ResourceRepresentation } from '../../core/api/api';
 import { type UserRoleScope } from '../../core/api/types/identity/UserRoleScope';
 import { createOrUpdateUserRoleScope } from '../stock-user-role-scopes.resource';
 import { type UserRoleScopeOperationType } from '../../core/api/types/identity/UserRoleScopeOperationType';
@@ -129,11 +123,6 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
     () => stableUserList.filter((item) => item.uuid !== loggedInUserUuid),
     [stableUserList, loggedInUserUuid],
   );
-
-  // get roles
-  const { isLoading: loadingRoles } = useRoles({
-    v: ResourceRepresentation.Default,
-  });
 
   /* Only load locations tagged to perform stock related activities.
      Unless a location has one of the tags configured in `stockLocationTags`, it will not be listed here.
@@ -299,7 +288,7 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
     );
   };
 
-  if (isLoading || loadingRoles || isLoadingStockLocations) {
+  if (isLoading || isLoadingStockLocations) {
     return (
       <Workspace2 title={title}>
         <InlineLoading status="active" iconDescription="Loading" description={t('loadingData', 'Loading data...')} />
