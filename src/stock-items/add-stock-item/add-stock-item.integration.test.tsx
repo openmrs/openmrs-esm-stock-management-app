@@ -1,7 +1,7 @@
 import React from 'react';
 import { vi, describe, it, expect } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { type FetchResponse } from '@openmrs/esm-framework';
 import { type StockItemDTO } from '../../core/api/types/stockItem/StockItem';
 import { mockWorkspace2Props } from '@mocks';
@@ -88,6 +88,16 @@ describe('AddEditStockItem (integration)', () => {
     expect(screen.getByDisplayValue('PCM')).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Aspirin')).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('ASP')).not.toBeInTheDocument();
+  });
+
+  it('leaves Expiration Notice empty instead of showing 0 when adding an item that expires', async () => {
+    const user = userEvent.setup();
+    render(<AddEditStockItem {...mockWorkspace2Props({})} />);
+
+    const expiresGroup = screen.getByRole('group', { name: /does the item expire/i });
+    await user.click(within(expiresGroup).getByRole('radio', { name: /yes/i }));
+
+    expect(screen.getByRole('spinbutton', { name: /expiration notice \(days\)/i })).toHaveValue(null);
   });
 
   it('keeps an edit when the Details tab is left and saved again', async () => {
