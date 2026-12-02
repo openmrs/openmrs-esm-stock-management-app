@@ -20,6 +20,7 @@ describe('ImportBulkStockItemsModal', () => {
     render(<ImportBulkStockItemsModal closeModal={mockCloseModal} />);
 
     expect(screen.getByText(/import stock items/i)).toBeInTheDocument();
+    expect(screen.getByText('Upload a CSV file')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /select file/i })).toBeInTheDocument();
     expect(screen.getByText(/only .csv files at 2mb or less/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
@@ -42,16 +43,22 @@ describe('ImportBulkStockItemsModal', () => {
     expect(mockCloseModal).toHaveBeenCalledTimes(1);
   });
 
-  it('does nothing when upload is clicked without a file', async () => {
+  it('disables upload until a file is chosen, and again once it is removed', async () => {
     const user = userEvent.setup();
     render(<ImportBulkStockItemsModal closeModal={mockCloseModal} />);
 
     const uploadButton = screen.getByRole('button', { name: /upload stock items/i });
-    await user.click(uploadButton);
+    expect(uploadButton).toBeDisabled();
 
+    await user.upload(
+      screen.getByLabelText('Select file'),
+      new File(['test content'], 'valid.csv', { type: 'text/csv' }),
+    );
+    expect(uploadButton).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Remove file - valid.csv' }));
+    expect(uploadButton).toBeDisabled();
     expect(uploadStockItems).not.toHaveBeenCalled();
-    expect(mockShowSnackbar).not.toHaveBeenCalled();
-    expect(mockCloseModal).not.toHaveBeenCalled();
   });
 
   it('uploads file successfully and shows success snackbar', async () => {
