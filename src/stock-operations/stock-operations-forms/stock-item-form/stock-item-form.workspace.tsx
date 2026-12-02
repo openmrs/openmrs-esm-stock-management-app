@@ -179,6 +179,7 @@ const StockItemForm: React.FC<StockItemFormProps> = ({
                 hideSteppers
                 id={`qty`}
                 {...field}
+                value={field.value ?? ''}
                 label={t('quantity', 'Quantity')}
                 invalidText={error?.message}
                 invalid={!!error?.message}

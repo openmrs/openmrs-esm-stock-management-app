@@ -47,7 +47,6 @@ const StockOperationReasonSelector: React.FC<StockOperationReasonSelectorProps> 
           placeholder={t('chooseAReason', 'Choose a reason')}
           name={'reasonUuid'}
           id={'reasonUuid'}
-          size="lg"
           items={reasons}
           initialSelectedItem={reasons?.find((p) => p.uuid === field.value)}
           selectedItem={reasons.find((p) => p.uuid === field.value)}
