@@ -80,6 +80,11 @@ describe('create location modal', () => {
 
     await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'));
     expect(screen.getByText(/at most 255 character/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(screen.getAllByText(/at most 255 character/)).toHaveLength(1);
+    expect(saveLocation).not.toHaveBeenCalled();
   });
 
   it('cancels without submitting', async () => {

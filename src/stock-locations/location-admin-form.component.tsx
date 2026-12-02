@@ -1,17 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { z } from 'zod';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Button,
-  FilterableMultiSelect,
-  InlineNotification,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  Stack,
-  TextInput,
-} from '@carbon/react';
+import { Button, FilterableMultiSelect, ModalBody, ModalFooter, ModalHeader, Stack, TextInput } from '@carbon/react';
 import { getCoreTranslation } from '@openmrs/esm-framework';
 import { useTranslation } from 'react-i18next';
 import { type locationData } from '../stock-items/types';
@@ -29,10 +20,6 @@ interface LocationAdministrationFormProps {
   initialData: locationData;
 }
 
-interface ErrorType {
-  message: string;
-}
-
 const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
   close,
   handleCreateQuestion,
@@ -40,9 +27,6 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
   initialData,
 }) => {
   const { t } = useTranslation();
-
-  const [showErrorNotification, setShowErrorNotification] = useState(false);
-  const [formStateError, setFormStateError] = useState('');
 
   // Location tag types
   const { locationTagList: Tags } = useLocationTags();
@@ -71,26 +55,19 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
     };
     const result = LocationAdministrationSchema.safeParse(formData);
     if (result.success) {
-      setShowErrorNotification(false);
       return handleCreateQuestion(payload);
     }
-  };
-
-  const onError = (error: { [key: string]: ErrorType }) => {
-    setFormStateError(Object.entries(error)[0][1].message);
-    setShowErrorNotification(true);
   };
 
   return (
     <>
       <ModalHeader closeModal={close} title={headerTitle} />
       <ModalBody hasScrollingContent>
-        <form id="stock-location-form" onSubmit={handleSubmit(onSubmit, onError)}>
+        <form id="stock-location-form" onSubmit={handleSubmit(onSubmit)}>
           <Stack gap={5}>
             <Controller
               name="name"
               control={control}
-              rules={{ required: true }}
               render={({ field, fieldState }) => (
                 <TextInput
                   id="location"
@@ -123,22 +100,6 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
                 />
               )}
             />
-
-            {showErrorNotification && (
-              <InlineNotification
-                lowContrast
-                title={t('error', 'Error')}
-                style={{ minWidth: '100%', margin: '0rem', padding: '0rem' }}
-                role="alert"
-                kind="error"
-                subtitle={
-                  t('pleaseFillField', '{{message}}', {
-                    message: formStateError,
-                  }) + '.'
-                }
-                onClose={() => setShowErrorNotification(false)}
-              />
-            )}
           </Stack>
         </form>
       </ModalBody>
