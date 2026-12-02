@@ -122,7 +122,7 @@ export const baseStockOperationItemSchema = z.object({
   batchNo: z.string().min(1, { message: 'Required' }),
   stockBatchUuid: z.string().optional(),
   expiration: z.coerce.date({ required_error: 'Required' }),
-  quantity: z.coerce.number().min(1, { message: 'Required' }),
+  quantity: z.coerce.number({ invalid_type_error: 'Required' }).min(1, { message: 'Required' }),
   purchasePrice: z.coerce.number().nullish(),
   hasExpiration: z.boolean().nullish(),
 });
@@ -150,7 +150,7 @@ export const getStockOperationItemFormSchema = (operationType: OperationType) =>
         })
         .extend({
           // Override quantity to allow negative values for negative adjustment operation
-          quantity: z.coerce.number().refine((value) => value !== 0, {
+          quantity: z.coerce.number({ invalid_type_error: 'Required' }).refine((value) => value !== 0, {
             message: 'Quantity cannot be zero.',
           }),
         });
