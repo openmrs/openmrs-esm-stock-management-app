@@ -26,8 +26,7 @@ import ControlledNumberInput from '../../../core/components/carbon/controlled-nu
 import DeletePackagingUnitActionButton from './delete-packaging-unit-action-button.component';
 import PackagingUnitsConceptSelector from '../packaging-units-concept-selector/packaging-units-concept-selector.component';
 import { type CustomTableHeader, type CustomTableRow } from '../../../core/components/table/types';
-import formStyles from '../add-stock-item.scss';
-import styles from './packaging-units.scss';
+import styles from '../add-stock-item.scss';
 
 interface PackagingUnitsProps {
   isEditing?: boolean;
@@ -189,8 +188,8 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid, handleTa
 
   return (
     <FormProvider {...packageUnitForm}>
-      <div className={formStyles.formContainer}>
-        <div className={formStyles.formContent}>
+      <div className={styles.formContainer}>
+        <div className={styles.formContent}>
           <DataTable
             rows={
               [
@@ -203,7 +202,7 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid, handleTa
             useZebraStyles
           >
             {({ headers, getHeaderProps, getTableProps }) => (
-              <TableContainer className={styles.packagingTableContainer}>
+              <TableContainer>
                 <Table {...getTableProps()}>
                   <TableHead>
                     <TableRow>
@@ -250,14 +249,14 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid, handleTa
             )}
           </DataTable>
         </div>
-        <ButtonSet className={formStyles.buttonSet}>
-          <Button kind="secondary" onClick={handleCancelPackagingUnits} className={formStyles.button}>
+        <ButtonSet className={styles.buttonSet}>
+          <Button kind="secondary" onClick={handleCancelPackagingUnits} className={styles.button}>
             {getCoreTranslation('cancel')}
           </Button>
           <Button
             name="save"
             type="submit"
-            className={formStyles.button}
+            className={styles.button}
             onClick={handleSavePackageUnits}
             kind="primary"
             renderIcon={Save}

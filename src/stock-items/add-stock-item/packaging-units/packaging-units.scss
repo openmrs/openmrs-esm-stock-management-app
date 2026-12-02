@@ -7,12 +7,6 @@
   align-items: center;
 }
 
-.packagingTableContainer {
-  :global(.cds--data-table-content) {
-    overflow-x: visible;
-  }
-}
-
 .searchAndSave {
   display: flex;
   flex-direction: column;

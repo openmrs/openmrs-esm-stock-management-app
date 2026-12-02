@@ -27,7 +27,7 @@ import { useHandleMutate } from '../../../utils';
 import ControlledTextInput from '../../../core/components/carbon/controlled-text-input.component';
 import StockSourceSelector from './stock-references-selector.component';
 import { type CustomTableHeader, type CustomTableRow } from '../../../core/components/table/types';
-import formStyles from '../add-stock-item.scss';
+import styles from '../add-stock-item.scss';
 
 interface StockReferencesProps {
   isEditing?: boolean;
@@ -107,8 +107,8 @@ const StockReferences: React.FC<StockReferencesProps> = ({ stockItemUuid, handle
 
   return (
     <FormProvider {...stockReferenceForm}>
-      <div className={formStyles.formContainer}>
-        <div className={formStyles.formContent}>
+      <div className={styles.formContainer}>
+        <div className={styles.formContent}>
           <DataTable
             rows={(items ?? []).map((item, idx) => ({ ...item, id: item.uuid || `ref-${idx}` })) as CustomTableRow[]}
             headers={tableHeaders as any}
@@ -152,14 +152,14 @@ const StockReferences: React.FC<StockReferencesProps> = ({ stockItemUuid, handle
             )}
           </DataTable>
         </div>
-        <ButtonSet className={formStyles.buttonSet}>
-          <Button kind="secondary" onClick={() => handleTabChange(0)} className={formStyles.button}>
+        <ButtonSet className={styles.buttonSet}>
+          <Button kind="secondary" onClick={() => handleTabChange(0)} className={styles.button}>
             {getCoreTranslation('cancel')}
           </Button>
           <Button
             name="save"
             type="submit"
-            className={formStyles.button}
+            className={styles.button}
             onClick={handleSaveStockItemReference}
             kind="primary"
             renderIcon={Save}

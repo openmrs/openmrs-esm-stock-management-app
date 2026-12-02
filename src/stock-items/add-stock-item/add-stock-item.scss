@@ -14,6 +14,11 @@
   min-height: 0;
   overflow-y: auto;
   padding: layout.$spacing-05;
+
+  // Let the comboboxes in table rows open their menus past the bottom of the table instead of being clipped by it
+  :global(.cds--data-table-content) {
+    overflow: visible;
+  }
 }
 
 .button {
