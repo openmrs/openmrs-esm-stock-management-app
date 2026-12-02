@@ -41,7 +41,7 @@ const DispensingPackageMeasurement = <T,>(props: DispensingPackageMeasurementPro
           <ComboBox
             titleText={props.title}
             id={props.name}
-            size={'sm'}
+            size="md"
             items={props.packagingUnits ?? []}
             onChange={(data: { selectedItem?: StockItemPackagingUOMDTO }) => {
               props.onDispensingUnitPackagingUoMUuidChange?.(data?.selectedItem);

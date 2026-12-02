@@ -32,6 +32,7 @@ const StockRulesFilter: React.FC<StockRulesFilterProps> = ({ stockItemUuid }) =>
           size="sm"
           label={t('filterStockRules', 'Filter stock rules')}
           titleText={t('stockRules', 'Stock rules')}
+          hideLabel
         />
       </div>
     </>
