@@ -491,10 +491,8 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
                 itemToString={(item) => item?.name ?? ''}
                 placeholder={t('filter', 'Filter...')}
                 onChange={({ selectedItem }) => {
-                  // Clearing the report hides its fields, so drop their values too
-                  if (!selectedItem) {
-                    reset();
-                  }
+                  // Each report starts with empty fields, so a hidden field can't send an earlier report's value
+                  reset({ reportName: selectedItem?.name ?? '' });
                   onChange(selectedItem?.name ?? '');
                   handleReportNameChange(selectedItem?.name ?? '');
                 }}
@@ -504,6 +502,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
 
           {displayStockItemCategory && (
             <Controller
+              key={`category-${selectedReportName}`}
               control={control}
               name="stockItemCategoryConceptUuid"
               render={({ field: { onChange } }) => (
@@ -577,6 +576,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
           )}
           {displayInventoryGroupBy && (
             <Select
+              key={`inventoryGroupBy-${selectedReportName}`}
               id="inventoryGroupBy"
               defaultValue={model?.inventoryGroupBy}
               invalid={!!errors?.inventoryGroupBy?.message}
@@ -596,6 +596,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
           )}
           {displayPatient && (
             <Controller
+              key={`patient-${selectedReportName}`}
               control={control}
               name="patientUuid"
               render={({ field: { onChange } }) => (
@@ -620,6 +621,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
           )}
           {displayStockItem && (
             <Controller
+              key={`stockItem-${selectedReportName}`}
               control={control}
               name="stockItemUuid"
               render={({ field: { onChange } }) => (
@@ -659,6 +661,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
           )}
           {displayLocation && (
             <Select
+              key={`location-${selectedReportName}`}
               name="locationUuid"
               className="select-field"
               labelText={t('location', 'Location')}

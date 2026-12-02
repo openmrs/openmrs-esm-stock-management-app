@@ -35,6 +35,11 @@ const reportTypes = [
     parameters: ['StartDate', 'EndDate', 'Location', 'Limit'],
   },
   {
+    name: 'Stock Consumption Report',
+    systemName: 'STOCK_CONSUMPTION_REPORT',
+    parameters: ['StartDate', 'EndDate', 'Location', 'InventoryGroupBy'],
+  },
+  {
     name: 'Fulfillment Prescriptions Report',
     systemName: 'FULFILLMENT_PRESCRIPTIONS_REPORT',
     parameters: ['StartDate', 'EndDate', 'StockItemCategory', 'Location', 'Fullfillment'],
@@ -120,6 +125,44 @@ describe('CreateReport', () => {
       await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
 
       await user.click(screen.getByRole('button', { name: 'Clear selected item' }));
+      await selectReport(user, 'Stock Expiry Report');
+      typeDate('Start date', '01/01/2026');
+      typeDate('End date', '31/01/2026');
+      await save(user);
+
+      expect(screen.getByRole('combobox', { name: 'Location' })).toHaveValue('');
+      expect(await screen.findByText(/location/i, { selector: '.cds--form-requirement' })).toBeInTheDocument();
+      expect(createBatchJob).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('switching reports', () => {
+    it("doesn't send a value the report's fields no longer show", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Stock Consumption Report');
+      await user.selectOptions(await screen.findByRole('combobox', { name: 'Inventory by' }), 'Stock Item');
+
+      // Stock Expiry Report has no Inventory by, so the field unmounts and comes back empty
+      await selectReport(user, 'Stock Expiry Report');
+      await selectReport(user, 'Stock Consumption Report');
+      expect(await screen.findByRole('combobox', { name: 'Inventory by' })).toHaveValue('');
+
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
+      typeDate('Start date', '01/01/2026');
+      typeDate('End date', '31/01/2026');
+      await save(user);
+
+      await waitFor(() => expect(createBatchJob).toHaveBeenCalledTimes(1));
+      expect(getParameters()).not.toContain('param.InventoryGroupBy.value=StockItemOnly');
+    });
+
+    it('clears a field that stays on screen, so what it shows is what gets sent', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Stock Consumption Report');
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
+
       await selectReport(user, 'Stock Expiry Report');
       typeDate('Start date', '01/01/2026');
       typeDate('End date', '31/01/2026');
