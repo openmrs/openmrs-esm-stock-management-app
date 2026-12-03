@@ -202,6 +202,22 @@ describe('review', () => {
     },
   );
 
+  it.each([
+    { outcome: 'succeeds', run: () => vi.mocked(executeStockOperationAction).mockResolvedValue({} as never) },
+    { outcome: 'fails', run: () => vi.mocked(executeStockOperationAction).mockRejectedValue(new Error('Rejected')) },
+  ])('refreshes the operations again after the action $outcome', async ({ run }) => {
+    vi.mocked(updateStockOperation).mockResolvedValue({ data: { uuid: 'saved-operation' } } as never);
+    run();
+    render(<Operation type="receipt" reviewAction="complete" />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Complete' }));
+
+    await waitFor(() => expect(mockHandleMutate).toHaveBeenCalledTimes(2));
+    expect(mockHandleMutate.mock.invocationCallOrder[1]).toBeGreaterThan(
+      vi.mocked(executeStockOperationAction).mock.invocationCallOrder[0],
+    );
+  });
+
   it.each(actions)('disables both buttons until confirming $label finishes', async ({ type, action, label }) => {
     let finishSave: (value: unknown) => void;
     vi.mocked(updateStockOperation).mockReturnValue(new Promise((resolve) => (finishSave = resolve)) as never);

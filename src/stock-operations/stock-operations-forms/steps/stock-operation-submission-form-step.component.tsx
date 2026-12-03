@@ -184,12 +184,15 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
             title: t('operationSavedAsDraft', 'Operation saved as a draft'),
             subtitle: extractErrorMessagesFromResponse(error).join(', '),
           });
+        } finally {
+          // The list was refreshed when the form closed, before the action ran, so refresh it again for the new status
+          handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
         }
       } finally {
         setPendingAction(null);
       }
     },
-    [finish, handleSave, t],
+    [finish, handleMutate, handleSave, t],
   );
 
   const startReview = (action: ReviewAction) => form.handleSubmit(() => onReview?.(action))();
