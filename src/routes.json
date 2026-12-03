@@ -9,6 +9,7 @@
       "name": "stock-management-dashboard-link",
       "slot": "homepage-dashboard-slot",
       "component": "stockManagementDashboardLink",
+      "privileges": "App: stockmanagement.dashboard",
       "online": true,
       "offline": true
     },

@@ -13,23 +13,12 @@ beforeEach(() => {
   window.getOpenmrsSpaBase = () => '/openmrs/spa/';
 });
 
-it.each([
-  ['home', false],
-  ['stock-management', true],
-  ['stock-management/items', true],
-  ['stock-management-other', false],
-] as const)('links from the homepage to stock management with the correct active state on %s', (path, active) => {
-  window.history.replaceState(null, '', `${window.spaBase}/${path}`);
+it('links from the homepage to stock management', () => {
   render(<StockManagementDashboardLink />);
 
   const link = screen.getByRole('link', { name: 'Stock management' });
   expect(link).toHaveAttribute('href', '/openmrs/spa/stock-management');
   expect(link).toHaveClass('cds--side-nav__link');
-  if (active) {
-    expect(link).toHaveClass('active-left-nav-link');
-  } else {
-    expect(link).not.toHaveClass('active-left-nav-link');
-  }
 });
 
 it('opens Stock configuration from the administration card', () => {

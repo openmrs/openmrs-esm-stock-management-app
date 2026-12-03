@@ -9,10 +9,8 @@ const StockManagementCardLink: React.FC = () => {
     <Layer>
       <ClickableTile href={window.getOpenmrsSpaBase() + 'stock-management/configuration'} rel="noopener noreferrer">
         <div>
-          <div className="heading">{t('stockConfiguration', 'Stock configuration')}</div>
-          <div className="content">
-            {t('configureStockSourcesAndScopes', 'Manage stock sources and user role scopes.')}
-          </div>
+          <div className="heading">{t('manageStock', 'Manage Stock')}</div>
+          <div className="content">{t('stockConfiguration', 'Stock configuration')}</div>
         </div>
         <div className="iconWrapper">
           <ArrowRight size={16} />
