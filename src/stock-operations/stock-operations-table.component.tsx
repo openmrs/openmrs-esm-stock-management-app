@@ -65,6 +65,7 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
   };
 
   const [dateRange, setDateRange] = useState<DateRange>([null, null]);
+  const dateRangeRef = useRef<DateRange>([null, null]);
   const [[selectedFromDate, selectedToDate], setDateFilter] = useState<DateRange>([null, null]);
   const startDateInputRef = useRef<HTMLDivElement>(null);
   const endDateInputRef = useRef<HTMLDivElement>(null);
@@ -85,9 +86,12 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
   // The date pickers report a date whenever every segment has a value, so changing the day from 23 to 25 reports
   // day 2 first. The range is checked once the typing stops: a partial year or an end date before the start date is
   // still being typed or deleted, so the last valid filter stays.
-  const debouncedDateFilter = useDebounce(([startDate, endDate]: DateRange) => {
+  const debouncedDateFilter = useDebounce(() => {
+    const [startDate, endDate] = dateRangeRef.current;
     // A picker with an empty segment reports no date, the same as a cleared one. Check the displayed inputs when
     // the timer fires, so a date that's being edited keeps the last applied filter instead of removing that bound.
+    // Once the picker reports no date, clearing its other segments doesn't report anything, so key presses in the
+    // fields restart the timer too.
     if (hasIncompleteDate(startDateInputRef.current) || hasIncompleteDate(endDateInputRef.current)) {
       return;
     }
@@ -138,8 +142,9 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
   }, []);
 
   const handleDateRangeChange = (range: DateRange) => {
+    dateRangeRef.current = range;
     setDateRange(range);
-    debouncedDateFilter(range);
+    debouncedDateFilter();
   };
 
   const tableRows = useMemo(
@@ -228,7 +233,7 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
                   placeholder={t('searchStockOperations', 'Search stock operations')}
                 />
                 <div className={styles.container}>
-                  <div ref={startDateInputRef}>
+                  <div ref={startDateInputRef} onKeyDownCapture={() => debouncedDateFilter()}>
                     <OpenmrsDatePicker
                       className={styles.datePicker}
                       labelText={t('startDate', 'Start date')}
@@ -237,7 +242,7 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
                       value={dateRange[0]}
                     />
                   </div>
-                  <div ref={endDateInputRef}>
+                  <div ref={endDateInputRef} onKeyDownCapture={() => debouncedDateFilter()}>
                     <OpenmrsDatePicker
                       className={styles.datePicker}
                       labelText={t('endDate', 'End date')}

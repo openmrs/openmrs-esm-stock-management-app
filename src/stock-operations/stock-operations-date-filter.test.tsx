@@ -132,4 +132,23 @@ describe('stock operations date filter with the real OpenmrsDatePicker', () => {
       }),
     );
   });
+
+  it.each([
+    ['Start date', 'operationDateMin', { operationDateMax: '2026-11-23T00:00:00.000Z' }],
+    ['End date', 'operationDateMax', { operationDateMin: '2026-11-01T00:00:00.000Z' }],
+  ])('removes the %s bound when its segments are cleared with pauses in between', async (label, bound, other) => {
+    render(<StockOperations />);
+    typeDate('Start date', '01');
+    typeDate('End date', '23');
+    await waitForFilter();
+
+    clearSegment('day', label, 2);
+    await waitForFilter();
+    clearSegment('month', label, 2);
+    await waitForFilter();
+    clearSegment('year', label, 4);
+    await waitForFilter();
+
+    expect(lastQuery()).toEqual(expect.objectContaining({ ...other, [bound]: undefined }));
+  });
 });
