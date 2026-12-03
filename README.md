@@ -66,7 +66,7 @@ The OpenMRS ESM Stock Management app is designed to help healthcare facilities m
 ## Requirements
 
 - OpenMRS Platform 2.8.0 or higher
-- [Stock Management backend module](https://github.com/openmrs/openmrs-module-stockmanagement) `>= 4.0.0` (plus `webservices.rest >= 2.2.0` and `fhir2 >= 1.2`, as declared in `src/routes.json`)
+- [Stock Management backend module](https://github.com/openmrs/openmrs-module-stockmanagement) `>= 4.0.0` (requires `webservices.rest >= 3.0.0`) and `fhir2 >= 1.2`
 - Admin privileges to install and configure the app
 
 ## Installation
