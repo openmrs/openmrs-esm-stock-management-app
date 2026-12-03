@@ -76,7 +76,7 @@ describe('StockOperationItemsFormStep', () => {
   ])('shows stock availability for a $name at the party it draws from', ({ type, party }) => {
     render(<ItemsStepWithForm stockOperationType={type} />);
 
-    expect(screen.getByText('Out of Stock')).toBeInTheDocument();
+    expect(screen.getByText('Out of stock')).toBeInTheDocument();
     expect(mockUseStockItemInventory).toHaveBeenLastCalledWith(
       expect.objectContaining({ stockItemUuid: 'item-uuid', partyUuid: party, groupBy: 'LocationStockItem' }),
     );
@@ -109,7 +109,7 @@ describe('StockOperationItemsFormStep', () => {
     const { rerender } = render(<ItemsStepWithForm stockOperationType={disposalType} />);
 
     expect(screen.getByText('Available: 796 Tablet')).toBeInTheDocument();
-    expect(screen.queryByText('Out of Stock')).not.toBeInTheDocument();
+    expect(screen.queryByText('Out of stock')).not.toBeInTheDocument();
     expect(mockUseStockItemInventory).toHaveBeenLastCalledWith(
       expect.objectContaining({
         stockItemUuid: 'item-uuid',
@@ -121,7 +121,7 @@ describe('StockOperationItemsFormStep', () => {
 
     rerender(<ItemsStepWithForm stockOperationType={{ ...disposalType, allowExpiredBatchNumbers: false }} />);
 
-    expect(screen.getByText('Out of Stock')).toBeInTheDocument();
+    expect(screen.getByText('Out of stock')).toBeInTheDocument();
     expect(screen.queryByText(/Available:/)).not.toBeInTheDocument();
     expect(mockUseStockItemInventory.mock.lastCall[0].excludeExpired).toBeUndefined();
   });

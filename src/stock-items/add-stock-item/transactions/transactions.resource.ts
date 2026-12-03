@@ -1,5 +1,5 @@
 import { ResourceRepresentation } from '../../../core/api/api';
-import { useEffect, useMemo, useState } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from 'react';
 import {
   type StockItemInventoryFilter,
   useStockItemInventory,
@@ -26,8 +26,28 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
   const [locationUuid, setLocationUuid] = useState<string | null>(filter?.locationUuid);
   const [stockBatchUuid, setStockBatchUuid] = useState<string | null>(filter?.stockBatchUuid);
 
+  // Changing a filter or the page size goes back to the first page in the same update,
+  // so no request goes out for the old page of the new filter
+  const resettingSetters = useMemo(() => {
+    function andFirstPage<T>(set: Dispatch<SetStateAction<T>>) {
+      return (value: SetStateAction<T>) => {
+        set(value);
+        setCurrentPage(1);
+      };
+    }
+    return {
+      setPageSize: andFirstPage(setPageSize),
+      setSearchString: andFirstPage(setSearchString),
+      setStockItemUuid: andFirstPage(setStockItemUuid),
+      setPartyUuid: andFirstPage(setPartyUuid),
+      setLocationUuid: andFirstPage(setLocationUuid),
+      setStockBatchUuid: andFirstPage(setStockBatchUuid),
+    };
+  }, []);
+
   useEffect(() => {
     setStockItemFilter({
+      // stockitemtransaction reads startIndex as a page number, unlike stockiteminventory
       startIndex: currentPage - 1,
       v: ResourceRepresentation.Default,
       limit: currentPageSize,
@@ -129,16 +149,16 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
     currentPage,
     currentPageSize,
     setCurrentPage,
-    setPageSize,
+    setPageSize: resettingSetters.setPageSize,
     pageSizes,
     isLoading,
     error,
-    setSearchString,
+    setSearchString: resettingSetters.setSearchString,
     tableHeaders,
-    setStockItemUuid,
-    setLocationUuid,
-    setPartyUuid,
-    setStockBatchUuid,
+    setStockItemUuid: resettingSetters.setStockItemUuid,
+    setLocationUuid: resettingSetters.setLocationUuid,
+    setPartyUuid: resettingSetters.setPartyUuid,
+    setStockBatchUuid: resettingSetters.setStockBatchUuid,
     binCardHeaders,
     inventory: inventory,
   };
