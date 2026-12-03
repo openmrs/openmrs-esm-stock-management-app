@@ -276,12 +276,13 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
     let hideSplash = true;
     try {
       const newLine = '\r\n';
+      const fulfillment = report.fullFillment?.length ? report.fullFillment : ['All'];
       let parameters = `param.report=${reportSystemName}${newLine}`;
       if (displayFulfillment) {
         parameters += getReportParameter(
           ReportParameter.Fullfillment,
-          (report.fullFillment ?? ['All']).join(','),
-          (report.fullFillment ?? ['All']).join(', '),
+          fulfillment.join(','),
+          fulfillment.join(', '),
           t('fulfillment', 'Fulfillment'),
           newLine,
         );
