@@ -1,4 +1,4 @@
-import React, { useId, useMemo } from 'react';
+import React, { useCallback, useId, useMemo } from 'react';
 import { Edit, TrashCan } from '@carbon/react/icons';
 import {
   Button,
@@ -47,6 +47,18 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
 
   const form = useFormContext<StockOperationItemDtoSchema>();
   const observableOperationItems = form.watch('stockOperationItems');
+
+  const handleRemoveItem = useCallback(
+    (index: number) => {
+      const items = (form.getValues('stockOperationItems') ?? []) as BaseStockOperationItemFormData[];
+      form.setValue(
+        'stockOperationItems',
+        items.filter((_, i) => i !== index) as [BaseStockOperationItemFormData, ...BaseStockOperationItemFormData[]],
+        { shouldDirty: true, shouldValidate: true },
+      );
+    },
+    [form],
+  );
   const itemsError = form.formState.errors.stockOperationItems;
   const detailLabels: Record<string, string> = {
     batchNo: t('batchNo', 'Batch number'),
@@ -199,14 +211,22 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
               kind="ghost"
               renderIcon={TrashCan}
               onClick={() => {
-                onLaunchItemsForm?.(item);
+                handleRemoveItem(index);
               }}
             />
           </>
         ),
       };
     });
-  }, [availabilityPartyUuid, observableOperationItems, onLaunchItemsForm, stockOperationType, t, uniqueId]);
+  }, [
+    availabilityPartyUuid,
+    observableOperationItems,
+    handleRemoveItem,
+    onLaunchItemsForm,
+    stockOperationType,
+    t,
+    uniqueId,
+  ]);
 
   const headerTitle = t('stockOperationItems', 'Stock operation items');
 
