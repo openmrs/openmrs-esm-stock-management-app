@@ -202,25 +202,11 @@ describe('Stock Operation step 2 (stock operation items details)', () => {
     });
   });
 
-  it('should have both previous and next btns', async () => {
-    const user = userEvent.setup();
-
-    render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: receiptOperationTypeMock as any })} />);
-    // MOVE TO STEP 2
-    await user.click(screen.getByRole('button', { name: /Next/i }));
-
-    expect(screen.getByRole('button', { name: /Next/i })).toBeInTheDocument();
-    expect(screen.getByTestId('previous-btn')).toBeInTheDocument();
-  });
-
   it('should render stock operation items table with item search component', async () => {
     const user = userEvent.setup();
 
     render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: receiptOperationTypeMock as any })} />);
 
-    const nextButton = screen.getByRole('button', { name: /Next/i });
-    expect(nextButton).toBeInTheDocument();
-    await user.click(nextButton);
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(
       screen.getByRole('searchbox', {
@@ -247,9 +233,6 @@ describe('Stock Operation step 2 (stock operation items details)', () => {
 
     render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: receiptOperationTypeMock as any })} />);
 
-    // ----- CLICK NEXT TO MOVE TO STEP 2 ---------
-    await user.click(screen.getByRole('button', { name: /Next/i }));
-    // -------------------------------
     const searchInput = screen.getByRole('searchbox', {
       name: /search/i,
     });
@@ -274,9 +257,6 @@ describe('Stock Operation step 2 (stock operation items details)', () => {
     });
 
     render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: receiptOperationTypeMock as any })} />);
-    // ----- CLICK NEXT TO MOVE TO STEP 2 ---------
-    await user.click(screen.getByRole('button', { name: /Next/i }));
-    // -------------------------------
     const searchInput = screen.getByRole('searchbox', {
       name: (_, element) => element.getAttribute('id') === 'search-stock-operation-item',
     });
@@ -328,9 +308,6 @@ describe('Stock Operation step 2 (stock operation items details)', () => {
 
     render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: receiptOperationTypeMock as any })} />);
 
-    // ----- CLICK NEXT TO MOVE TO STEP 2 ---------
-    await user.click(screen.getByRole('button', { name: /Next/i }));
-    // -------------------------------
     expect(screen.getByText(mockQuantity.toLocaleString())).toBeInTheDocument(); //Find by quentity
     expect(screen.getByText(formatForDatePicker(mockExpiration))).toBeInTheDocument(); //Find by quentity
   });

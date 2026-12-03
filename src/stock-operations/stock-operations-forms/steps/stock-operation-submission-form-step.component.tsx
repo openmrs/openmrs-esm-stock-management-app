@@ -1,264 +1,277 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import {
-  Button,
-  ButtonSet,
-  Column,
-  InlineLoading,
-  InlineNotification,
-  RadioButton,
-  RadioButtonGroup,
-  Stack,
-} from '@carbon/react';
+import { Button, ButtonSet, InlineLoading } from '@carbon/react';
 import { useFormContext } from 'react-hook-form';
+import { type TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
-import { createStockOperation, deleteStockOperationItem, updateStockOperation } from '../../stock-operations.resource';
+import {
+  createStockOperation,
+  deleteStockOperationItem,
+  executeStockOperationAction,
+  updateStockOperation,
+} from '../../stock-operations.resource';
 import { extractErrorMessagesFromResponse } from '../../../constants';
 import { useHandleMutate } from '../../../utils';
 import { OperationType, type StockOperationType } from '../../../core/api/types/stockOperation/StockOperationType';
 import { otherUser } from '../../../core/utils/utils';
 import { stockExpiryDateForApi } from '../../expiry-date.utils';
-import { launchStockOperationsModal } from '../../stock-operation.utils';
+import { type StopOperationActionType } from '../../../core/api/types/stockOperation/StockOperationAction';
 import { type StockOperationDTO } from '../../../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationItemDTO } from '../../../core/api/types/stockOperation/StockOperationItemDTO';
 import { type StockOperationItemDtoSchema } from '../../validation-schema';
 import useOperationTypePermisions from '../hooks/useOperationTypePermisions';
+import { type ReviewAction } from './stock-operation-review.component';
 import styles from '../stock-operation-form.scss';
 
+type PendingAction = 'save' | ReviewAction;
+
 type StockOperationSubmissionFormStepProps = {
-  onPrevious?: () => void;
   stockOperation?: StockOperationDTO;
   stockOperationType: StockOperationType;
-  onNext?: () => void;
   dismissWorkspace?: () => void;
+  reviewAction?: ReviewAction | null;
+  onReview?: (action: ReviewAction) => void;
+  onBack?: () => void;
 };
 
 const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormStepProps> = ({
-  onPrevious,
   stockOperationType,
   stockOperation,
-  onNext,
   dismissWorkspace,
+  reviewAction,
+  onReview,
+  onBack,
 }) => {
   const { t } = useTranslation();
   const handleMutate = useHandleMutate();
   const operationTypePermision = useOperationTypePermisions(stockOperationType);
   const editable = !stockOperation || stockOperation.permission?.canEdit === true;
   const form = useFormContext<StockOperationItemDtoSchema>();
-  const [approvalRequired, setApprovalRequired] = useState<boolean | null>(stockOperation?.approvalRequired);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const isStockIssueOperation = useMemo(
     () => OperationType.STOCK_ISSUE_OPERATION_TYPE === stockOperationType.operationType,
     [stockOperationType],
   );
-  const handleRadioButtonChange = (selectedItem: boolean) => {
-    setApprovalRequired(selectedItem);
-  };
-
-  const handleSave = useCallback(async () => {
-    let result: StockOperationDTO | undefined;
-    await form.handleSubmit(async (formData) => {
-      try {
-        // Get deleted items (items in stock operation bt not i form data)
-        const itemsToDelete =
-          stockOperation?.stockOperationItems?.reduce<Array<StockOperationItemDTO>>((prev, curr) => {
-            const itemDoNotExistInFormData =
-              formData.stockOperationItems.findIndex((item) => item.uuid === curr.uuid) === -1;
-            if (itemDoNotExistInFormData) {
-              return [...prev, curr];
-            }
-            return prev;
-          }, []) ?? [];
-        // Delete them from backend asynchronosely
-        const deleted = await Promise.allSettled(itemsToDelete.map((item) => deleteStockOperationItem(item.uuid)));
-        // Give delete status on completion
-        deleted.forEach((del, index) => {
-          showSnackbar({
-            kind: del.status === 'rejected' ? 'error' : 'success',
-            title:
-              del.status === 'rejected'
-                ? t('stockOperationItemDeleteError', 'Error deleting stock operation item {{item}}', {
-                    item: itemsToDelete[index].commonName,
-                  })
-                : t('success', 'Success'),
-            subtitle:
-              del.status === 'rejected'
-                ? del.reason?.message
-                : t('stockOperationItemDeleteSuccess', 'Stock operation item {{item}} deleted successfully', {
-                    item: itemsToDelete[index].commonName,
-                  }),
+  const handleSave = useCallback(
+    async (approvalRequired: boolean) => {
+      let result: StockOperationDTO | undefined;
+      await form.handleSubmit(async (formData) => {
+        try {
+          // Get deleted items (items in stock operation bt not i form data)
+          const itemsToDelete =
+            stockOperation?.stockOperationItems?.reduce<Array<StockOperationItemDTO>>((prev, curr) => {
+              const itemDoNotExistInFormData =
+                formData.stockOperationItems.findIndex((item) => item.uuid === curr.uuid) === -1;
+              if (itemDoNotExistInFormData) {
+                return [...prev, curr];
+              }
+              return prev;
+            }, []) ?? [];
+          // Delete them from backend asynchronosely
+          const deleted = await Promise.allSettled(itemsToDelete.map((item) => deleteStockOperationItem(item.uuid)));
+          // Give delete status on completion
+          deleted.forEach((del, index) => {
+            showSnackbar({
+              kind: del.status === 'rejected' ? 'error' : 'success',
+              title:
+                del.status === 'rejected'
+                  ? t('stockOperationItemDeleteError', 'Error deleting stock operation item {{item}}', {
+                      item: itemsToDelete[index].commonName,
+                    })
+                  : t('success', 'Success'),
+              subtitle:
+                del.status === 'rejected'
+                  ? del.reason?.message
+                  : t('stockOperationItemDeleteSuccess', 'Stock operation item {{item}} deleted successfully', {
+                      item: itemsToDelete[index].commonName,
+                    }),
+            });
           });
-        });
-        // construct update payload
-        const payload = {
-          ...formData,
-          // Remove other uuid if responsible person is set to other
-          responsiblePersonUuid:
-            formData.responsiblePersonUuid === otherUser.uuid ? undefined : formData.responsiblePersonUuid,
-          approvalRequired: approvalRequired ? true : false,
-          stockOperationItems: [
-            ...formData.stockOperationItems.map((item) => ({
-              ...item,
-              expiration: item.expiration ? stockExpiryDateForApi(item.expiration) : item.expiration,
-              uuid:
-                item.uuid.startsWith('new-item-') || (!stockOperation && isStockIssueOperation) ? undefined : item.uuid, // Remove uuid for newly inserted items and stock issue items derived from requisition to avoid foreign key constraint lookup error
-            })),
-          ],
-        };
-        const resp = await (stockOperation
-          ? updateStockOperation(stockOperation, payload as any)
-          : createStockOperation(payload as any));
-        result = resp.data; // Store the response data
-        handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
-        dismissWorkspace?.();
+          // construct update payload
+          const payload = {
+            ...formData,
+            // Remove other uuid if responsible person is set to other
+            responsiblePersonUuid:
+              formData.responsiblePersonUuid === otherUser.uuid ? undefined : formData.responsiblePersonUuid,
+            approvalRequired,
+            stockOperationItems: [
+              ...formData.stockOperationItems.map((item) => ({
+                ...item,
+                expiration: item.expiration ? stockExpiryDateForApi(item.expiration) : item.expiration,
+                uuid:
+                  item.uuid.startsWith('new-item-') || (!stockOperation && isStockIssueOperation)
+                    ? undefined
+                    : item.uuid, // Remove uuid for newly inserted items and stock issue items derived from requisition to avoid foreign key constraint lookup error
+              })),
+            ],
+          };
+          const resp = await (stockOperation
+            ? updateStockOperation(stockOperation, payload as any)
+            : createStockOperation(payload as any));
+          result = resp.data;
+        } catch (error) {
+          const errorMessages = extractErrorMessagesFromResponse(error);
+          showSnackbar({
+            subtitle: errorMessages.join(', '),
+            title: t('errorSavingForm', 'Error on saving form'),
+            kind: 'error',
+            isLowContrast: true,
+          });
+        }
+      })(); // Call handleSubmit to trigger validation and submission
+      return result; // Return the result after handleSubmit completes
+    },
+    [form, stockOperation, t, isStockIssueOperation],
+  );
+
+  const finish = useCallback(() => {
+    handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
+    dismissWorkspace?.();
+  }, [dismissWorkspace, handleMutate]);
+
+  const handleSaveDraft = useCallback(async () => {
+    setPendingAction('save');
+    try {
+      const operation = await handleSave(stockOperation?.approvalRequired ?? false);
+      if (operation) {
+        finish();
         showSnackbar({
           isLowContrast: true,
+          kind: 'success',
           title: stockOperation
             ? t('editStockOperation', 'Edit stock operation')
             : t('addStockOperation', 'Add stock operation'),
-          kind: 'success',
           subtitle: stockOperation
             ? t('stockOperationEdited', 'Stock operation edited successfully')
             : t('stockOperationAdded', 'Stock operation added successfully'),
         });
-      } catch (error) {
-        const errorMessages = extractErrorMessagesFromResponse(error);
-        showSnackbar({
-          subtitle: errorMessages.join(', '),
-          title: t('errorSavingForm', 'Error on saving form'),
-          kind: 'error',
-          isLowContrast: true,
-        });
       }
-    })(); // Call handleSubmit to trigger validation and submission
-    return result; // Return the result after handleSubmit completes
-  }, [form, stockOperation, t, approvalRequired, isStockIssueOperation, dismissWorkspace, handleMutate]);
+    } finally {
+      setPendingAction(null);
+    }
+  }, [finish, handleSave, stockOperation, t]);
 
-  const handleComplete = useCallback(() => {
-    handleSave().then((operation) => {
-      if (!operation?.uuid?.trim()) {
-        return;
+  const handleConfirm = useCallback(
+    async (action: ReviewAction) => {
+      setPendingAction(action);
+      try {
+        const operation = await handleSave(action === 'submit');
+        if (!operation) {
+          return;
+        }
+        // The operation is saved at this point, so close the form whatever happens next.
+        // Leaving it open would create a second operation on the next attempt.
+        finish();
+        if (!operation.uuid?.trim()) {
+          showSnackbar({
+            isLowContrast: true,
+            kind: 'error',
+            title: t('operationSavedAsDraft', 'Operation saved as a draft'),
+          });
+          return;
+        }
+        try {
+          await executeStockOperationAction({ name: actionNames[action], uuid: operation.uuid, reason: '' });
+          showSnackbar({ isLowContrast: true, kind: 'success', title: successTitles(t)[action] });
+        } catch (error) {
+          showSnackbar({
+            isLowContrast: true,
+            kind: 'error',
+            title: t('operationSavedAsDraft', 'Operation saved as a draft'),
+            subtitle: extractErrorMessagesFromResponse(error).join(', '),
+          });
+        }
+      } finally {
+        setPendingAction(null);
       }
-      launchStockOperationsModal('Complete', false, { ...operation, status: 'COMPLETED' });
-    });
-  }, [handleSave]);
-  const handleSubmitForReview = useCallback(() => {
-    handleSave().then((operation) => {
-      if (!operation?.uuid?.trim()) {
-        return;
-      }
-      launchStockOperationsModal('Submit', false, { ...operation, status: 'SUBMITTED' });
-    });
-  }, [handleSave]);
-  const handleDispatch = useCallback(() => {
-    handleSave().then((operation) => {
-      if (!operation?.uuid?.trim()) {
-        return;
-      }
-      launchStockOperationsModal('Dispatch', false, { ...operation, status: 'DISPATCHED' });
-    });
-  }, [handleSave]);
+    },
+    [finish, handleSave, t],
+  );
+
+  const startReview = (action: ReviewAction) => form.handleSubmit(() => onReview?.(action))();
+
+  if (!editable) {
+    return null;
+  }
+
+  const isBusy = form.formState.isSubmitting || pendingAction !== null;
+  const actionLabels = {
+    submit: [t('submitForReview', 'Submit for review'), t('submittingForReview', 'Submitting for review')],
+    complete: [t('complete', 'Complete'), t('completing', 'Completing')],
+    dispatch: [t('dispatch', 'Dispatch'), t('dispatching', 'Dispatching')],
+  };
+  const label = (action: PendingAction) => {
+    const [text, busyText] = action === 'save' ? [t('save', 'Save'), t('saving', 'Saving')] : actionLabels[action];
+    return pendingAction === action ? <InlineLoading description={busyText} /> : text;
+  };
+  const primaryAction: ReviewAction = operationTypePermision.requiresDispatchAcknowledgement ? 'dispatch' : 'complete';
+
+  if (reviewAction) {
+    return (
+      <ButtonSet className={styles.actionBar}>
+        <Button disabled={isBusy} kind="secondary" name="back" onClick={onBack} type="button">
+          {t('back', 'Back')}
+        </Button>
+        <Button
+          data-testid="confirm-button"
+          disabled={isBusy}
+          kind="primary"
+          name={reviewAction}
+          onClick={() => handleConfirm(reviewAction)}
+          type="button"
+        >
+          {label(reviewAction)}
+        </Button>
+      </ButtonSet>
+    );
+  }
 
   return (
-    <div className={styles.step}>
-      <Stack gap={4} className={styles.grid}>
-        <div className={styles.heading}>
-          <h4>
-            {operationTypePermision?.requiresDispatchAcknowledgement
-              ? t('submitAndDispatch', 'Submit/Dispatch')
-              : t('submitAndComplete', 'Submit/Complete')}
-          </h4>
-        </div>
-        {form.formState.errors.operationType && (
-          <Column>
-            <InlineNotification
-              hideCloseButton
-              kind="error"
-              lowContrast
-              role="alert"
-              subtitle={form.formState.errors.operationType.message}
-              title={t('operationTypeError', "This operation's type isn't valid")}
-            />
-          </Column>
-        )}
-
-        <Column>
-          <RadioButtonGroup
-            name="rbgApprovelRequired"
-            legendText={t('doesThisTransactionRequireApproval', 'Does the transaction require approval?')}
-            onChange={(value) => handleRadioButtonChange(value === 'true')}
-            readOnly={!editable}
-            valueSelected={approvalRequired === true ? 'true' : approvalRequired === false ? 'false' : null}
-          >
-            <RadioButton value="true" id="rbgApprovelRequired-true" labelText={t('yes', 'Yes')} />
-            <RadioButton value="false" id="rbgApprovelRequired-false" labelText={t('no', 'No')} />
-          </RadioButtonGroup>
-        </Column>
-      </Stack>
-      <ButtonSet className={styles.buttonSet}>
-        {typeof onPrevious === 'function' && (
-          <Button
-            className={styles.button}
-            kind={editable ? 'ghost' : 'secondary'}
-            onClick={onPrevious}
-            data-testid="previous-btn"
-          >
-            {t('previousButton', 'Previous')}
-          </Button>
-        )}
-        {editable && (
-          <Button
-            name="save"
-            className={styles.button}
-            disabled={form.formState.isSubmitting}
-            kind="secondary"
-            onClick={handleSave}
-          >
-            {form.formState.isSubmitting ? <InlineLoading /> : t('save', 'Save')}
-          </Button>
-        )}
-        {editable && !operationTypePermision.requiresDispatchAcknowledgement && approvalRequired === false && (
-          <Button
-            name="complete"
-            data-testid="complete-button"
-            className={styles.button}
-            kind="primary"
-            onClick={handleComplete}
-          >
-            {t('complete', 'Complete')}
-          </Button>
-        )}
-        {editable && operationTypePermision.requiresDispatchAcknowledgement && approvalRequired === false && (
-          <Button
-            name="dispatch"
-            data-testid="dipatch-button"
-            className={styles.button}
-            kind="primary"
-            onClick={handleDispatch}
-          >
-            {form.formState.isSubmitting ? (
-              <InlineLoading description={t('dispatching', 'Dispatching')} />
-            ) : (
-              t('dispatch', 'Dispatch')
-            )}
-          </Button>
-        )}
-        {editable && approvalRequired === true && (
-          <Button name="submit" className={styles.button} kind="primary" onClick={handleSubmitForReview}>
-            {form.formState.isSubmitting ? (
-              <InlineLoading description={t('submittingForReview', 'Submitting for review')} />
-            ) : (
-              t('submitForReview', 'Submit For Review')
-            )}
-          </Button>
-        )}
-        {typeof onNext === 'function' && (
-          <Button className={styles.button} kind="primary" onClick={onNext}>
-            {t('nextButton', 'Next')}
-          </Button>
-        )}
-      </ButtonSet>
-    </div>
+    <ButtonSet className={styles.actionBar}>
+      <Button
+        data-testid="save-button"
+        disabled={isBusy}
+        kind="ghost"
+        name="save"
+        onClick={handleSaveDraft}
+        type="button"
+      >
+        {label('save')}
+      </Button>
+      <Button
+        data-testid="submit-button"
+        disabled={isBusy}
+        kind="secondary"
+        name="submit"
+        onClick={() => startReview('submit')}
+        type="button"
+      >
+        {label('submit')}
+      </Button>
+      <Button
+        data-testid={primaryAction === 'dispatch' ? 'dipatch-button' : 'complete-button'}
+        disabled={isBusy}
+        kind="primary"
+        name={primaryAction}
+        onClick={() => startReview(primaryAction)}
+        type="button"
+      >
+        {label(primaryAction)}
+      </Button>
+    </ButtonSet>
   );
 };
+
+const actionNames: Record<ReviewAction, StopOperationActionType> = {
+  submit: 'SUBMIT',
+  complete: 'COMPLETE',
+  dispatch: 'DISPATCH',
+};
+
+const successTitles = (t: TFunction): Record<ReviewAction, string> => ({
+  submit: t('operationSubmittedForReview', 'Operation submitted for review'),
+  complete: t('operationCompleted', 'Operation completed'),
+  dispatch: t('operationDispatched', 'Operation dispatched'),
+});
 
 export default StockOperationSubmissionFormStep;

@@ -1,4 +1,4 @@
-import { CircleDash } from '@carbon/react/icons';
+import { Form, InlineNotification } from '@carbon/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   parseDate,
@@ -21,7 +21,6 @@ import {
   type StockOperationType,
   StockOperationTypeIsStockIssue,
 } from '../../core/api/types/stockOperation/StockOperationType';
-import { type TabItem } from '../../core/components/tabs/types';
 import { otherUser, pick } from '../../core/utils/utils';
 import {
   type BaseStockOperationItemFormData,
@@ -29,14 +28,14 @@ import {
   getStockOperationItemFormSchema,
   type StockOperationItemDtoSchema,
 } from '../validation-schema';
-import useOperationTypePermisions from './hooks/useOperationTypePermisions';
 import BaseOperationDetailsFormStep from './steps/base-operation-details-form-step';
 import ReceivedItems from './steps/received-items.component';
 import StockOperationItemsFormStep from './steps/stock-operation-items-form-step.component';
+import StockOperationReview, { type ReviewAction } from './steps/stock-operation-review.component';
 import StockOperationSubmissionFormStep from './steps/stock-operation-submission-form-step.component';
 import StockItemForm, { type StockItemFormProps } from './stock-item-form/stock-item-form.workspace';
-import StockOperationStepper from './stock-operation-stepper/stock-operation-stepper.component';
 import { useStockOperationAndItems } from '../stock-operations.resource';
+import styles from './stock-operation-form.scss';
 
 /**
  * Props interface for the StockOperationForm component
@@ -61,7 +60,6 @@ const StockOperationForm: React.FC<Workspace2DefinitionProps<StockOperationFormP
   const operationType = useMemo(() => {
     return operationFromString(stockOperationType.operationType);
   }, [stockOperationType]);
-  const operationTypePermision = useOperationTypePermisions(stockOperationType);
   const stockOperationItemFormSchema = useMemo(() => {
     return getStockOperationItemFormSchema(operationType);
   }, [operationType]);
@@ -128,6 +126,7 @@ const StockOperationForm: React.FC<Workspace2DefinitionProps<StockOperationFormP
     resolver: zodResolver(formschema),
   });
   const [renderItemForm, setRenderItemForm] = useState(false);
+  const [reviewAction, setReviewAction] = useState<ReviewAction | null>(null);
   const [itemsFormProps, setItemFormProps] = useState<StockItemFormProps>();
 
   const handleLaunchStockItem = useCallback(
@@ -162,92 +161,6 @@ const StockOperationForm: React.FC<Workspace2DefinitionProps<StockOperationFormP
     },
     [stockOperationType, form, setItemFormProps, setRenderItemForm],
   );
-  const steps: TabItem[] = useMemo(() => {
-    return [
-      {
-        name: stockOperation ? `${stockOperationType?.name} Details` : `${stockOperationType?.name} Details`,
-        component: (
-          <BaseOperationDetailsFormStep
-            stockOperation={stockOperation}
-            stockOperationType={stockOperationType}
-            onNext={() => setSelectedIndex(1)}
-          />
-        ),
-        disabled: !stockOperation,
-      },
-      {
-        name: t('stockItems', 'Stock items'),
-        component: (
-          <StockOperationItemsFormStep
-            stockOperation={stockOperation}
-            stockOperationType={stockOperationType}
-            onNext={() => setSelectedIndex(2)}
-            onPrevious={() => setSelectedIndex(0)}
-            onLaunchItemsForm={handleLaunchStockItem}
-          />
-        ),
-        disabled: !stockOperation,
-      },
-      {
-        name: operationTypePermision?.requiresDispatchAcknowledgement ? 'Submit/Dispatch' : 'Submit/Complete',
-        component: (
-          <StockOperationSubmissionFormStep
-            stockOperation={stockOperation}
-            stockOperationType={stockOperationType}
-            onPrevious={() => setSelectedIndex(1)}
-            onNext={showReceivedItems ? () => setSelectedIndex(3) : undefined}
-            dismissWorkspace={closeWorkspace}
-          />
-        ),
-        disabled: !stockOperation,
-      },
-    ].concat(
-      showReceivedItems
-        ? [
-            {
-              name: t('receivedItems', 'Received Items'),
-              component: <ReceivedItems stockOperation={stockOperation} onPrevious={() => setSelectedIndex(2)} />,
-              disabled: !stockOperation,
-            },
-          ]
-        : [],
-    ) as TabItem[];
-  }, [
-    stockOperation,
-    stockOperationType,
-    t,
-    operationTypePermision,
-    showReceivedItems,
-    handleLaunchStockItem,
-    closeWorkspace,
-  ]);
-
-  const [selectedIndex, setSelectedIndex] = useState(0);
-
-  useEffect(() => {
-    // Go to the step with the error, which shows it on the field. The items step shows the errors of
-    // its lines, and the last step shows an operation type error.
-    const fieldSteps = [
-      [
-        'responsiblePersonUuid',
-        'operationDate',
-        'remarks',
-        'sourceUuid',
-        'destinationUuid',
-        'reasonUuid',
-        'responsiblePersonOther',
-      ],
-      ['stockOperationItems'],
-    ];
-    for (let step = 0; step < fieldSteps.length; step++) {
-      const hasError = fieldSteps[step].some((field) => field in form.formState.errors);
-      if (hasError) {
-        setSelectedIndex(step);
-        break;
-      }
-    }
-  }, [form.formState.errors]);
-
   // Stock issue errors (while fetching related requisitio or if no supplied requisition)
   useEffect(() => {
     if (operationType === OperationType.STOCK_ISSUE_OPERATION_TYPE && !stockRequisitionUuid)
@@ -277,16 +190,44 @@ const StockOperationForm: React.FC<Workspace2DefinitionProps<StockOperationFormP
         {renderItemForm ? (
           <StockItemForm {...itemsFormProps} />
         ) : (
-          <StockOperationStepper
-            steps={steps.map((tab, index) => ({
-              title: tab.name,
-              component: tab.component,
-              disabled: tab.disabled,
-              icon: <CircleDash />,
-            }))}
-            selectedIndex={selectedIndex}
-            onChange={setSelectedIndex}
-          />
+          <Form className={styles.form} onSubmit={(event) => event.preventDefault()}>
+            <div className={styles.formBody} key={reviewAction ?? 'edit'}>
+              {form.formState.errors.operationType && (
+                <InlineNotification
+                  hideCloseButton
+                  kind="error"
+                  lowContrast
+                  role="alert"
+                  subtitle={form.formState.errors.operationType.message}
+                  title={t('operationTypeError', "This operation's type isn't valid")}
+                />
+              )}
+              {reviewAction ? (
+                <StockOperationReview action={reviewAction} stockOperationType={stockOperationType} />
+              ) : (
+                <>
+                  <BaseOperationDetailsFormStep
+                    stockOperation={stockOperation}
+                    stockOperationType={stockOperationType}
+                  />
+                  <StockOperationItemsFormStep
+                    stockOperation={stockOperation}
+                    stockOperationType={stockOperationType}
+                    onLaunchItemsForm={handleLaunchStockItem}
+                  />
+                  {showReceivedItems && <ReceivedItems stockOperation={stockOperation} />}
+                </>
+              )}
+            </div>
+            <StockOperationSubmissionFormStep
+              stockOperation={stockOperation}
+              stockOperationType={stockOperationType}
+              dismissWorkspace={closeWorkspace}
+              reviewAction={reviewAction}
+              onReview={setReviewAction}
+              onBack={() => setReviewAction(null)}
+            />
+          </Form>
         )}
       </FormProvider>
     </Workspace2>

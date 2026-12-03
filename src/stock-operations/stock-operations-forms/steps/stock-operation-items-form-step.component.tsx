@@ -2,7 +2,6 @@ import React, { useId, useMemo } from 'react';
 import { Edit, TrashCan } from '@carbon/react/icons';
 import {
   Button,
-  ButtonSet,
   DataTable,
   InlineNotification,
   Table,
@@ -30,21 +29,16 @@ import StockOperationItemBatchNoCell from './stock-operation-item-batch-no-cell.
 import StockOperationItemCell from './stock-operation-item-cell.component';
 import StockoperationItemExpiryCell from './stock-operation-item-expiry-cell.component';
 import { type CustomTableHeader } from '../../../core/components/table/types';
-import formStyles from '../stock-operation-form.scss';
 import styles from './stock-operation-items-form-step.scc.scss';
 
 type StockOperationItemsFormStepProps = {
   stockOperation?: StockOperationDTO;
   stockOperationType: StockOperationType;
-  onNext?: () => void;
-  onPrevious?: () => void;
   onLaunchItemsForm?: (stockOperationItem?: BaseStockOperationItemFormData) => void;
 };
 const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = ({
   stockOperationType,
   stockOperation,
-  onNext,
-  onPrevious,
   onLaunchItemsForm,
 }) => {
   const { t } = useTranslation();
@@ -214,109 +208,87 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
     });
   }, [availabilityPartyUuid, observableOperationItems, onLaunchItemsForm, stockOperationType, t, uniqueId]);
 
-  // An invalid step shows its errors above the table and on the lines
-  const handleNext = async () => {
-    const valid = await form.trigger(['stockOperationItems']);
-    if (valid) {
-      onNext();
-    }
-  };
-
   const headerTitle = t('stockOperationItems', 'Stock operation items');
 
   return (
-    <div className={formStyles.step}>
-      <div className={formStyles.grid}>
-        <div className={styles.heading}>
-          <h4>{headerTitle}</h4>
-        </div>
-        <StockItemSearch
-          onSelectedItem={(stockItem) =>
-            onLaunchItemsForm({
-              uuid: `new-item-${getStockOperationUniqueId()}`,
-              stockItemUuid: stockItem.uuid,
-              hasExpiration: stockItem.hasExpiration,
-              purchasePrice: stockItem.purchasePrice,
-            })
+    <div className={styles.section}>
+      <div className={styles.heading}>
+        <h4>{headerTitle}</h4>
+      </div>
+      <StockItemSearch
+        onSelectedItem={(stockItem) =>
+          onLaunchItemsForm({
+            uuid: `new-item-${getStockOperationUniqueId()}`,
+            stockItemUuid: stockItem.uuid,
+            hasExpiration: stockItem.hasExpiration,
+            purchasePrice: stockItem.purchasePrice,
+          })
+        }
+      />
+      {itemsError && (
+        <InlineNotification
+          hideCloseButton
+          kind="error"
+          lowContrast
+          role="alert"
+          title={
+            observableOperationItems?.length
+              ? t('completeItemDetails', 'Complete the details of the items marked below')
+              : t('addAtLeastOneItem', 'Add at least one item')
           }
         />
-        {itemsError && (
-          <InlineNotification
-            hideCloseButton
-            kind="error"
-            lowContrast
-            role="alert"
-            title={
-              observableOperationItems?.length
-                ? t('completeItemDetails', 'Complete the details of the items marked below')
-                : t('addAtLeastOneItem', 'Add at least one item')
-            }
-          />
+      )}
+      <DataTable rows={tableRows ?? []} headers={headers} isSortable={false} useZebraStyles>
+        {({ rows, headers, getTableProps, getHeaderProps, getRowProps }) => (
+          <TableContainer>
+            <Table {...getTableProps()}>
+              <TableHead>
+                <TableRow>
+                  {headers.map((header) => (
+                    <TableHeader
+                      {...getHeaderProps({
+                        header,
+                        isSortable: false,
+                      })}
+                      style={(header as CustomTableHeader)?.styles}
+                      key={header.key}
+                    >
+                      {(() => {
+                        const customHeader = header as CustomTableHeader;
+                        return typeof customHeader.header === 'object' &&
+                          customHeader.header !== null &&
+                          'content' in customHeader.header
+                          ? (customHeader.header.content as React.ReactNode)
+                          : (customHeader.header as React.ReactNode);
+                      })()}
+                    </TableHeader>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.map((row, index) => {
+                  // Rows aren't sorted, so they're in the same order as the lines
+                  const missing = missingDetails(index);
+                  return (
+                    <TableRow {...getRowProps({ row })} key={row.id}>
+                      {row.cells.map((cell) => (
+                        <TableCell key={cell.id}>
+                          {cell.value}
+                          {cell.info.header === 'item' && missing.length > 0 && (
+                            <div className={styles.itemError}>
+                              {t('itemMissingDetails', 'Missing: {{details}}', { details: missing.join(', ') })}
+                            </div>
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
-        <DataTable rows={tableRows ?? []} headers={headers} isSortable={false} useZebraStyles>
-          {({ rows, headers, getTableProps, getHeaderProps, getRowProps }) => (
-            <TableContainer>
-              <Table {...getTableProps()}>
-                <TableHead>
-                  <TableRow>
-                    {headers.map((header) => (
-                      <TableHeader
-                        {...getHeaderProps({
-                          header,
-                          isSortable: false,
-                        })}
-                        style={(header as CustomTableHeader)?.styles}
-                        key={header.key}
-                      >
-                        {(() => {
-                          const customHeader = header as CustomTableHeader;
-                          return typeof customHeader.header === 'object' &&
-                            customHeader.header !== null &&
-                            'content' in customHeader.header
-                            ? (customHeader.header.content as React.ReactNode)
-                            : (customHeader.header as React.ReactNode);
-                        })()}
-                      </TableHeader>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.map((row, index) => {
-                    // Rows aren't sorted, so they're in the same order as the lines
-                    const missing = missingDetails(index);
-                    return (
-                      <TableRow {...getRowProps({ row })} key={row.id}>
-                        {row.cells.map((cell) => (
-                          <TableCell key={cell.id}>
-                            {cell.value}
-                            {cell.info.header === 'item' && missing.length > 0 && (
-                              <div className={styles.itemError}>
-                                {t('itemMissingDetails', 'Missing: {{details}}', { details: missing.join(', ') })}
-                              </div>
-                            )}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-        </DataTable>
-      </div>
-      <ButtonSet className={formStyles.buttonSet}>
-        {typeof onPrevious === 'function' && (
-          <Button className={formStyles.button} kind="secondary" onClick={onPrevious} data-testid="previous-btn">
-            {t('previousButton', 'Previous')}
-          </Button>
-        )}
-        {typeof onNext === 'function' && (
-          <Button className={formStyles.button} kind="primary" onClick={handleNext}>
-            {t('nextButton', 'Next')}
-          </Button>
-        )}
-      </ButtonSet>
+      </DataTable>
     </div>
   );
 };

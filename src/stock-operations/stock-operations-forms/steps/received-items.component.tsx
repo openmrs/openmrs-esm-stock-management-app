@@ -11,10 +11,7 @@ import {
   TableRow,
   TableCell,
   DataTableSkeleton,
-  Button,
-  ButtonSet,
 } from '@carbon/react';
-import formStyles from '../stock-operation-form.scss';
 import styles from './stock-operation-items-form-step.scc.scss';
 import { parseStockExpiryDate } from '../../expiry-date.utils';
 
@@ -29,10 +26,9 @@ const formatDate = (date: Date | string | null | undefined) => {
 
 interface ReceivedItemsProps {
   stockOperation?: StockOperationDTO;
-  onPrevious?: () => void;
 }
 
-const ReceivedItems: React.FC<ReceivedItemsProps> = ({ stockOperation, onPrevious }) => {
+const ReceivedItems: React.FC<ReceivedItemsProps> = ({ stockOperation }) => {
   const { t } = useTranslation();
 
   const headers = [
@@ -67,8 +63,8 @@ const ReceivedItems: React.FC<ReceivedItemsProps> = ({ stockOperation, onPreviou
   const headerTitle = t('receivedItems', 'Received Items');
 
   return (
-    <div className={formStyles.step}>
-      <div className={formStyles.grid}>
+    <div className={styles.section}>
+      <div className={styles.tableContainer}>
         <div className={styles.heading}>
           <h4>{headerTitle}</h4>
         </div>
@@ -99,13 +95,6 @@ const ReceivedItems: React.FC<ReceivedItemsProps> = ({ stockOperation, onPreviou
           )}
         </DataTable>
       </div>
-      {typeof onPrevious === 'function' && (
-        <ButtonSet className={formStyles.buttonSet}>
-          <Button className={formStyles.button} data-testid="previous-btn" kind="secondary" onClick={onPrevious}>
-            {t('previousButton', 'Previous')}
-          </Button>
-        </ButtonSet>
-      )}
     </div>
   );
 };
