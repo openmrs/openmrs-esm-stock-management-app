@@ -120,8 +120,8 @@ describe('TransactionsStockcardPrintPreviewModal', () => {
     await user.click(screen.getByRole('button', { name: /print/i }));
 
     expect(mockHandlePrint).toHaveBeenCalled();
-    const { content } = mockUseReactToPrint.mock.calls.at(-1)[0];
-    const printed = content() as HTMLElement;
+    const { contentRef } = mockUseReactToPrint.mock.calls.at(-1)[0];
+    const printed = contentRef.current as HTMLElement;
     expect(printed).toHaveTextContent('Amoxicillin 500 Mg');
     expect(printed).not.toHaveTextContent(/cancel/i);
   });
