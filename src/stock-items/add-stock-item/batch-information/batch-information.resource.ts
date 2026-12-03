@@ -1,5 +1,5 @@
 import { ResourceRepresentation } from '../../../core/api/api';
-import { useEffect, useMemo, useState } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from 'react';
 import { type StockItemInventoryFilter, useStockItemInventory } from '../../stock-items.resource';
 
 export function useStockItemBatchInformationHook(filter?: StockItemInventoryFilter) {
@@ -26,9 +26,29 @@ export function useStockItemBatchInformationHook(filter?: StockItemInventoryFilt
   const [locationUuid, setLocationUuid] = useState<string | null>(filter?.locationUuid);
   const [stockBatchUuid, setStockBatchUuid] = useState<string | null>(filter?.stockBatchUuid);
 
+  // Changing a filter or the page size goes back to the first page in the same update,
+  // so no request goes out for the old page of the new filter
+  const resettingSetters = useMemo(() => {
+    function andFirstPage<T>(set: Dispatch<SetStateAction<T>>) {
+      return (value: SetStateAction<T>) => {
+        set(value);
+        setCurrentPage(1);
+      };
+    }
+    return {
+      setPageSize: andFirstPage(setPageSize),
+      setSearchString: andFirstPage(setSearchString),
+      setStockItemUuid: andFirstPage(setStockItemUuid),
+      setPartyUuid: andFirstPage(setPartyUuid),
+      setLocationUuid: andFirstPage(setLocationUuid),
+      setStockBatchUuid: andFirstPage(setStockBatchUuid),
+    };
+  }, []);
+
   useEffect(() => {
     setStockItemFilter({
-      startIndex: currentPage - 1,
+      // stockiteminventory reads startIndex as a row offset
+      startIndex: (currentPage - 1) * currentPageSize,
       v: ResourceRepresentation.Default,
       limit: currentPageSize,
       q: searchString,
@@ -59,14 +79,14 @@ export function useStockItemBatchInformationHook(filter?: StockItemInventoryFilt
     currentPage,
     currentPageSize,
     setCurrentPage,
-    setPageSize,
+    setPageSize: resettingSetters.setPageSize,
     pageSizes,
     isLoading,
     error,
-    setSearchString,
-    setStockItemUuid,
-    setLocationUuid,
-    setPartyUuid,
-    setStockBatchUuid,
+    setSearchString: resettingSetters.setSearchString,
+    setStockItemUuid: resettingSetters.setStockItemUuid,
+    setLocationUuid: resettingSetters.setLocationUuid,
+    setPartyUuid: resettingSetters.setPartyUuid,
+    setStockBatchUuid: resettingSetters.setStockBatchUuid,
   };
 }

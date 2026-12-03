@@ -28,7 +28,10 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
     items,
     tableHeaders,
     totalCount,
+    currentPage,
     setCurrentPage,
+    currentPageSize,
+    setPageSize,
     setStockItemUuid,
     setLocationUuid,
     binCardHeaders,
@@ -160,6 +163,9 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
       data={tableRows}
       totalItems={totalCount}
       goToPage={setCurrentPage}
+      page={currentPage}
+      onPageSizeChange={setPageSize}
+      pageSize={currentPageSize}
       hasToolbar={true}
     />
   );
