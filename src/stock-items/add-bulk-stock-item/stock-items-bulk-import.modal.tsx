@@ -12,7 +12,7 @@ export interface ImportBulkStockItemsModalProps {
 const ImportBulkStockItemsModal: React.FC<ImportBulkStockItemsModalProps> = ({ closeModal }) => {
   const { t } = useTranslation();
   const handleMutate = useHandleMutate();
-  const [selectedFile, setSelectedFile] = useState<any>();
+  const [selectedFile, setSelectedFile] = useState<File>();
 
   const onConfirmUpload = () => {
     if (!selectedFile) {
@@ -64,11 +64,13 @@ const ImportBulkStockItemsModal: React.FC<ImportBulkStockItemsModalProps> = ({ c
             accept={['.csv']}
             buttonLabel={t('selectFile', 'Select file')}
             filenameStatus="edit"
+            iconDescription={t('removeFile', 'Remove file')}
             labelDescription={t('onlyCsvFilesAt2mbOrLess', 'Only .csv files at 2MB or less')}
-            labelTitle=""
+            labelTitle={t('uploadCsvFile', 'Upload a CSV file')}
             multiple={false}
             name="file"
             onChange={onFileChanged}
+            onDelete={() => setSelectedFile(undefined)}
             size="sm"
           />
         </ModalBody>
@@ -76,7 +78,7 @@ const ImportBulkStockItemsModal: React.FC<ImportBulkStockItemsModalProps> = ({ c
           <Button kind="secondary" onClick={closeModal}>
             {getCoreTranslation('cancel')}
           </Button>
-          <Button type="button" onClick={onConfirmUpload}>
+          <Button type="button" disabled={!selectedFile} onClick={onConfirmUpload}>
             {t('uploadStockItems', 'Upload stock items')}
           </Button>
         </ModalFooter>

@@ -115,6 +115,10 @@ export const stockOperationSchema = z.object({
   dispatchedDate: z.coerce.date(),
   requisitionStockOperationUuid: z.string().uuid().nullish(),
 });
+// A cleared number input gives an empty string, which would coerce to 0 instead of failing as missing.
+// Not z.preprocess: in zod 3.22 it skips its schema once an earlier field in the object has failed.
+const emptyAsMissing = z.any().transform((value) => (value === '' || value === null ? undefined : value));
+
 export const baseStockOperationItemSchema = z.object({
   uuid: z.string().min(1, 'Required'),
   stockItemUuid: z.string().min(1, { message: 'Required' }),
@@ -122,7 +126,7 @@ export const baseStockOperationItemSchema = z.object({
   batchNo: z.string().min(1, { message: 'Required' }),
   stockBatchUuid: z.string().optional(),
   expiration: z.coerce.date({ required_error: 'Required' }),
-  quantity: z.coerce.number().min(1, { message: 'Required' }),
+  quantity: emptyAsMissing.pipe(z.coerce.number({ invalid_type_error: 'Required' }).min(1, { message: 'Required' })),
   purchasePrice: z.coerce.number().nullish(),
   hasExpiration: z.boolean().nullish(),
 });
@@ -150,9 +154,11 @@ export const getStockOperationItemFormSchema = (operationType: OperationType) =>
         })
         .extend({
           // Override quantity to allow negative values for negative adjustment operation
-          quantity: z.coerce.number().refine((value) => value !== 0, {
-            message: 'Quantity cannot be zero.',
-          }),
+          quantity: emptyAsMissing.pipe(
+            z.coerce.number({ invalid_type_error: 'Required' }).refine((value) => value !== 0, {
+              message: 'Quantity cannot be zero.',
+            }),
+          ),
         });
     case OperationType.DISPOSED_OPERATION_TYPE:
     case OperationType.RETURN_OPERATION_TYPE:

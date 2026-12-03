@@ -1,7 +1,8 @@
 import React, { useId, useMemo } from 'react';
-import { ArrowLeft, ArrowRight, Edit, TrashCan } from '@carbon/react/icons';
+import { Edit, TrashCan } from '@carbon/react/icons';
 import {
   Button,
+  ButtonSet,
   DataTable,
   InlineNotification,
   Table,
@@ -29,6 +30,7 @@ import StockOperationItemBatchNoCell from './stock-operation-item-batch-no-cell.
 import StockOperationItemCell from './stock-operation-item-cell.component';
 import StockoperationItemExpiryCell from './stock-operation-item-expiry-cell.component';
 import { type CustomTableHeader } from '../../../core/components/table/types';
+import formStyles from '../stock-operation-form.scss';
 import styles from './stock-operation-items-form-step.scc.scss';
 
 type StockOperationItemsFormStepProps = {
@@ -223,8 +225,8 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
   const headerTitle = t('stockOperationItems', 'Stock operation items');
 
   return (
-    <div style={{ margin: '10px' }}>
-      <div className={styles.tableContainer}>
+    <div className={formStyles.step}>
+      <div className={formStyles.grid}>
         <div className={styles.heading}>
           <h4>{headerTitle}</h4>
         </div>
@@ -302,24 +304,19 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
             </TableContainer>
           )}
         </DataTable>
-        <div className={styles.btnSet}>
-          {typeof onNext === 'function' && (
-            <Button kind="primary" onClick={handleNext} renderIcon={ArrowRight}>
-              {t('nextButton', 'Next')}
-            </Button>
-          )}
-          {typeof onPrevious === 'function' && (
-            <Button
-              kind="secondary"
-              onClick={onPrevious}
-              renderIcon={ArrowLeft}
-              hasIconOnly
-              data-testid="previous-btn"
-              iconDescription={t('previousButton', 'Previous')}
-            />
-          )}
-        </div>
       </div>
+      <ButtonSet className={formStyles.buttonSet}>
+        {typeof onPrevious === 'function' && (
+          <Button className={formStyles.button} kind="secondary" onClick={onPrevious} data-testid="previous-btn">
+            {t('previousButton', 'Previous')}
+          </Button>
+        )}
+        {typeof onNext === 'function' && (
+          <Button className={formStyles.button} kind="primary" onClick={handleNext}>
+            {t('nextButton', 'Next')}
+          </Button>
+        )}
+      </ButtonSet>
     </div>
   );
 };

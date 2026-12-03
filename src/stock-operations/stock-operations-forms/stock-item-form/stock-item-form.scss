@@ -11,8 +11,7 @@
 }
 
 .grid {
-  margin: layout.$spacing-05 layout.$spacing-05;
-  padding: layout.$spacing-05 0 0 0;
+  padding: layout.$spacing-05;
 }
 
 .button {
@@ -38,5 +37,4 @@
 
 .title {
   @include type.type-style('heading-02');
-  padding: layout.$spacing-03;
 }
