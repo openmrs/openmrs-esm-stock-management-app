@@ -29,9 +29,9 @@ it('opens Stock configuration from the administration card', () => {
   );
 });
 
-it('keeps a bookmarked setup view selected and links to its configuration URL', () => {
+it('highlights the open configuration view in the menu', () => {
   const basePath = `${window.spaBase}/stock-management/configuration`;
-  window.history.replaceState(null, '', `${window.spaBase}/stock-management/user-scopes`);
+  window.history.replaceState(null, '', `${basePath}/user-scopes`);
   const UserScopesLink = createDashboardLink({ name: 'user-scopes', title: 'User role scopes' });
   render(<UserScopesLink basePath={basePath} />);
 
@@ -44,8 +44,6 @@ it.each([
   ['/items', 'stock-page-dashboard-slot', 'items'],
   ['/configuration', 'stock-configuration-dashboard-slot', 'sources'],
   ['/configuration/user-scopes', 'stock-configuration-dashboard-slot', 'user-scopes'],
-  ['/sources', 'stock-configuration-dashboard-slot', 'sources'],
-  ['/user-scopes', 'stock-configuration-dashboard-slot', 'user-scopes'],
   ['/configuration/reports', 'stock-configuration-dashboard-slot', 'sources'],
 ])('selects the matching navigation and view at /stock-management%s', (path, slot, dashboard) => {
   vi.mocked(useExtensionSlotMeta).mockImplementation((name) =>

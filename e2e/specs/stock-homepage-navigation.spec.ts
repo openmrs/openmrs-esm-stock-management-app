@@ -19,3 +19,12 @@ test('opens the daily stock views from the homepage left navigation', async ({ p
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
   }
 });
+
+test('opens stock configuration from the System Administration card', async ({ page }) => {
+  await page.goto(`${process.env.E2E_BASE_URL.replace(/\/$/, '')}/spa/system-administration`);
+  await page.getByRole('link', { name: /Stock configuration/ }).click();
+
+  await expect(page).toHaveURL(/\/spa\/stock-management\/configuration\/?$/);
+  const nav = page.getByRole('navigation', { name: 'Left navigation' });
+  await expect(nav.getByRole('link', { name: 'Sources', exact: true })).toHaveAttribute('aria-current', 'page');
+});
