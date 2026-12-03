@@ -17,17 +17,14 @@ import { showSnackbar } from '@openmrs/esm-framework';
 import { useStockSources } from '../../../stock-sources/stock-sources.resource';
 import { ResourceRepresentation } from '../../../core/api/api';
 import { type StockSource } from '../../../core/api/types/stockOperation/StockSource';
-import {
-  type StockItemPackagingUomReference,
-  type StockItemPackagingUomReferenceDTO,
-} from '../../../core/api/types/stockItem/StockItemPackagingUomReference';
+import { type StockItemPackagingUomReference } from '../../../core/api/types/stockItem/StockItemPackagingUomReference';
 import { createStockItemPackagingUomReference, updateStockItemPackagingUomReference } from '../../stock-items.resource';
 import { extractErrorMessagesFromResponse } from '../../../constants';
 import {
   REFERENCE_CODE_MAX_LENGTH,
   REFERENCE_DESCRIPTION_MAX_LENGTH,
   REFERENCE_NAME_MAX_LENGTH,
-  packagingUomReferenceSchema,
+  createPackagingUomReferenceSchema,
   type PackagingUomReferenceFormData,
 } from './reference-validation';
 import styles from './packaging-units.scss';
@@ -80,8 +77,18 @@ const PackagingUomReferenceFormModal: React.FC<PackagingUomReferenceFormModalPro
       description: reference?.description ?? '',
     },
     mode: 'onTouched',
-    resolver: zodResolver(packagingUomReferenceSchema),
+    resolver: zodResolver(createPackagingUomReferenceSchema(t)),
   });
+
+  // block dismissal while a save is in flight: dismissing now would orphan the
+  // request. This guard also covers the header close button, which Carbon cannot
+  // disable via props.
+  const handleCancel = () => {
+    if (isSaving) {
+      return;
+    }
+    closeModal();
+  };
 
   const handleSave = (values: ReferenceFormFields) => {
     setIsSaving(true);
@@ -129,7 +136,7 @@ const PackagingUomReferenceFormModal: React.FC<PackagingUomReferenceFormModalPro
 
   return (
     <div className={styles.referenceModal}>
-      <ModalHeader closeModal={closeModal} className={styles.productiveHeading03}>
+      <ModalHeader closeModal={handleCancel} className={styles.productiveHeading03}>
         {modalHeading}
       </ModalHeader>
       <ModalBody>
@@ -255,7 +262,7 @@ const PackagingUomReferenceFormModal: React.FC<PackagingUomReferenceFormModalPro
         ) : null}
       </ModalBody>
       <ModalFooter>
-        <Button kind="secondary" onClick={closeModal} disabled={isSaving}>
+        <Button kind="secondary" onClick={handleCancel} disabled={isSaving}>
           {t('cancel', 'Cancel')}
         </Button>
         {isSaving ? (

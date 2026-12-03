@@ -251,8 +251,8 @@ export function deleteStockItems(ids: string[]) {
 }
 
 // deleteStockItemPackagingUnit
-export function deleteStockItemPackagingUnit(id: string) {
-  const apiUrl = `${restBaseUrl}/stockmanagement/stockitempackaginguom/${id}`;
+export function deleteStockItemPackagingUnit(id: string, reason: string) {
+  const apiUrl = `${restBaseUrl}/stockmanagement/stockitempackaginguom/${id}?reason=${encodeURIComponent(reason)}`;
   const abortController = new AbortController();
 
   return openmrsFetch(apiUrl, {
@@ -487,12 +487,14 @@ export function useStockItemPackagingUomReferences(filter: StockItemPackagingUom
     v: ResourceRepresentation.Default,
     ...filter,
   })}`;
+  // without stockItemPackagingUomUuid the endpoint answers 400, so the key stays
+  // null and no request fires until a persisted UOM is available
   const { data, error, isLoading, mutate } = useSWR<
     {
       data: PageableResult<StockItemPackagingUomReference>;
     },
     Error
-  >(apiUrl, openmrsFetch);
+  >(filter.stockItemPackagingUomUuid ? apiUrl : null, openmrsFetch);
 
   return {
     items: data?.data?.results ?? [],

@@ -11,23 +11,42 @@
   height: 100%;
 }
 
-.grid {
-  margin: layout.$spacing-05 layout.$spacing-05;
-  padding: layout.$spacing-05 0 0 0;
-}
-
-.button {
-  height: layout.$spacing-10;
+// A step fills the stepper's content column so its actions sit at the bottom of the workspace
+.step {
+  flex: 1;
+  min-block-size: 0;
   display: flex;
-  align-content: flex-start;
-  align-items: baseline;
-  min-width: 50%;
-}
-
-.buttonSet {
-  display: flex;
+  flex-direction: column;
   justify-content: space-between;
+}
+
+// The step's content scrolls on its own so its buttons stay at the bottom
+.grid {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: layout.$spacing-05;
+}
+
+.buttonSet:global(.cds--btn-set) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   width: 100%;
+
+  .button:global(.cds--btn) {
+    max-inline-size: none;
+    height: layout.$spacing-10;
+    align-items: baseline;
+    // These buttons have no icon, so they don't need Carbon's icon space on the right
+    padding-inline-end: layout.$spacing-05;
+  }
+
+  // A lone primary action takes the right half, like the primary button of a pair
+  .button:global(.cds--btn--primary):only-child {
+    grid-column-start: 2;
+  }
 }
 
 .datePickerInput span,
@@ -64,16 +83,6 @@
       @include brand-03(border-bottom-color);
     }
   }
-}
-
-.btnSet {
-  width: 100%;
-  flex: 1;
-  display: flex;
-  flex-direction: row-reverse;
-  gap: layout.$spacing-03;
-  align-items: center;
-  margin-top: layout.$spacing-03;
 }
 
 .textHeading {

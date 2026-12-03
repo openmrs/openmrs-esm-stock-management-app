@@ -105,4 +105,28 @@ describe('PackagingUomReferenceFormModal', () => {
     expect(await screen.findByText(/already exists for the given stock source/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/reference code/i)).toHaveValue('M221680001EP30T');
   });
+
+  it('does not let the header close button dismiss the modal while saving', async () => {
+    let resolveCreate: () => void;
+    mockCreateReference.mockReturnValue(
+      new Promise((resolve) => {
+        resolveCreate = () => resolve({ data: existingReference } as any);
+      }),
+    );
+    const { closeModal } = renderModal();
+
+    await userEvent.type(screen.getByLabelText(/reference code/i), 'M221680001EP30T');
+    const combobox = screen.getByRole('combobox', { name: /stock source/i });
+    await userEvent.click(combobox);
+    await userEvent.click(screen.getByRole('option', { name: 'NMS' }));
+    await userEvent.click(screen.getByRole('button', { name: /add reference/i }));
+
+    const closeButton = screen.getByRole('button', { name: /close/i });
+    await userEvent.click(closeButton);
+    expect(closeModal).not.toHaveBeenCalled();
+
+    // once the save completes, the modal closes through the normal success path
+    resolveCreate!();
+    await waitFor(() => expect(closeModal).toHaveBeenCalled());
+  });
 });

@@ -9,63 +9,39 @@ import { createStockItemPackagingUnit, updateStockItemPackagingUnit } from '../.
 import { extractErrorMessagesFromResponse } from '../../../constants';
 import ControlledNumberInput from '../../../core/components/carbon/controlled-number-input.component';
 import PackagingUnitsConceptSelector from '../packaging-units-concept-selector/packaging-units-concept-selector.component';
-import { packagingUnitSchema } from './reference-validation';
+import { createPackagingUnitSchema } from './reference-validation';
 import styles from './packaging-units.scss';
-
-/**
- * Staged state for the packaging unit modal, retained by the section across
- * cancel/reopen so unsaved unit values survive dismissing the modal.
- */
-export interface PackagingUnitModalSession {
-  /** Set once the unit itself has been persisted; saving again then never re-creates it. */
-  persistedUnitUuid?: string | null;
-  packagingUomUuid?: string | null;
-  packagingUomName?: string;
-  factor?: number | string | null;
-}
 
 interface PackagingUnitFormModalProps {
   closeModal: () => void;
   stockItemUuid: string;
   /** An already-persisted unit being edited (its UUID must exist). Null when adding. */
   unit?: StockItemPackagingUOMDTO | null;
-  /** Retained staged state from a previous dismissal of the same add/edit flow. */
-  stagedSession?: PackagingUnitModalSession | null;
   /** Called when the unit persisted successfully. */
   onSaved?: () => void;
-  /** Called on dismissal with the current staged state, so unsaved values survive cancel. */
-  onDismiss?: (session: PackagingUnitModalSession) => void;
 }
 
 const PackagingUnitFormModal: React.FC<PackagingUnitFormModalProps> = ({
   closeModal,
   stockItemUuid,
   unit = null,
-  stagedSession = null,
   onSaved,
-  onDismiss,
 }) => {
   const { t } = useTranslation();
-  const [session, setSession] = useState<PackagingUnitModalSession>(
-    () =>
-      stagedSession ?? {
-        persistedUnitUuid: unit?.uuid ?? null,
-        packagingUomUuid: unit?.packagingUomUuid ?? null,
-        packagingUomName: unit?.packagingUomName ?? '',
-        factor: unit?.factor ?? '',
-      },
-  );
+  // tracks the unit itself once persisted, so a retry after a create whose response
+  // lost its uuid never creates the same unit a second time
+  const [persistedUnitUuid, setPersistedUnitUuid] = useState<string | null>(unit?.uuid ?? null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const form = useForm<{ packagingUomUuid?: string; packagingUomName?: string; factor?: number | string }>({
     defaultValues: {
-      packagingUomUuid: session.packagingUomUuid ?? undefined,
-      packagingUomName: session.packagingUomName ?? '',
-      factor: session.factor ?? '',
+      packagingUomUuid: unit?.packagingUomUuid ?? undefined,
+      packagingUomName: unit?.packagingUomName ?? '',
+      factor: unit?.factor ?? '',
     },
     mode: 'onTouched',
-    resolver: zodResolver(packagingUnitSchema),
+    resolver: zodResolver(createPackagingUnitSchema(t)),
   });
 
   const {
@@ -73,29 +49,15 @@ const PackagingUnitFormModal: React.FC<PackagingUnitFormModalProps> = ({
     handleSubmit,
   } = form;
 
-  const snapshotSession = useCallback((): PackagingUnitModalSession => {
-    // the form's values alone: falling back to the session here would resurrect a
-    // value the user deliberately cleared when they cancel and reopen
-    const values = form.getValues();
-    return {
-      persistedUnitUuid: session.persistedUnitUuid,
-      packagingUomUuid: values.packagingUomUuid ?? null,
-      packagingUomName: values.packagingUomName ?? '',
-      factor: values.factor ?? null,
-    };
-  }, [form, session]);
-
   const handleCancel = useCallback(() => {
-    // block dismissal while a save is in flight: dismissing now would orphan the
-    // request — the staged session keeps no persistedUnitUuid yet, so saving the
-    // same draft after reopening would create the unit a second time. This guard
-    // also covers the header close button, which Carbon cannot disable via props.
+    // block dismissal while a save is in flight: cancelling is a discard, and the
+    // in-flight request's outcome would have nowhere to land. This guard also covers
+    // the header close button, which Carbon cannot disable via props.
     if (isSaving) {
       return;
     }
-    onDismiss?.(snapshotSession());
     closeModal();
-  }, [isSaving, onDismiss, snapshotSession, closeModal]);
+  }, [isSaving, closeModal]);
 
   // handleSubmit runs the zod resolver: invalid fields populate errors (which the
   // concept selector and pack size input render) and the handler below only runs
@@ -105,7 +67,7 @@ const PackagingUnitFormModal: React.FC<PackagingUnitFormModalProps> = ({
     setModalError(null);
 
     try {
-      if (!session.persistedUnitUuid) {
+      if (!persistedUnitUuid) {
         const response = await createStockItemPackagingUnit({
           factor: values.factor,
           packagingUomUuid: values.packagingUomUuid,
@@ -121,7 +83,7 @@ const PackagingUnitFormModal: React.FC<PackagingUnitFormModalProps> = ({
             ),
           );
         }
-        setSession((current) => ({ ...current, persistedUnitUuid: response.data.uuid }));
+        setPersistedUnitUuid(response.data.uuid);
       } else if (
         unit?.uuid &&
         (Number(unit.factor) !== values.factor || unit.packagingUomUuid !== values.packagingUomUuid)
@@ -150,7 +112,7 @@ const PackagingUnitFormModal: React.FC<PackagingUnitFormModalProps> = ({
     }
   });
 
-  const isCreate = !session.persistedUnitUuid && !unit?.uuid;
+  const isCreate = !persistedUnitUuid && !unit?.uuid;
 
   return (
     <div className={styles.unitModal}>
@@ -167,7 +129,7 @@ const PackagingUnitFormModal: React.FC<PackagingUnitFormModalProps> = ({
                 row={
                   {
                     id: 'packaging-unit-modal',
-                    uuid: session.persistedUnitUuid ?? unit?.uuid,
+                    uuid: persistedUnitUuid ?? unit?.uuid,
                     packagingUomUuid: form.watch('packagingUomUuid'),
                     packagingUomName: form.watch('packagingUomName'),
                   } as StockItemPackagingUOMDTO

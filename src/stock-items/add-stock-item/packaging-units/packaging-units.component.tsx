@@ -19,7 +19,7 @@ import {
   TabPanel,
   Tile,
 } from '@carbon/react';
-import { Edit, TrashCan, Add } from '@carbon/react/icons';
+import { Edit, Add } from '@carbon/react/icons';
 import { restBaseUrl, showModal, useSession, userHasAccess } from '@openmrs/esm-framework';
 import { type StockItemPackagingUOMDTO } from '../../../core/api/types/stockItem/StockItemPackagingUOM';
 import { useStockItemPackagingUomReferences } from '../../stock-items.resource';
@@ -28,9 +28,7 @@ import { useHandleMutate } from '../../../utils';
 import { TASK_STOCKMANAGEMENT_STOCKITEMS_MUTATE } from '../../../constants';
 import DeletePackagingUnitActionButton from './delete-packaging-unit-action-button.component';
 import PackagingUomReferenceList from './packaging-uom-reference-list.component';
-import { type PackagingUnitModalSession } from './packaging-unit-form.modal';
 import { type CustomTableHeader, type CustomTableRow } from '../../../core/components/table/types';
-import { useWorkspaceMaximized } from './use-workspace-maximized.hook';
 import styles from './packaging-units.scss';
 
 interface PackagingUnitsProps {
@@ -55,47 +53,22 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid }) => {
     [items, selectedUnitUuid],
   );
 
-  // Staged packaging-unit modal sessions retained across modal dismissal, keyed by
-  // unit uuid or 'new', so unsaved unit values survive dismissing the modal.
-  const [stagedSessions, setStagedSessions] = useState<Record<string, PackagingUnitModalSession>>({});
-
-  const retainSession = useCallback((key: string, session: PackagingUnitModalSession) => {
-    // only a session with something entered (or a partially persisted unit) is worth keeping
-    if (session.packagingUomUuid || session.factor || session.persistedUnitUuid) {
-      setStagedSessions((current) => ({ ...current, [key]: session }));
-    } else {
-      setStagedSessions((current) => {
-        const next = { ...current };
-        delete next[key];
-        return next;
-      });
-    }
-  }, []);
-
   const openUnitModal = useCallback(
     (unit: StockItemPackagingUOMDTO | null) => {
-      const key = unit?.uuid ?? 'new';
       const dispose = showModal('packaging-unit-form-modal', {
         closeModal: () => dispose(),
         stockItemUuid,
         unit,
-        stagedSession: stagedSessions[key] ?? null,
         onSaved: () => {
-          setStagedSessions((current) => {
-            const next = { ...current };
-            delete next[key];
-            return next;
-          });
           mutate();
           // the broad stockitem sweep is the app-wide convention (the item payload
           // caches packaging-unit fields); it also revalidates the reference keys,
           // which is accepted collateral rather than something to out-scope here
           handleMutate(`${restBaseUrl}/stockmanagement/stockitem`);
         },
-        onDismiss: (session) => retainSession(key, session),
       });
     },
-    [stockItemUuid, stagedSessions, mutate, handleMutate, retainSession],
+    [stockItemUuid, mutate, handleMutate],
   );
 
   const tableHeaders = useMemo<CustomTableHeader[]>(
@@ -120,17 +93,10 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid }) => {
     [t],
   );
 
-  // the two panels sit side by side only while the workspace window is expanded.
-  // CAVEAT: the hook treats any fixed-positioned ancestor as "expanded", so if this
-  // section is ever reused inside a modal or fixed drawer it will false-positive into
-  // the wide two-pane layout
-  const [sectionElement, setSectionElement] = useState<HTMLElement | null>(null);
-  const workspaceMaximized = useWorkspaceMaximized(sectionElement);
-
   if (isLoading) return <DataTableSkeleton showHeader={false} rowCount={5} columnCount={5} zebra />;
 
   return (
-    <div ref={setSectionElement} className={styles.packagingUnitsSection}>
+    <div className={styles.packagingUnitsSection}>
       <div className={styles.packagingUnitsHeader}>
         <p className={styles.packagingUnitsHint}>
           {t('packagingUnitsHint', 'Manage pack sizes and their stock-source-specific external reference codes.')}
@@ -145,7 +111,7 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid }) => {
       {items.length === 0 ? (
         <div className={styles.packagingUnitsEmpty}>{t('noPackagingUnits', 'No packaging units yet.')}</div>
       ) : (
-        <div className={`${styles.packagingUnitsLayout} ${workspaceMaximized ? styles.packagingUnitsLayoutWide : ''}`}>
+        <div className={styles.packagingUnitsLayout}>
           <DataTable
             rows={items.map((item, idx) => ({ ...item, id: item.uuid || `item-${idx}` })) as CustomTableRow[]}
             headers={tableHeaders as any}
@@ -219,12 +185,6 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid }) => {
                                 <DeletePackagingUnitActionButton
                                   row={row}
                                   onDeleted={() => {
-                                    // a discarded staged session for a deleted unit is dead state
-                                    setStagedSessions((current) => {
-                                      const next = { ...current };
-                                      delete next[row.uuid];
-                                      return next;
-                                    });
                                     mutate();
                                     handleMutate(`${restBaseUrl}/stockmanagement/stockitem`);
                                   }}

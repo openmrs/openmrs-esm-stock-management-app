@@ -8,6 +8,9 @@ import {
   TableBody,
   TableCell,
   TableContainer,
+  TableExpandedRow,
+  TableExpandHeader,
+  TableExpandRow,
   TableHead,
   TableHeader,
   TableRow,
@@ -39,6 +42,21 @@ const PackagingUomReferenceList: React.FC<PackagingUomReferenceListProps> = ({
   const { t } = useTranslation();
   const handleMutate = useHandleMutate();
   const [showVoided, setShowVoided] = useState(false);
+  // rows with a description are expandable so it stays visible to read-only and
+  // voided-reference viewers, who get no Edit action
+  const [expandedRows, setExpandedRows] = useState<ReadonlySet<string>>(new Set());
+
+  const toggleExpanded = useCallback((key: string) => {
+    setExpandedRows((current) => {
+      const next = new Set(current);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }, []);
 
   const { items, isLoading, error } = useStockItemPackagingUomReferences({
     stockItemPackagingUomUuid: packagingUomUuid,
@@ -109,7 +127,7 @@ const PackagingUomReferenceList: React.FC<PackagingUomReferenceListProps> = ({
       <div className={styles.referenceListToolbar}>
         {canMutate ? (
           <Button kind="secondary" size="sm" onClick={openAddModal}>
-            {t('addReference', '+ Add reference')}
+            {t('addReference', 'Add reference')}
           </Button>
         ) : null}
         <Checkbox
@@ -135,6 +153,7 @@ const PackagingUomReferenceList: React.FC<PackagingUomReferenceListProps> = ({
               <Table {...getTableProps()}>
                 <TableHead>
                   <TableRow>
+                    <TableExpandHeader />
                     {headers.map((header) => (
                       <TableHeader key={header.key} {...getHeaderProps({ header, isSortable: false })}>
                         {header.header}
@@ -143,10 +162,15 @@ const PackagingUomReferenceList: React.FC<PackagingUomReferenceListProps> = ({
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {items.map((reference) => {
+                  {items.map((reference, index) => {
                     const isVoided = reference.voided;
-                    return (
-                      <TableRow key={reference.uuid || `ref-${items.indexOf(reference)}`}>
+                    const rowKey = reference.uuid || `ref-${index}`;
+                    // a description is the only expandable content; rows without one
+                    // render as plain rows with no chevron
+                    const isExpandable = !!reference.description;
+                    const isExpanded = expandedRows.has(rowKey);
+                    const cells = (
+                      <>
                         <TableCell>
                           <strong className={styles.referenceCodeCell}>{reference.referenceCode}</strong>
                         </TableCell>
@@ -183,7 +207,23 @@ const PackagingUomReferenceList: React.FC<PackagingUomReferenceListProps> = ({
                             '—'
                           )}
                         </TableCell>
-                      </TableRow>
+                      </>
+                    );
+                    return isExpandable ? (
+                      <React.Fragment key={rowKey}>
+                        <TableExpandRow
+                          isExpanded={isExpanded}
+                          onExpand={() => toggleExpanded(rowKey)}
+                          aria-label={t('showDescription', 'Show description')}
+                        >
+                          {cells}
+                        </TableExpandRow>
+                        <TableExpandedRow colSpan={headers.length + 1}>
+                          <p className={styles.referenceDescription}>{reference.description}</p>
+                        </TableExpandedRow>
+                      </React.Fragment>
+                    ) : (
+                      <TableRow key={rowKey}>{cells}</TableRow>
                     );
                   })}
                 </TableBody>

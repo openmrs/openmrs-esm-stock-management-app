@@ -14,16 +14,17 @@ global.ResizeObserver = class ResizeObserver {
   disconnect = vi.fn();
 };
 
-// jsdom lacks matchMedia, which Carbon components (e.g. Tabs) rely on
-if (!window.matchMedia) {
-  window.matchMedia = ((query: string) => ({
+// Carbon tabs listen to viewport breakpoints.
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
     onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia;
-}
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })),
+});

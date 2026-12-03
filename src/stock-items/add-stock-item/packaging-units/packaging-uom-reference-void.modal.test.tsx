@@ -85,4 +85,25 @@ describe('PackagingUomReferenceVoidModal', () => {
     expect(await screen.findByText(/unable to void stock item packaging uom reference/i)).toBeInTheDocument();
     expect(closeModal).not.toHaveBeenCalled();
   });
+
+  it('does not let the header close button dismiss the modal while voiding', async () => {
+    let resolveVoid: () => void;
+    mockVoidReference.mockReturnValue(
+      new Promise((resolve) => {
+        resolveVoid = () => resolve({} as any);
+      }),
+    );
+    const { closeModal } = renderModal();
+
+    await userEvent.type(screen.getByLabelText(/reason for voiding/i), 'Superseded by supplier code');
+    await userEvent.click(screen.getByRole('button', { name: /void reference/i }));
+
+    const closeButton = screen.getByRole('button', { name: /close/i });
+    await userEvent.click(closeButton);
+    expect(closeModal).not.toHaveBeenCalled();
+
+    // once the void completes, the modal closes through the normal success path
+    resolveVoid!();
+    await waitFor(() => expect(closeModal).toHaveBeenCalled());
+  });
 });

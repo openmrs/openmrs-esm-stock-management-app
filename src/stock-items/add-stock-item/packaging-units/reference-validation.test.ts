@@ -4,10 +4,20 @@ import {
   REFERENCE_DESCRIPTION_MAX_LENGTH,
   REFERENCE_NAME_MAX_LENGTH,
   VOID_REASON_MAX_LENGTH,
-  packagingUnitSchema,
-  packagingUomReferenceSchema,
-  voidReferenceReasonSchema,
+  createPackagingUnitSchema,
+  createPackagingUomReferenceSchema,
+  createVoidReferenceReasonSchema,
 } from './reference-validation';
+
+// the schemas are factories over t so their messages translate; the tests rely on
+// the fallback strings, so an identity t keeps them readable
+const t = ((key: string, fallback: string) => fallback) as never as Parameters<
+  typeof createPackagingUomReferenceSchema
+>[0];
+
+const packagingUomReferenceSchema = createPackagingUomReferenceSchema(t);
+const voidReferenceReasonSchema = createVoidReferenceReasonSchema(t);
+const packagingUnitSchema = createPackagingUnitSchema(t);
 
 describe('packagingUomReferenceSchema', () => {
   const valid = {
@@ -80,11 +90,14 @@ describe('packagingUnitSchema', () => {
     expect(packagingUnitSchema.safeParse({ packagingUomUuid: '', factor: 30 }).success).toBe(false);
   });
 
-  it('requires a positive whole-number pack size', () => {
+  it('requires a positive pack size', () => {
     expect(packagingUnitSchema.safeParse({ packagingUomUuid: 'uom-uuid', factor: 0 }).success).toBe(false);
     expect(packagingUnitSchema.safeParse({ packagingUomUuid: 'uom-uuid', factor: -1 }).success).toBe(false);
-    expect(packagingUnitSchema.safeParse({ packagingUomUuid: 'uom-uuid', factor: 1.5 }).success).toBe(false);
     expect(packagingUnitSchema.safeParse({ packagingUomUuid: 'uom-uuid', factor: 30 }).success).toBe(true);
+  });
+
+  it('accepts fractional pack sizes — the backend factor is a decimal', () => {
+    expect(packagingUnitSchema.safeParse({ packagingUomUuid: 'uom-uuid', factor: 1.5 }).success).toBe(true);
   });
 
   it('accepts a numeric string pack size', () => {

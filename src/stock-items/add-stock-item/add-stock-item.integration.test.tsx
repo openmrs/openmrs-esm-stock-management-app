@@ -1,7 +1,7 @@
 import React from 'react';
 import { vi, describe, it, expect } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { type FetchResponse } from '@openmrs/esm-framework';
 import { type StockItemDTO } from '../../core/api/types/stockItem/StockItem';
 import { mockWorkspace2Props } from '@mocks';
@@ -17,9 +17,11 @@ const mockUpdateStockItem = vi.mocked(updateStockItem);
 
 // Mock the API-hitting child components so the integration test can focus on
 // the form-staleness behaviour without bringing in their dependencies.
-vi.mock('./drug-selector/drug-selector.component', () => ({ default: () => <div data-testid="drug-selector" /> }));
+vi.mock('./drug-selector/drug-selector.component', () => ({
+  default: ({ title }: { title?: string }) => <div data-testid="drug-selector">{title}</div>,
+}));
 vi.mock('./concepts-selector/concepts-selector.component', () => ({
-  default: () => <div data-testid="concepts-selector" />,
+  default: ({ title }: { title?: string }) => <div data-testid="concepts-selector">{title}</div>,
 }));
 vi.mock('./stock-item-category-selector/stock-item-category-selector.component', () => ({
   default: () => <div data-testid="stock-item-category-selector" />,
@@ -88,6 +90,29 @@ describe('AddEditStockItem (integration)', () => {
     expect(screen.getByDisplayValue('PCM')).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Aspirin')).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('ASP')).not.toBeInTheDocument();
+  });
+
+  it('leaves Expiration Notice empty instead of showing 0 when adding an item that expires', async () => {
+    const user = userEvent.setup();
+    render(<AddEditStockItem {...mockWorkspace2Props({})} />);
+
+    const expiresGroup = screen.getByRole('group', { name: /does the item expire/i });
+    await user.click(within(expiresGroup).getByRole('radio', { name: /yes/i }));
+
+    expect(screen.getByRole('spinbutton', { name: /expiration notice \(days\)/i })).toHaveValue(null);
+  });
+
+  it('labels the drug and item pickers by item type', async () => {
+    const user = userEvent.setup();
+    render(<AddEditStockItem {...mockWorkspace2Props({})} />);
+
+    const itemType = screen.getByRole('group', { name: /item type/i });
+    await user.click(within(itemType).getByRole('radio', { name: /^pharmaceuticals$/i }));
+    expect(screen.getByTestId('drug-selector')).toHaveTextContent(/^Drug$/);
+
+    await user.click(within(itemType).getByRole('radio', { name: /non pharmaceuticals/i }));
+    expect(screen.getByTestId('concepts-selector')).toHaveTextContent(/^Item$/);
+    expect(screen.queryByText('Please specify')).not.toBeInTheDocument();
   });
 
   it('keeps an edit when the Details tab is left and saved again', async () => {

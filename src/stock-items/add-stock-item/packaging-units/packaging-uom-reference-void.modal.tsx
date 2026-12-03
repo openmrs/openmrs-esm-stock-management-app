@@ -5,7 +5,7 @@ import { showSnackbar } from '@openmrs/esm-framework';
 import { type StockItemPackagingUomReference } from '../../../core/api/types/stockItem/StockItemPackagingUomReference';
 import { voidStockItemPackagingUomReference } from '../../stock-items.resource';
 import { extractErrorMessagesFromResponse } from '../../../constants';
-import { VOID_REASON_MAX_LENGTH, voidReferenceReasonSchema } from './reference-validation';
+import { VOID_REASON_MAX_LENGTH, createVoidReferenceReasonSchema } from './reference-validation';
 import styles from './packaging-units.scss';
 
 interface PackagingUomReferenceVoidModalProps {
@@ -25,8 +25,17 @@ const PackagingUomReferenceVoidModal: React.FC<PackagingUomReferenceVoidModalPro
   const [serverError, setServerError] = useState<string | null>(null);
   const [isVoiding, setIsVoiding] = useState(false);
 
+  // block dismissal while the void request is in flight. This guard also covers the
+  // header close button, which Carbon cannot disable via props.
+  const handleCancel = () => {
+    if (isVoiding) {
+      return;
+    }
+    closeModal();
+  };
+
   const handleVoid = () => {
-    const parsed = voidReferenceReasonSchema.safeParse({ reason });
+    const parsed = createVoidReferenceReasonSchema(t).safeParse({ reason });
     if (!parsed.success) {
       setServerError((parsed as { error?: { issues: Array<{ message: string }> } }).error?.issues[0].message);
       return;
@@ -58,7 +67,7 @@ const PackagingUomReferenceVoidModal: React.FC<PackagingUomReferenceVoidModalPro
 
   return (
     <div>
-      <ModalHeader closeModal={closeModal} className={styles.productiveHeading03}>
+      <ModalHeader closeModal={handleCancel} className={styles.productiveHeading03}>
         {t('voidPackagingUomReferenceHeading', 'Void packaging reference?')}
       </ModalHeader>
       <ModalBody>
@@ -91,7 +100,7 @@ const PackagingUomReferenceVoidModal: React.FC<PackagingUomReferenceVoidModalPro
         ) : null}
       </ModalBody>
       <ModalFooter>
-        <Button kind="secondary" onClick={closeModal} disabled={isVoiding}>
+        <Button kind="secondary" onClick={handleCancel} disabled={isVoiding}>
           {t('cancel', 'Cancel')}
         </Button>
         <Button kind="danger" onClick={handleVoid} disabled={isVoiding}>

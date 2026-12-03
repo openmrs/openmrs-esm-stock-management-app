@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createStockItemPackagingUnit, updateStockItemPackagingUnit } from '../../stock-items.resource';
-import PackagingUnitFormModal, { type PackagingUnitModalSession } from './packaging-unit-form.modal';
+import PackagingUnitFormModal from './packaging-unit-form.modal';
 
 vi.mock('../../stock-items.resource', () => ({
   createStockItemPackagingUnit: vi.fn(),
@@ -19,37 +19,45 @@ vi.mock('../../stock-items.resource', () => ({
   }),
 }));
 
-// the concept selector pulls config-driven concept lookups; the modal tests stub it out
+// the concept selector pulls config-driven concept lookups; the modal tests stub it
+// out with a button that plays the user picking the dose pack concept
 vi.mock('../packaging-units-concept-selector/packaging-units-concept-selector.component', () => ({
-  default: () => <div data-testid="concept-selector-stub" />,
+  default: (props: { onPackageUnitChange: (concept: { uuid: string; display: string }) => void }) => (
+    <div data-testid="concept-selector-stub">
+      <button
+        type="button"
+        onClick={() => props.onPackageUnitChange({ uuid: 'dose-pack-concept-uuid', display: 'Dose pack' })}
+      >
+        select dose pack concept
+      </button>
+    </div>
+  ),
 }));
 
 const mockCreateUnit = vi.mocked(createStockItemPackagingUnit);
 const mockUpdateUnit = vi.mocked(updateStockItemPackagingUnit);
 
-const stagedSession: PackagingUnitModalSession = {
-  persistedUnitUuid: null,
-  packagingUomUuid: 'dose-pack-concept-uuid',
-  packagingUomName: 'Dose pack',
-  factor: 30,
-};
-
 const renderModal = (overrides: Record<string, unknown> = {}) => {
   const onSaved = vi.fn();
-  const onDismiss = vi.fn();
   const closeModal = vi.fn();
   render(
     <PackagingUnitFormModal
       closeModal={closeModal}
       stockItemUuid="item-uuid"
       unit={null}
-      stagedSession={stagedSession}
       onSaved={onSaved}
-      onDismiss={onDismiss}
       {...overrides}
     />,
   );
-  return { onSaved, onDismiss, closeModal };
+  return { onSaved, closeModal };
+};
+
+/** Fills the form through the UI: picks the concept and types the pack size. */
+const fillForm = async (factor: string) => {
+  await userEvent.click(screen.getByRole('button', { name: /select dose pack concept/i }));
+  const packSize = screen.getByLabelText(/pack size/i);
+  await userEvent.clear(packSize);
+  await userEvent.type(packSize, factor);
 };
 
 describe('PackagingUnitFormModal', () => {
@@ -62,6 +70,7 @@ describe('PackagingUnitFormModal', () => {
   it('creates the unit with the entered values and closes on success', async () => {
     const { onSaved, closeModal } = renderModal();
 
+    await fillForm('30');
     await userEvent.click(screen.getByRole('button', { name: /create packaging unit/i }));
 
     await waitFor(() => expect(mockCreateUnit).toHaveBeenCalledTimes(1));
@@ -82,6 +91,7 @@ describe('PackagingUnitFormModal', () => {
     mockCreateUnit.mockResolvedValue({ data: {} } as any);
     const { onSaved, closeModal } = renderModal();
 
+    await fillForm('30');
     await userEvent.click(screen.getByRole('button', { name: /create packaging unit/i }));
 
     expect(await screen.findByText(/identifier was missing from the response/i)).toBeInTheDocument();
@@ -95,6 +105,7 @@ describe('PackagingUnitFormModal', () => {
     });
     const { onSaved, closeModal } = renderModal();
 
+    await fillForm('30');
     await userEvent.click(screen.getByRole('button', { name: /create packaging unit/i }));
 
     expect(await screen.findByText(/pack size must be greater than zero/i)).toBeInTheDocument();
@@ -102,7 +113,28 @@ describe('PackagingUnitFormModal', () => {
     expect(closeModal).not.toHaveBeenCalled();
   });
 
-  it('updates an existing unit instead of re-creating it, and only when values changed', async () => {
+  it('does not let the header close button dismiss the modal while saving', async () => {
+    let resolveCreate: () => void;
+    mockCreateUnit.mockReturnValue(
+      new Promise((resolve) => {
+        resolveCreate = () => resolve({ data: { uuid: 'new-unit-uuid' } } as any);
+      }),
+    );
+    const { closeModal } = renderModal();
+
+    await fillForm('30');
+    await userEvent.click(screen.getByRole('button', { name: /create packaging unit/i }));
+
+    const closeButton = screen.getByRole('button', { name: /close/i });
+    await userEvent.click(closeButton);
+    expect(closeModal).not.toHaveBeenCalled();
+
+    // once the save completes, the modal closes through the normal success path
+    resolveCreate!();
+    await waitFor(() => expect(closeModal).toHaveBeenCalled());
+  });
+
+  it('updates an existing unit when its values change, instead of re-creating it', async () => {
     renderModal({
       unit: {
         uuid: 'unit-30',
@@ -111,9 +143,11 @@ describe('PackagingUnitFormModal', () => {
         packagingUomName: 'Dose pack',
         factor: 10,
       },
-      stagedSession: { ...stagedSession, persistedUnitUuid: 'unit-30', factor: 30 },
     });
 
+    const packSize = screen.getByLabelText(/pack size/i);
+    await userEvent.clear(packSize);
+    await userEvent.type(packSize, '30');
     await userEvent.click(screen.getByRole('button', { name: /save packaging unit/i }));
 
     await waitFor(() => expect(mockUpdateUnit).toHaveBeenCalledTimes(1));
@@ -130,7 +164,6 @@ describe('PackagingUnitFormModal', () => {
         packagingUomName: 'Dose pack',
         factor: 30,
       },
-      stagedSession: { ...stagedSession, persistedUnitUuid: 'unit-30' },
     });
 
     await userEvent.click(screen.getByRole('button', { name: /save packaging unit/i }));
@@ -139,27 +172,20 @@ describe('PackagingUnitFormModal', () => {
     expect(mockCreateUnit).not.toHaveBeenCalled();
   });
 
-  it('returns the staged session on cancel so unsaved values survive dismissal', async () => {
-    const { onDismiss, closeModal } = renderModal();
+  it('discards the draft on cancel', async () => {
+    const { closeModal } = renderModal();
 
     await userEvent.click(screen.getByRole('button', { name: /cancel/i }));
 
-    expect(onDismiss).toHaveBeenCalledWith(
-      expect.objectContaining({
-        persistedUnitUuid: null,
-        packagingUomUuid: 'dose-pack-concept-uuid',
-        factor: 30,
-      }),
-    );
     expect(closeModal).toHaveBeenCalled();
+    expect(mockCreateUnit).not.toHaveBeenCalled();
+    expect(mockUpdateUnit).not.toHaveBeenCalled();
   });
 
   it('renders field errors instead of failing silently when saving empty', async () => {
     // validation used to run through form.trigger() with no resolver, which validated
     // nothing: clicking Create with empty fields did nothing and showed no errors
-    renderModal({
-      stagedSession: { persistedUnitUuid: null, packagingUomUuid: null, packagingUomName: '', factor: '' },
-    });
+    renderModal();
 
     await userEvent.click(screen.getByRole('button', { name: /create packaging unit/i }));
 

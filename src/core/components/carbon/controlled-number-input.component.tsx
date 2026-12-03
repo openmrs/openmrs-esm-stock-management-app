@@ -23,7 +23,8 @@ const ControlledNumberInput = <T,>(props: ControlledNumberInputProps<T>) => {
           disableWheel
           {...numberInputProps}
           id={`${name}-${id}-${row?.uuid}`}
-          value={row?.factor ?? value}
+          // Show an empty field rather than Carbon's default of 0 when there is no value yet
+          value={(row ? row.factor : value) ?? ''}
           ref={ref}
           onChange={(
             event: React.MouseEvent<HTMLButtonElement>,

@@ -14,11 +14,12 @@ import classNames from 'classnames';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useConfig, useLayoutType } from '@openmrs/esm-framework';
+import { useConfig, useLayoutType, useSession } from '@openmrs/esm-framework';
 import { type z } from 'zod';
 import { type ConfigObject } from '../../../config-schema';
 import { DATE_PICKER_CONTROL_FORMAT, DATE_PICKER_FORMAT, formatForDatePicker, today } from '../../../constants';
 import {
+  OperationType,
   operationFromString,
   type StockOperationType,
 } from '../../../core/api/types/stockOperation/StockOperationType';
@@ -28,15 +29,24 @@ import useOperationTypePermisions from '../hooks/useOperationTypePermisions';
 import BatchNoSelector from '../input-components/batch-no-selector.component';
 import QtyUomSelector from '../input-components/quantity-uom-selector.component';
 import styles from './stock-item-form.scss';
+import { getDatePickerLocale } from '../../../core/utils/datetimeUtils';
 
 export interface StockItemFormProps {
   stockOperationType: StockOperationType;
   stockOperationItem: BaseStockOperationItemFormData;
+  /** The operation's source party, where batches are picked from. */
+  sourcePartyUuid?: string;
   onSave?: (data: BaseStockOperationItemFormData) => void;
   onBack?: () => void;
 }
 
-const StockItemForm: React.FC<StockItemFormProps> = ({ stockOperationType, stockOperationItem, onSave, onBack }) => {
+const StockItemForm: React.FC<StockItemFormProps> = ({
+  stockOperationType,
+  stockOperationItem,
+  sourcePartyUuid,
+  onSave,
+  onBack,
+}) => {
   const isTablet = useLayoutType() === 'tablet';
   const operationType = useMemo(() => {
     return operationFromString(stockOperationType.operationType);
@@ -55,6 +65,7 @@ const StockItemForm: React.FC<StockItemFormProps> = ({ stockOperationType, stock
     mode: 'all',
   });
   const { t } = useTranslation();
+  const session = useSession();
   const { item } = useStockItem(form.getValues('stockItemUuid'));
   const commonName = useMemo(() => {
     if (!useItemCommonNameAsDisplay) return;
@@ -107,9 +118,15 @@ const StockItemForm: React.FC<StockItemFormProps> = ({ stockOperationType, stock
               name={'stockBatchUuid' as keyof FormData}
               render={({ field, fieldState: { error } }) => (
                 <BatchNoSelector
+                  includeExpiredBatches={operationTypePermision.allowExpiredBatchNumbers}
                   initialValue={stockOperationItem?.stockBatchUuid}
                   onValueChange={field.onChange}
                   stockItemUuid={stockOperationItem.stockItemUuid}
+                  partyUuid={sourcePartyUuid}
+                  includeEmptyBatches={
+                    operationType === OperationType.STOCK_TAKE_OPERATION_TYPE ||
+                    operationType === OperationType.ADJUSTMENT_OPERATION_TYPE
+                  }
                   error={error?.message}
                 />
               )}
@@ -128,7 +145,7 @@ const StockItemForm: React.FC<StockItemFormProps> = ({ stockOperationType, stock
                     <DatePicker
                       datePickerType="single"
                       minDate={formatForDatePicker(today())}
-                      locale="en"
+                      locale={getDatePickerLocale(session?.locale)}
                       className={styles.datePickerInput}
                       dateFormat={DATE_PICKER_CONTROL_FORMAT}
                       value={(value as unknown as Date) || null}
@@ -139,7 +156,7 @@ const StockItemForm: React.FC<StockItemFormProps> = ({ stockOperationType, stock
                       <DatePickerInput
                         id={`expiration-input`}
                         placeholder={DATE_PICKER_FORMAT}
-                        labelText={t('expiration', 'Expiration date')}
+                        labelText={`${t('expiration', 'Expiration date')} (${DATE_PICKER_FORMAT})`}
                         invalid={!!error?.message}
                         invalidText={error?.message}
                       />
@@ -162,6 +179,7 @@ const StockItemForm: React.FC<StockItemFormProps> = ({ stockOperationType, stock
                 hideSteppers
                 id={`qty`}
                 {...field}
+                value={field.value ?? ''}
                 label={t('quantity', 'Quantity')}
                 invalidText={error?.message}
                 invalid={!!error?.message}

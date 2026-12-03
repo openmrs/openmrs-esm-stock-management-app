@@ -1,6 +1,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Button, Column, InlineLoading, RadioButton, RadioButtonGroup, Stack } from '@carbon/react';
-import { ArrowLeft, ArrowRight, Departure, ListChecked, Save, SendFilled } from '@carbon/react/icons';
+import {
+  Button,
+  ButtonSet,
+  Column,
+  InlineLoading,
+  InlineNotification,
+  RadioButton,
+  RadioButtonGroup,
+  Stack,
+} from '@carbon/react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
@@ -9,6 +17,7 @@ import { extractErrorMessagesFromResponse } from '../../../constants';
 import { useHandleMutate } from '../../../utils';
 import { OperationType, type StockOperationType } from '../../../core/api/types/stockOperation/StockOperationType';
 import { otherUser } from '../../../core/utils/utils';
+import { stockExpiryDateForApi } from '../../expiry-date.utils';
 import { launchStockOperationsModal } from '../../stock-operation.utils';
 import { type StockOperationDTO } from '../../../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationItemDTO } from '../../../core/api/types/stockOperation/StockOperationItemDTO';
@@ -63,19 +72,20 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
         const deleted = await Promise.allSettled(itemsToDelete.map((item) => deleteStockOperationItem(item.uuid)));
         // Give delete status on completion
         deleted.forEach((del, index) => {
+          const itemName = itemsToDelete[index].commonName || itemsToDelete[index].stockItemName;
           showSnackbar({
             kind: del.status === 'rejected' ? 'error' : 'success',
             title:
               del.status === 'rejected'
                 ? t('stockOperationItemDeleteError', 'Error deleting stock operation item {{item}}', {
-                    item: itemsToDelete[index].commonName,
+                    item: itemName,
                   })
                 : t('success', 'Success'),
             subtitle:
               del.status === 'rejected'
                 ? del.reason?.message
                 : t('stockOperationItemDeleteSuccess', 'Stock operation item {{item}} deleted successfully', {
-                    item: itemsToDelete[index].commonName,
+                    item: itemName,
                   }),
           });
         });
@@ -89,6 +99,7 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
           stockOperationItems: [
             ...formData.stockOperationItems.map((item) => ({
               ...item,
+              expiration: item.expiration ? stockExpiryDateForApi(item.expiration) : item.expiration,
               uuid:
                 item.uuid.startsWith('new-item-') || (!stockOperation && isStockIssueOperation) ? undefined : item.uuid, // Remove uuid for newly inserted items and stock issue items derived from requisition to avoid foreign key constraint lookup error
             })),
@@ -149,114 +160,105 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
   }, [handleSave]);
 
   return (
-    <Stack gap={4} className={styles.grid}>
-      <div className={styles.heading}>
-        <h4>
-          {operationTypePermision?.requiresDispatchAcknowledgement
-            ? t('submitAndDispatch', 'Submit/Dispatch')
-            : t('submitAndComplete', 'Submit/Complete')}
-        </h4>
-      </div>
+    <div className={styles.step}>
+      <Stack gap={4} className={styles.grid}>
+        <div className={styles.heading}>
+          <h4>
+            {operationTypePermision?.requiresDispatchAcknowledgement
+              ? t('submitAndDispatch', 'Submit/Dispatch')
+              : t('submitAndComplete', 'Submit/Complete')}
+          </h4>
+        </div>
+        {form.formState.errors.operationType && (
+          <Column>
+            <InlineNotification
+              hideCloseButton
+              kind="error"
+              lowContrast
+              role="alert"
+              subtitle={form.formState.errors.operationType.message}
+              title={t('operationTypeError', "This operation's type isn't valid")}
+            />
+          </Column>
+        )}
 
-      <Column>
-        <RadioButtonGroup
-          name="rbgApprovelRequired"
-          legendText={t('doesThisTransactionRequireApproval', 'Does the transaction require approval?')}
-          onChange={(value) => handleRadioButtonChange(value === 'true')}
-          readOnly={!editable}
-          valueSelected={approvalRequired === true ? 'true' : approvalRequired === false ? 'false' : null}
-        >
-          <RadioButton value="true" id="rbgApprovelRequired-true" labelText={t('yes', 'Yes')} />
-          <RadioButton value="false" id="rbgApprovelRequired-false" labelText={t('no', 'No')} />
-        </RadioButtonGroup>
-      </Column>
-      {editable && (
         <Column>
-          {approvalRequired != null && (
-            <>
-              {!operationTypePermision.requiresDispatchAcknowledgement && !approvalRequired && (
-                <Button
-                  name="complete"
-                  data-testid="complete-button"
-                  type="button"
-                  style={{ margin: '4px' }}
-                  className="submitButton"
-                  kind="primary"
-                  onClick={handleComplete}
-                  renderIcon={ListChecked}
-                >
-                  {t('complete', 'Complete')}
-                </Button>
-              )}
-              {operationTypePermision.requiresDispatchAcknowledgement && !approvalRequired && (
-                <Button
-                  name="dispatch"
-                  type="button"
-                  style={{ margin: '4px' }}
-                  data-testid="dipatch-button"
-                  className="submitButton"
-                  kind="primary"
-                  onClick={handleDispatch}
-                  renderIcon={Departure}
-                >
-                  {form.formState.isSubmitting ? (
-                    <InlineLoading description={t('dispatching', 'Dispatching')} />
-                  ) : (
-                    t('dispatch', 'Dispatch')
-                  )}
-                </Button>
-              )}
-              {approvalRequired && (
-                <Button
-                  name="submit"
-                  type="button"
-                  style={{ margin: '4px' }}
-                  className="submitButton"
-                  kind="primary"
-                  onClick={handleSubmitForReview}
-                  renderIcon={SendFilled}
-                >
-                  {form.formState.isSubmitting ? (
-                    <InlineLoading description={t('submittingForReview', 'Submitting for review')} />
-                  ) : (
-                    t('submitForReview', 'Submit For Review')
-                  )}
-                </Button>
-              )}
-            </>
-          )}
+          <RadioButtonGroup
+            name="rbgApprovelRequired"
+            legendText={t('doesThisTransactionRequireApproval', 'Does the transaction require approval?')}
+            onChange={(value) => handleRadioButtonChange(value === 'true')}
+            readOnly={!editable}
+            valueSelected={approvalRequired === true ? 'true' : approvalRequired === false ? 'false' : null}
+          >
+            <RadioButton value="true" id="rbgApprovelRequired-true" labelText={t('yes', 'Yes')} />
+            <RadioButton value="false" id="rbgApprovelRequired-false" labelText={t('no', 'No')} />
+          </RadioButtonGroup>
+        </Column>
+      </Stack>
+      <ButtonSet className={styles.buttonSet}>
+        {typeof onPrevious === 'function' && (
+          <Button
+            className={styles.button}
+            kind={editable ? 'ghost' : 'secondary'}
+            onClick={onPrevious}
+            data-testid="previous-btn"
+          >
+            {t('previousButton', 'Previous')}
+          </Button>
+        )}
+        {editable && (
           <Button
             name="save"
-            type="button"
-            className="submitButton"
-            style={{ margin: '4px' }}
+            className={styles.button}
             disabled={form.formState.isSubmitting}
             kind="secondary"
             onClick={handleSave}
-            renderIcon={Save}
           >
             {form.formState.isSubmitting ? <InlineLoading /> : t('save', 'Save')}
           </Button>
-        </Column>
-      )}
-      <div className={styles.btnSet}>
+        )}
+        {editable && !operationTypePermision.requiresDispatchAcknowledgement && approvalRequired === false && (
+          <Button
+            name="complete"
+            data-testid="complete-button"
+            className={styles.button}
+            kind="primary"
+            onClick={handleComplete}
+          >
+            {t('complete', 'Complete')}
+          </Button>
+        )}
+        {editable && operationTypePermision.requiresDispatchAcknowledgement && approvalRequired === false && (
+          <Button
+            name="dispatch"
+            data-testid="dipatch-button"
+            className={styles.button}
+            kind="primary"
+            onClick={handleDispatch}
+          >
+            {form.formState.isSubmitting ? (
+              <InlineLoading description={t('dispatching', 'Dispatching')} />
+            ) : (
+              t('dispatch', 'Dispatch')
+            )}
+          </Button>
+        )}
+        {editable && approvalRequired === true && (
+          <Button name="submit" className={styles.button} kind="primary" onClick={handleSubmitForReview}>
+            {form.formState.isSubmitting ? (
+              <InlineLoading description={t('submittingForReview', 'Submitting for review')} />
+            ) : (
+              t('submitForReview', 'Submit For Review')
+            )}
+          </Button>
+        )}
         {typeof onNext === 'function' && (
-          <Button kind="tertiary" onClick={onNext} renderIcon={ArrowRight}>
+          <Button className={styles.button} kind="primary" onClick={onNext}>
             {t('nextButton', 'Next')}
           </Button>
         )}
-        {typeof onPrevious === 'function' && (
-          <Button
-            kind="tertiary"
-            onClick={onPrevious}
-            renderIcon={ArrowLeft}
-            hasIconOnly
-            data-testid="previous-btn"
-            iconDescription={t('previousButton', 'Previous')}
-          />
-        )}
-      </div>
-    </Stack>
+      </ButtonSet>
+    </div>
   );
 };
 
