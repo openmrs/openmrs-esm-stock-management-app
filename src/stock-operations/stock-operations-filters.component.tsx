@@ -4,6 +4,7 @@ import { DropdownSkeleton, MultiSelect } from '@carbon/react';
 import { getStockOperationTypes, useConcept } from '../stock-lookups/stock-lookups.resource';
 import { StockFilters } from '../constants';
 import { StockOperationStatusTypes } from '../core/api/types/stockOperation/StockOperationStatus';
+import { useStockOperationStatusLabels } from './stock-operation-status-tag/stock-operation-status-labels';
 import styles from '../stock-items/stock-items-table.scss';
 
 interface StockOperationFiltersProps {
@@ -18,6 +19,8 @@ const StockOperationsFilters: React.FC<StockOperationFiltersProps> = ({ conceptU
   const [isDataLoading, setIsDataLoading] = useState(false);
   const [dataItems, setDataItems] = useState([]);
 
+  const statusLabels = useStockOperationStatusLabels();
+
   useEffect(() => {
     setIsDataLoading(true);
     switch (filterName) {
@@ -25,7 +28,7 @@ const StockOperationsFilters: React.FC<StockOperationFiltersProps> = ({ conceptU
         setDataItems(
           StockOperationStatusTypes.map((option) => ({
             uuid: option,
-            display: option,
+            display: statusLabels[option] ?? option,
           })),
         );
         break;
@@ -52,7 +55,7 @@ const StockOperationsFilters: React.FC<StockOperationFiltersProps> = ({ conceptU
         });
     }
     setIsDataLoading(false);
-  }, [filterName, isLoading, items.answers]);
+  }, [filterName, isLoading, items.answers, statusLabels]);
 
   if (isDataLoading) {
     return <DropdownSkeleton />;
