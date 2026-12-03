@@ -64,6 +64,7 @@ const DrugSelector = <T,>(props: DrugSelectorProps<T>) => {
   const items = drugList || [];
   const resolvedItems =
     selectedDrug && !items.some((d) => d.uuid === selectedDrug.uuid) ? [selectedDrug, ...items] : items;
+  const isDuplicate = !props.readOnly && showExistenceError;
 
   return (
     <div>
@@ -100,8 +101,8 @@ const DrugSelector = <T,>(props: DrugSelectorProps<T>) => {
               }}
               onInputChange={(event) => handleInputChange(event)}
               placeholder={props.placeholder}
-              invalid={props.invalid}
-              invalidText={props.invalidText}
+              invalid={props.invalid || isDuplicate}
+              invalidText={props.invalid ? props.invalidText : t('itemAlreadyExists', 'Item already exists')}
               disabled={props.readOnly}
               ref={ref}
             />
@@ -109,9 +110,6 @@ const DrugSelector = <T,>(props: DrugSelectorProps<T>) => {
         }}
       />
       {isLoading && <InlineLoading status="active" iconDescription="Searching" description="Searching..." />}
-      {!props.readOnly && showExistenceError && (
-        <div style={{ color: '#da1e28' }}>{t('itemAlreadyExists', 'Item already exists')}</div>
-      )}
     </div>
   );
 };
