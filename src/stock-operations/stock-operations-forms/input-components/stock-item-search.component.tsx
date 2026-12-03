@@ -49,7 +49,6 @@ const StockItemSearch: React.FC<StockItemSearchProps> = ({ onSelectedItem }) => 
     <div className={styles.stockItemSearchContainer}>
       <div style={{ display: 'flex' }}>
         <Search
-          size="lg"
           placeholder={t('findItems', 'Find your items')}
           labelText={t('search', 'Search')}
           closeButtonLabelText={t('clearSearch', 'Clear search input')}
