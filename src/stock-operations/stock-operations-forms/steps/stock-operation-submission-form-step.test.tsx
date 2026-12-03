@@ -8,8 +8,9 @@ import { z } from 'zod';
 import { showSnackbar } from '@openmrs/esm-framework';
 import StockOperationSubmissionFormStep from './stock-operation-submission-form-step.component';
 import { launchStockOperationsModal } from '../../stock-operation.utils';
-import { updateStockOperation } from '../../stock-operations.resource';
+import { deleteStockOperationItem, updateStockOperation } from '../../stock-operations.resource';
 import { type StockOperationDTO } from '../../../core/api/types/stockOperation/StockOperationDTO';
+import { type StockOperationItemDTO } from '../../../core/api/types/stockOperation/StockOperationItemDTO';
 import { type StockOperationType } from '../../../core/api/types/stockOperation/StockOperationType';
 import { type RecordPermission } from '../../../core/api/types/RecordPermission';
 
@@ -34,6 +35,7 @@ function Operation({
   permission = { canEdit: true },
   unsaved = false,
   items = [],
+  savedItems,
   onPrevious,
   onNext,
 }: {
@@ -44,6 +46,7 @@ function Operation({
   permission?: Partial<RecordPermission> | null;
   unsaved?: boolean;
   items?: Array<{ uuid: string; expiration?: Date }>;
+  savedItems?: Array<Partial<StockOperationItemDTO>>;
   onPrevious?: () => void;
   onNext?: () => void;
 }) {
@@ -57,7 +60,13 @@ function Operation({
         stockOperation={
           unsaved
             ? undefined
-            : ({ uuid: 'operation-being-edited', status, approvalRequired: approval, permission } as StockOperationDTO)
+            : ({
+                uuid: 'operation-being-edited',
+                status,
+                approvalRequired: approval,
+                permission,
+                stockOperationItems: savedItems,
+              } as StockOperationDTO)
         }
         stockOperationType={{ operationType: type } as StockOperationType}
         onPrevious={onPrevious}
@@ -218,4 +227,25 @@ describe('batch expiry on save', () => {
       );
     },
   );
+});
+
+describe('deleting lines on save', () => {
+  it('names a deleted line without a common name by its stock item name', async () => {
+    vi.mocked(deleteStockOperationItem).mockResolvedValue({} as never);
+    vi.mocked(updateStockOperation).mockResolvedValue({ data: { uuid: 'saved-operation' } } as never);
+    render(
+      <Operation
+        type="receipt"
+        approval={false}
+        valid
+        savedItems={[{ uuid: 'removed-line', commonName: null, stockItemName: 'Vitamin A' }]}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(showSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'success', subtitle: 'Stock operation item Vitamin A deleted successfully' }),
+      ),
+    );
+  });
 });
