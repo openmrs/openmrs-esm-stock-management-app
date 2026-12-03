@@ -55,6 +55,7 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
   const handleSave = useCallback(
     async (approvalRequired: boolean) => {
       let result: StockOperationDTO | undefined;
+      let removedLinesFailed = false;
       await form.handleSubmit(async (formData) => {
         try {
           // Get deleted items (items in stock operation bt not i form data)
@@ -94,6 +95,7 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
           result = resp.data;
           // Delete the removed lines now that the update has saved any lines that replace them
           const deleted = await Promise.allSettled(itemsToDelete.map((item) => deleteStockOperationItem(item.uuid)));
+          removedLinesFailed = deleted.some((del) => del.status === 'rejected');
           // Give delete status on completion
           deleted.forEach((del, index) => {
             const itemName = itemsToDelete[index].commonName || itemsToDelete[index].stockItemName;
@@ -123,7 +125,7 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
           });
         }
       })(); // Call handleSubmit to trigger validation and submission
-      return result; // Return the result after handleSubmit completes
+      return { operation: result, removedLinesFailed }; // Return the result after handleSubmit completes
     },
     [form, stockOperation, t, isStockIssueOperation],
   );
@@ -136,7 +138,7 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
   const handleSaveDraft = useCallback(async () => {
     setPendingAction('save');
     try {
-      const operation = await handleSave(stockOperation?.approvalRequired ?? false);
+      const { operation } = await handleSave(stockOperation?.approvalRequired ?? false);
       if (operation) {
         finish();
         showSnackbar({
@@ -159,7 +161,7 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
     async (action: ReviewAction) => {
       setPendingAction(action);
       try {
-        const operation = await handleSave(action === 'submit');
+        const { operation, removedLinesFailed } = await handleSave(action === 'submit');
         if (!operation) {
           return;
         }
@@ -171,6 +173,19 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
             isLowContrast: true,
             kind: 'error',
             title: t('operationSavedAsDraft', 'Operation saved as a draft'),
+          });
+          return;
+        }
+        // A removed line that couldn't be deleted is still on the operation, so the action would include it
+        if (removedLinesFailed) {
+          showSnackbar({
+            isLowContrast: true,
+            kind: 'error',
+            title: t('operationSavedAsDraft', 'Operation saved as a draft'),
+            subtitle: t(
+              'removedLinesNotDeleted',
+              "Some removed lines couldn't be deleted. Check the operation's lines and try again.",
+            ),
           });
           return;
         }

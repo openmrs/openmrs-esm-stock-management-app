@@ -331,6 +331,7 @@
   "rejected": "Rejected",
   "relatedStockRequisitionRequired": "Related stock requisition Required",
   "remarks": "Remarks",
+  "removedLinesNotDeleted": "Some removed lines couldn't be deleted. Check the operation's lines and try again.",
   "removeFile": "Remove file",
   "removePackagingUnit": "Remove Packaging Unit",
   "removePackagingUnitConfirmation": "Would you really like to remove the packaging unit {{name}} from the stock item?",

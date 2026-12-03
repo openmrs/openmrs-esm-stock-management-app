@@ -418,4 +418,26 @@ describe('deleting lines on save', () => {
     await waitFor(() => expect(updateStockOperation).toHaveBeenCalled());
     expect(deleteStockOperationItem).not.toHaveBeenCalled();
   });
+
+  it('leaves the operation as a draft instead of completing it when a removed line fails to delete', async () => {
+    vi.mocked(updateStockOperation).mockResolvedValue({ data: { uuid: 'saved-operation' } } as never);
+    vi.mocked(deleteStockOperationItem).mockRejectedValue(new Error('Delete rejected'));
+    vi.mocked(executeStockOperationAction).mockResolvedValue({} as never);
+    render(
+      <Operation
+        type="receipt"
+        reviewAction="complete"
+        items={[{ uuid: 'new-item-1' }]}
+        savedItems={[{ uuid: 'saved-line', stockItemUuid: 'item-a' }]}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Complete' }));
+
+    await waitFor(() =>
+      expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ title: 'Operation saved as a draft' })),
+    );
+    expect(executeStockOperationAction).not.toHaveBeenCalled();
+    expect(dismissWorkspace).toHaveBeenCalled();
+  });
 });
