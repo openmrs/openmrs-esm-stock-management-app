@@ -1,6 +1,5 @@
 import React from 'react';
 import { Tag } from '@carbon/react';
-import { useTranslation } from 'react-i18next';
 import {
   StockOperationStatusNew,
   StockOperationStatusSubmitted,
@@ -10,22 +9,23 @@ import {
   StockOperationStatusCancelled,
   StockOperationStatusRejected,
 } from '../../core/api/types/stockOperation/StockOperationStatus';
+import { useStockOperationStatusLabels } from './stock-operation-status-labels';
 
 interface StockOperationStatusTagProps {
   status?: string | null;
 }
 
 const StockOperationStatusTag: React.FC<StockOperationStatusTagProps> = ({ status }) => {
-  const { t } = useTranslation();
+  const labels = useStockOperationStatusLabels();
 
   const config = {
-    [StockOperationStatusNew]: { label: t('new', 'New'), type: 'gray' },
-    [StockOperationStatusSubmitted]: { label: t('submitted', 'Submitted'), type: 'blue' },
-    [StockOperationStatusDispatched]: { label: t('dispatched', 'Dispatched'), type: 'cyan' },
-    [StockOperationStatusReturned]: { label: t('returned', 'Returned'), type: 'magenta' },
-    [StockOperationStatusCompleted]: { label: t('completed', 'Completed'), type: 'green' },
-    [StockOperationStatusCancelled]: { label: t('cancelled', 'Cancelled'), type: 'warm-gray' },
-    [StockOperationStatusRejected]: { label: t('rejected', 'Rejected'), type: 'red' },
+    [StockOperationStatusNew]: { type: 'gray' },
+    [StockOperationStatusSubmitted]: { type: 'blue' },
+    [StockOperationStatusDispatched]: { type: 'cyan' },
+    [StockOperationStatusReturned]: { type: 'magenta' },
+    [StockOperationStatusCompleted]: { type: 'green' },
+    [StockOperationStatusCancelled]: { type: 'warm-gray' },
+    [StockOperationStatusRejected]: { type: 'red' },
   } as const;
 
   if (!status) return null;
@@ -33,7 +33,7 @@ const StockOperationStatusTag: React.FC<StockOperationStatusTagProps> = ({ statu
   const entry = config[status as keyof typeof config];
   return (
     <Tag type={entry?.type ?? 'gray'} size="md">
-      {entry?.label ?? status}
+      {labels[status] ?? status}
     </Tag>
   );
 };
