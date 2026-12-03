@@ -8,7 +8,7 @@ import {
   Workspace2,
   type Workspace2DefinitionProps,
 } from '@openmrs/esm-framework';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { type ConfigObject } from '../../config-schema';
@@ -126,6 +126,18 @@ const StockOperationForm: React.FC<Workspace2DefinitionProps<StockOperationFormP
     resolver: zodResolver(formschema),
   });
   const [renderItemForm, setRenderItemForm] = useState(false);
+  const itemsSectionRef = useRef<HTMLDivElement>(null);
+  const wasEditingItem = useRef(false);
+
+  // The line form replaces the whole form, so coming back would otherwise land above the details again
+  useEffect(() => {
+    if (renderItemForm) {
+      wasEditingItem.current = true;
+    } else if (wasEditingItem.current) {
+      wasEditingItem.current = false;
+      itemsSectionRef.current?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [renderItemForm]);
   const [reviewAction, setReviewAction] = useState<ReviewAction | null>(null);
   const [itemsFormProps, setItemFormProps] = useState<StockItemFormProps>();
 
@@ -210,11 +222,13 @@ const StockOperationForm: React.FC<Workspace2DefinitionProps<StockOperationFormP
                     stockOperation={stockOperation}
                     stockOperationType={stockOperationType}
                   />
-                  <StockOperationItemsFormStep
-                    stockOperation={stockOperation}
-                    stockOperationType={stockOperationType}
-                    onLaunchItemsForm={handleLaunchStockItem}
-                  />
+                  <div ref={itemsSectionRef}>
+                    <StockOperationItemsFormStep
+                      stockOperation={stockOperation}
+                      stockOperationType={stockOperationType}
+                      onLaunchItemsForm={handleLaunchStockItem}
+                    />
+                  </div>
                   {showReceivedItems && <ReceivedItems stockOperation={stockOperation} />}
                 </>
               )}

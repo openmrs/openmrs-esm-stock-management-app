@@ -358,6 +358,19 @@ describe('StockOperationForm starting a new operation', () => {
       expect(createStockOperation).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'initial' })),
     );
   });
+  it('goes back to the stock items after adding a line, not to the top of the form', async () => {
+    const user = userEvent.setup();
+    const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
+    render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: openingStockOperationTypeMock })} />);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Add item' }));
+    await user.click(screen.getByRole('button', { name: 'Save line' }));
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toHaveTextContent('Stock operation items');
+    scrollIntoView.mockRestore();
+  });
 });
 
 describe('StockOperationForm editing a saved receipt', () => {
