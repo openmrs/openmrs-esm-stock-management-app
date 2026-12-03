@@ -62,7 +62,6 @@ describe('Transactions print preview modals', () => {
           title="paracetamol 500mg"
           columns={columns}
           data={data}
-          binOrStockCard={1}
         />,
       );
 
@@ -99,7 +98,6 @@ describe('Transactions print preview modals', () => {
           title="paracetamol 500mg"
           columns={columns}
           data={data}
-          binOrStockCard={1}
         />,
       );
 

@@ -7,8 +7,9 @@ import { type Concept } from '../../../core/api/types/concept/Concept';
 import { type Drug } from '../../../core/api/types/concept/Drug';
 import { type StockItemDTO } from '../../../core/api/types/stockItem/StockItem';
 import { createStockItem, fetchStockItem } from '../../stock-items.resource';
-import { useConcept, useConcepts } from '../../../stock-lookups/stock-lookups.resource';
+import { useConcept } from '../../../stock-lookups/stock-lookups.resource';
 import { useStockSources } from '../../../stock-sources/stock-sources.resource';
+import { useNonDrugConcepts } from '../concepts-selector/concepts-selector.resource';
 import { useDrugsHook } from '../drug-selector/drug-selector.resource';
 import { launchAddOrEditStockItemWorkspace } from '../../stock-item.utils';
 import StockItemDetails from './stock-item-details.component';
@@ -20,7 +21,9 @@ vi.mock('../../stock-items.resource', () => ({
 }));
 vi.mock('../../../stock-lookups/stock-lookups.resource', () => ({
   useConcept: vi.fn(),
-  useConcepts: vi.fn(),
+}));
+vi.mock('../concepts-selector/concepts-selector.resource', () => ({
+  useNonDrugConcepts: vi.fn(),
 }));
 vi.mock('../../../stock-sources/stock-sources.resource', () => ({
   useStockSources: vi.fn(),
@@ -38,7 +41,7 @@ vi.mock('../../../utils', () => ({
 const mockCreateStockItem = vi.mocked(createStockItem);
 const mockFetchStockItem = vi.mocked(fetchStockItem);
 const mockUseConcept = vi.mocked(useConcept);
-const mockUseConcepts = vi.mocked(useConcepts);
+const mockUseNonDrugConcepts = vi.mocked(useNonDrugConcepts);
 const mockUseStockSources = vi.mocked(useStockSources);
 const mockUseDrugsHook = vi.mocked(useDrugsHook);
 const mockUseConfig = vi.mocked(useConfig);
@@ -68,10 +71,10 @@ describe('StockItemDetails', () => {
           isLoading: false,
         } as ReturnType<typeof useConcept>),
     );
-    mockUseConcepts.mockReturnValue({
-      items: { results: [{ uuid: 'concept-gloves', display: 'Gloves' }] as Concept[] },
+    mockUseNonDrugConcepts.mockReturnValue({
+      concepts: [{ uuid: 'concept-gloves', display: 'Gloves' }] as Concept[],
       isLoading: false,
-    } as ReturnType<typeof useConcepts>);
+    });
     mockUseStockSources.mockReturnValue({
       items: { results: [{ uuid: 'source-kemsa', name: 'KEMSA' }] },
       isLoading: false,
@@ -91,7 +94,7 @@ describe('StockItemDetails', () => {
     render(<StockItemDetails handleTabChange={handleTabChange} />);
 
     await user.click(screen.getByRole('radio', { name: 'Non Pharmaceuticals' }));
-    await selectComboBoxItem(user, /please specify/i, 'Gloves');
+    await selectComboBoxItem(user, /^item$/i, 'Gloves');
     await user.type(screen.getByRole('textbox', { name: /common name/i }), 'Surgical gloves');
     await user.type(screen.getByRole('textbox', { name: /abbreviation/i }), 'GLV');
     await user.click(screen.getByRole('radio', { name: 'Yes' }));
@@ -123,7 +126,7 @@ describe('StockItemDetails', () => {
     render(<StockItemDetails handleTabChange={handleTabChange} />);
 
     await user.click(screen.getByRole('radio', { name: 'Pharmaceuticals' }));
-    await selectComboBoxItem(user, /please specify/i, 'Paracetamol 500mg');
+    await selectComboBoxItem(user, /^drug$/i, 'Paracetamol 500mg');
     await user.click(screen.getByRole('radio', { name: 'No' }));
     await selectComboBoxItem(user, /dispensing unit/i, 'Tablet');
 
@@ -164,7 +167,7 @@ describe('StockItemDetails', () => {
     expect(screen.getByText('Expiry notice required')).toBeInTheDocument();
     expect(mockCreateStockItem).not.toHaveBeenCalled();
 
-    await selectComboBoxItem(user, /please specify/i, 'Paracetamol 500mg');
+    await selectComboBoxItem(user, /^drug$/i, 'Paracetamol 500mg');
     await selectComboBoxItem(user, /dispensing unit/i, 'Tablet');
     await user.type(screen.getByRole('spinbutton'), '14');
 

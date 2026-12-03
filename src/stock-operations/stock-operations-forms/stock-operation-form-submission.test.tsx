@@ -19,6 +19,7 @@ import StockOperationForm from './stock-operation-form.component';
 
 vi.mock('../../stock-lookups/stock-lookups.resource', () => ({
   useUser: vi.fn(),
+  useStockManagementSession: vi.fn().mockReturnValue({ privilegeScopes: [], isLoading: false, error: undefined }),
   useConcept: vi.fn().mockReturnValue({ items: { answers: [] }, isLoading: false, error: null }),
 }));
 vi.mock('../stock-operations.resource', () => ({
@@ -144,9 +145,7 @@ describe('StockOperationForm: new requisition', () => {
     // Step 2: stock items
     expect(await screen.findByRole('heading', { name: /stock operation items/i })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /next/i }));
-    expect(mockShowSnackbar).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'error', subtitle: 'You must add atleast one item' }),
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Add at least one item');
 
     await user.type(screen.getByRole('searchbox'), 'amox');
     await user.click(await screen.findByText('Amoxicillin 250mg'));
@@ -171,7 +170,7 @@ describe('StockOperationForm: new requisition', () => {
     await waitFor(() => expect(mockCreateStockOperation).toHaveBeenCalledTimes(1));
     expect(mockCreateStockOperation).toHaveBeenCalledWith({
       operationDate: expect.any(Date),
-      operationTypeUuid: requisitionType.uuid,
+      operationType: requisitionType.operationType,
       sourceUuid: 'party-dispensary',
       destinationUuid: 'party-main-store',
       responsiblePersonUuid: storeKeeper.uuid,
