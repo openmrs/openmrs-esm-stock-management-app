@@ -36,10 +36,11 @@ interface ListProps {
   data: any;
   children?: (renderProps: DataTableRenderProps) => React.ReactElement;
   totalItems?: number;
+  // With goToPage, the parent fetches one page at a time from the server and holds the page and page size
   goToPage?: (page: number) => void;
-  onPageSizeChange?: (pageSize: number) => void;
-  /** The page size a server-paged table loaded, so it survives the table mounting again while loading. */
+  page?: number;
   pageSize?: number;
+  onPageSizeChange?: (pageSize: number) => void;
   hasToolbar?: boolean;
 }
 
@@ -49,17 +50,31 @@ const DataList: React.FC<ListProps> = ({
   children,
   totalItems,
   goToPage,
-  onPageSizeChange,
+  page,
   pageSize,
+  onPageSizeChange,
   hasToolbar = true,
 }) => {
   const { t } = useTranslation();
   const layout = useLayoutType();
   const isTablet = useLayoutType() === 'tablet';
   const pageSizes = [10, 20, 30, 40, 50];
-  const [currentPageSize, setPageSize] = useState(pageSize ?? 10);
-  const { goTo, results: paginatedList, currentPage } = usePagination(data ?? [], currentPageSize);
-  const allRows = useMemo(() => paginatedList.map((item: any, index) => ({ ...item, id: index })), [paginatedList]);
+  const isServerPaged = typeof goToPage === 'function';
+  const [localPageSize, setLocalPageSize] = useState(10);
+  const currentPageSize = isServerPaged && pageSize ? pageSize : localPageSize;
+  const { goTo, results: paginatedList, currentPage: localPage } = usePagination(data ?? [], currentPageSize);
+  const currentPage = isServerPaged ? page ?? 1 : localPage;
+  const pageRows = useMemo(() => {
+    if (!isServerPaged) {
+      return paginatedList;
+    }
+    const rows = data ?? [];
+    // A backend that ignores paging sends every row, so show only this page of them
+    return rows.length > currentPageSize
+      ? rows.slice((currentPage - 1) * currentPageSize, currentPage * currentPageSize)
+      : rows;
+  }, [isServerPaged, paginatedList, data, currentPage, currentPageSize]);
+  const allRows = useMemo(() => pageRows.map((item: any, index) => ({ ...item, id: index })), [pageRows]);
 
   const handleFilter = ({ rowIds, headers, cellsById, inputValue, getCellId }: FilterProps): Array<string> => {
     return rowIds.filter((rowId) =>
@@ -190,21 +205,21 @@ const DataList: React.FC<ListProps> = ({
                 pageSizes={pageSizes}
                 totalItems={totalItems || data?.length}
                 className={styles.pagination}
-                onChange={({ pageSize, page }) => {
-                  if (pageSize !== currentPageSize) {
-                    setPageSize(pageSize);
+                onChange={({ pageSize: newPageSize, page: newPage }) => {
+                  if (newPageSize !== currentPageSize) {
+                    setLocalPageSize(newPageSize);
                     if (onPageSizeChange) {
-                      onPageSizeChange(pageSize);
+                      onPageSizeChange(newPageSize);
                       goToPage?.(1);
                       return;
                     }
                   }
-                  if (page !== currentPage) {
-                    if (goToPage) {
-                      goToPage(page);
+                  if (newPage !== currentPage) {
+                    if (isServerPaged) {
+                      goToPage(newPage);
                       return;
                     }
-                    goTo(page);
+                    goTo(newPage);
                   }
                 }}
               />

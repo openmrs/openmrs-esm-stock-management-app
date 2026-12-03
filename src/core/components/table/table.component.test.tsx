@@ -91,3 +91,38 @@ describe('DataList', () => {
     expect(screen.getByText('No data to display')).toBeInTheDocument();
   });
 });
+
+describe('DataList with server paging', () => {
+  const rows = (first: number, count: number) =>
+    Array.from({ length: count }, (_, index) => ({ name: `Item ${first + index}` }));
+
+  it('shows the page the server sent and keeps the pager on the page the parent holds after loading', async () => {
+    const user = userEvent.setup();
+    const goToPage = vi.fn();
+    const { rerender } = render(
+      <DataList columns={columns} data={rows(1, 10)} totalItems={25} goToPage={goToPage} page={1} pageSize={10} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(goToPage).toHaveBeenLastCalledWith(2);
+
+    // The tabs show a skeleton in place of the table while the next page loads
+    rerender(<p>Loading</p>);
+    rerender(
+      <DataList columns={columns} data={rows(11, 10)} totalItems={25} goToPage={goToPage} page={2} pageSize={10} />,
+    );
+    expect(screen.getByRole('cell', { name: 'Item 11' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(goToPage).toHaveBeenLastCalledWith(3);
+  });
+
+  it('shows only the current page when the backend sends every row', () => {
+    render(<DataList columns={columns} data={rows(1, 25)} totalItems={25} goToPage={vi.fn()} page={2} pageSize={10} />);
+
+    expect(screen.getByRole('cell', { name: 'Item 11' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Item 20' })).toBeInTheDocument();
+    expect(screen.queryByRole('cell', { name: 'Item 1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('cell', { name: 'Item 21' })).not.toBeInTheDocument();
+  });
+});

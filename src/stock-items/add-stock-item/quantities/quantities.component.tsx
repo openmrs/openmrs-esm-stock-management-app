@@ -13,7 +13,7 @@ interface StockQuantitiesProps {
 }
 
 const StockQuantities: React.FC<StockQuantitiesProps> = ({ stockItemUuid }) => {
-  const { isLoading, items, totalCount, setCurrentPage, currentPageSize, setPageSize, setStockItemUuid } =
+  const { isLoading, items, totalCount, currentPage, setCurrentPage, currentPageSize, setPageSize, setStockItemUuid } =
     useStockItemQuantitiesHook(ResourceRepresentation.Default);
   const { t } = useTranslation();
 
@@ -62,6 +62,7 @@ const StockQuantities: React.FC<StockQuantitiesProps> = ({ stockItemUuid }) => {
       data={tableRows}
       totalItems={totalCount}
       goToPage={setCurrentPage}
+      page={currentPage}
       onPageSizeChange={setPageSize}
       pageSize={currentPageSize}
       hasToolbar={false}

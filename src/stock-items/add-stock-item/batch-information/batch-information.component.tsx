@@ -21,6 +21,7 @@ const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) =>
     isLoading,
     items,
     totalCount,
+    currentPage,
     setCurrentPage,
     currentPageSize,
     setPageSize,
@@ -100,6 +101,7 @@ const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) =>
       data={tableRows}
       totalItems={totalCount}
       goToPage={setCurrentPage}
+      page={currentPage}
       onPageSizeChange={setPageSize}
       pageSize={currentPageSize}
       hasToolbar={true}

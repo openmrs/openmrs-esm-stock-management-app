@@ -26,8 +26,14 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
   const [locationUuid, setLocationUuid] = useState<string | null>(filter?.locationUuid);
   const [stockBatchUuid, setStockBatchUuid] = useState<string | null>(filter?.stockBatchUuid);
 
+  // A new filter or page size starts again from the first page
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchString, currentPageSize, stockItemUuid, partyUuid, locationUuid, stockBatchUuid]);
+
   useEffect(() => {
     setStockItemFilter({
+      // stockitemtransaction reads startIndex as a page number, unlike stockiteminventory
       startIndex: currentPage - 1,
       v: ResourceRepresentation.Default,
       limit: currentPageSize,

@@ -26,9 +26,15 @@ export function useStockItemBatchInformationHook(filter?: StockItemInventoryFilt
   const [locationUuid, setLocationUuid] = useState<string | null>(filter?.locationUuid);
   const [stockBatchUuid, setStockBatchUuid] = useState<string | null>(filter?.stockBatchUuid);
 
+  // A new filter or page size starts again from the first page
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchString, currentPageSize, stockItemUuid, partyUuid, locationUuid, stockBatchUuid, excludeExpired]);
+
   useEffect(() => {
     setStockItemFilter({
-      startIndex: currentPage - 1,
+      // stockiteminventory reads startIndex as a row offset
+      startIndex: (currentPage - 1) * currentPageSize,
       v: ResourceRepresentation.Default,
       limit: currentPageSize,
       q: searchString,
