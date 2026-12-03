@@ -55,6 +55,12 @@ describe('ConceptsSelector', () => {
     mockResults([]);
   });
 
+  it('labels the combobox with its title', () => {
+    render(<ConceptsSelectorWrapper />);
+
+    expect(screen.getByRole('combobox', { name: 'Please Specify' })).toBeInTheDocument();
+  });
+
   it('does not search until something is typed', () => {
     render(<ConceptsSelectorWrapper />);
 

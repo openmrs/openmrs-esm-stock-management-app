@@ -2,12 +2,17 @@ import React from 'react';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { showSnackbar, useConfig, useSession } from '@openmrs/esm-framework';
-import { mockWorkspace2Props, receiptOperationTypeMock, stockIssueOperationtypeMock } from '@mocks';
+import { type FetchResponse, showSnackbar, useConfig, useSession } from '@openmrs/esm-framework';
+import {
+  mockWorkspace2Props,
+  openingStockOperationTypeMock,
+  receiptOperationTypeMock,
+  stockIssueOperationtypeMock,
+} from '@mocks';
 import { type Party } from '../../core/api/types/Party';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
-import { useStockOperationAndItems } from '../stock-operations.resource';
+import { createStockOperation, updateStockOperation, useStockOperationAndItems } from '../stock-operations.resource';
 import useParties from './hooks/useParties';
 import StockOperationForm from './stock-operation-form.component';
 
@@ -30,6 +35,8 @@ vi.mock('../stock-operations.resource', () => ({
   useStockOperations: vi.fn().mockReturnValue({ items: { results: [] }, isLoading: false, error: null }),
   useStockOperation: vi.fn().mockReturnValue({ items: undefined, isLoading: false, error: null }),
   useStockOperationAndItems: vi.fn(),
+  createStockOperation: vi.fn(),
+  updateStockOperation: vi.fn(),
 }));
 
 vi.mock('./hooks/useParties', () => ({
@@ -38,20 +45,39 @@ vi.mock('./hooks/useParties', () => ({
 }));
 
 // Stands in for the line form: it shows the party its batch picker would use, and saving fills in the
-// quantity unit the saved lines are missing
+// quantity unit the saved lines are missing, and the batch, expiry and quantity a new line is missing
 vi.mock('./stock-item-form/stock-item-form.workspace', () => ({
   default: ({ stockOperationItem, sourcePartyUuid, onSave }) => (
     <>
       <span>Batches at {sourcePartyUuid}</span>
-      <button type="button" onClick={() => onSave({ ...stockOperationItem, stockItemPackagingUOMUuid: 'uom-uuid' })}>
+      <button
+        type="button"
+        onClick={() =>
+          onSave({
+            batchNo: 'BATCH-NEW',
+            expiration: new Date('2030-01-01T00:00:00Z'),
+            quantity: 5,
+            ...stockOperationItem,
+            stockItemPackagingUOMUuid: 'uom-uuid',
+          })
+        }
+      >
         Save line
       </button>
     </>
   ),
 }));
 
-const requisitionUuid = 'requisition-uuid';
-const stockIssueType = stockIssueOperationtypeMock as unknown as StockOperationType;
+vi.mock('./input-components/stock-item-search.component', () => ({
+  default: ({ onSelectedItem }) => (
+    <button type="button" onClick={() => onSelectedItem({ uuid: 'item-uuid', hasExpiration: true })}>
+      Add item
+    </button>
+  ),
+}));
+
+const requisitionUuid = '9f0b8c2e-6a1d-4c3b-8e7f-2d5a1b6c9e04';
+const stockIssueType = stockIssueOperationtypeMock;
 
 const parties = [
   { uuid: 'issue-source-uuid', name: 'Issue Source Store' },
@@ -70,7 +96,6 @@ const requisition = {
 
 const savedIssue = {
   uuid: 'issue-uuid',
-  operationTypeUuid: stockIssueOperationtypeMock.uuid,
   operationType: 'stockissue',
   status: 'NEW',
   sourceUuid: 'issue-source-uuid',
@@ -145,6 +170,40 @@ describe('StockOperationForm with a linked requisition', () => {
 
     expect(screen.getByRole('combobox', { name: /source/i })).toHaveValue('Requisition Store');
     expect(screen.getByRole('combobox', { name: /destination/i })).toHaveValue('Requisition Pharmacy');
+  });
+
+  it('saves a new issue from the requisition with the stock issue operation type', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createStockOperation).mockResolvedValue({
+      data: { uuid: 'new-issue-uuid' },
+    } as FetchResponse<StockOperationDTO>);
+    mockUseStockOperationAndItems.mockImplementation((uuid) => ({
+      items:
+        uuid === requisitionUuid
+          ? {
+              ...requisition,
+              stockOperationItems: [{ ...requisition.stockOperationItems[0], stockItemPackagingUOMUuid: 'uom-uuid' }],
+            }
+          : undefined,
+      isLoading: false,
+      error: null,
+    }));
+    render(
+      <StockOperationForm
+        {...mockWorkspace2Props({
+          stockOperationType: stockIssueType,
+          stockRequisitionUuid: requisitionUuid,
+        })}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    await user.click(await screen.findByRole('button', { name: /next/i }));
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(createStockOperation).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'stockissue' })),
+    );
   });
 
   it("opens the line form with the saved issue's source for its batch picker", async () => {
@@ -265,6 +324,48 @@ describe('StockOperationForm validation errors', () => {
   });
 });
 
+describe('StockOperationForm starting a new operation', () => {
+  beforeEach(() => {
+    mockUseStockOperationAndItems.mockReturnValue({ items: undefined, isLoading: false, error: null });
+    mockUseParties.mockReturnValue({
+      destinationParties: [],
+      destinationPartiesFilter: () => true,
+      destinationTags: [],
+      error: undefined,
+      isLoading: false,
+      mutate: vi.fn(),
+      parties,
+      sourceParties: [parties[0]],
+      sourcePartiesFilter: () => true,
+      sourceTags: ['Main Store'],
+    });
+    mockUseConfig.mockReturnValue({ autoPopulateResponsiblePerson: true, mainStoreLocationTag: 'Main Store' });
+    mockUseSession.mockReturnValue({
+      authenticated: true,
+      sessionId: 'test-session-id',
+      user: { uuid: 'test-user-uuid' },
+    } as ReturnType<typeof useSession>);
+  });
+
+  it('saves the operation type code of the type it was started from', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createStockOperation).mockResolvedValue({
+      data: { uuid: 'opening-stock-uuid' },
+    } as FetchResponse<StockOperationDTO>);
+    render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: openingStockOperationTypeMock })} />);
+
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    await user.click(await screen.findByRole('button', { name: 'Add item' }));
+    await user.click(screen.getByRole('button', { name: 'Save line' }));
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(createStockOperation).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'initial' })),
+    );
+  });
+});
+
 describe('StockOperationForm editing a saved receipt', () => {
   const originalTimeZone = process.env.TZ;
 
@@ -298,12 +399,54 @@ describe('StockOperationForm editing a saved receipt', () => {
     }
   });
 
+  it('saves the operation type code when the type response has no UUID', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateStockOperation).mockResolvedValue({
+      data: { uuid: 'receipt-uuid' },
+    } as FetchResponse<StockOperationDTO>);
+    const receipt = {
+      uuid: 'receipt-uuid',
+      operationType: 'receipt',
+      status: 'NEW',
+      permission: { canEdit: true },
+      operationDate: new Date('2026-01-01T12:00:00Z'),
+      sourceUuid: 'issue-source-uuid',
+      destinationUuid: 'issue-destination-uuid',
+      responsiblePersonUuid: 'receiver-person-uuid',
+      stockOperationItems: [
+        {
+          uuid: 'receipt-line',
+          stockItemUuid: 'item-uuid',
+          stockItemPackagingUOMUuid: 'uom-uuid',
+          batchNo: 'BATCH-001',
+          expiration: new Date('2027-12-31T00:00:00Z'),
+          quantity: 10,
+        },
+      ],
+    } as StockOperationDTO;
+
+    render(
+      <StockOperationForm
+        {...mockWorkspace2Props({
+          stockOperationType: receiptOperationTypeMock,
+          stockOperation: receipt,
+        })}
+      />,
+    );
+    await user.click(screen.getByText('Submit/Complete'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(updateStockOperation).toHaveBeenCalledWith(receipt, expect.objectContaining({ operationType: 'receipt' })),
+    );
+    expect(vi.mocked(updateStockOperation).mock.lastCall[1]).not.toHaveProperty('operationTypeUuid');
+  });
+
   it('keeps the saved batch expiry date when the browser is behind the server', async () => {
     process.env.TZ = 'America/New_York';
     const user = userEvent.setup();
     const savedReceipt = {
       uuid: 'receipt-uuid',
-      operationTypeUuid: receiptOperationTypeMock.uuid,
       operationType: 'receipt',
       status: 'NEW',
       sourceUuid: 'issue-source-uuid',
@@ -323,7 +466,7 @@ describe('StockOperationForm editing a saved receipt', () => {
     render(
       <StockOperationForm
         {...mockWorkspace2Props({
-          stockOperationType: receiptOperationTypeMock as unknown as StockOperationType,
+          stockOperationType: receiptOperationTypeMock,
           stockOperation: savedReceipt,
         })}
       />,
