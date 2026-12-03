@@ -90,8 +90,8 @@ describe('StockItemForm expiration date', () => {
     await pickExpiration(daysFromToday(1));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    // The batch number is still missing, so the form has been validated once that error shows
-    expect(await screen.findByText('Required')).toBeInTheDocument();
+    // The batch number and quantity are still missing, so the form has been validated once their errors show
+    expect(await screen.findAllByText('Required')).toHaveLength(2);
     expect(expirationPicker().invalid).toBe(false);
   });
 
