@@ -67,7 +67,32 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
               }
               return prev;
             }, []) ?? [];
-          // Delete them from backend asynchronosely
+          // construct update payload
+          const payload = {
+            ...formData,
+            // Remove other uuid if responsible person is set to other
+            responsiblePersonUuid:
+              formData.responsiblePersonUuid === otherUser.uuid ? undefined : formData.responsiblePersonUuid,
+            approvalRequired,
+            stockOperationItems: [
+              ...formData.stockOperationItems.map((item) => ({
+                ...item,
+                expiration: item.expiration ? stockExpiryDateForApi(item.expiration) : item.expiration,
+                uuid:
+                  item.uuid.startsWith('new-item-') || (!stockOperation && isStockIssueOperation)
+                    ? undefined
+                    : item.uuid, // Remove uuid for newly inserted items and stock issue items derived from requisition to avoid foreign key constraint lookup error
+              })),
+              // The backend rejects an update that leaves out a saved line, so removed lines go in unchanged and
+              // are deleted after the update. Deleting them first would fail when one is the operation's only line.
+              ...itemsToDelete,
+            ],
+          };
+          const resp = await (stockOperation
+            ? updateStockOperation(stockOperation, payload as any)
+            : createStockOperation(payload as any));
+          result = resp.data;
+          // Delete the removed lines now that the update has saved any lines that replace them
           const deleted = await Promise.allSettled(itemsToDelete.map((item) => deleteStockOperationItem(item.uuid)));
           // Give delete status on completion
           deleted.forEach((del, index) => {
@@ -88,28 +113,6 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
                     }),
             });
           });
-          // construct update payload
-          const payload = {
-            ...formData,
-            // Remove other uuid if responsible person is set to other
-            responsiblePersonUuid:
-              formData.responsiblePersonUuid === otherUser.uuid ? undefined : formData.responsiblePersonUuid,
-            approvalRequired,
-            stockOperationItems: [
-              ...formData.stockOperationItems.map((item) => ({
-                ...item,
-                expiration: item.expiration ? stockExpiryDateForApi(item.expiration) : item.expiration,
-                uuid:
-                  item.uuid.startsWith('new-item-') || (!stockOperation && isStockIssueOperation)
-                    ? undefined
-                    : item.uuid, // Remove uuid for newly inserted items and stock issue items derived from requisition to avoid foreign key constraint lookup error
-              })),
-            ],
-          };
-          const resp = await (stockOperation
-            ? updateStockOperation(stockOperation, payload as any)
-            : createStockOperation(payload as any));
-          result = resp.data;
         } catch (error) {
           const errorMessages = extractErrorMessagesFromResponse(error);
           showSnackbar({

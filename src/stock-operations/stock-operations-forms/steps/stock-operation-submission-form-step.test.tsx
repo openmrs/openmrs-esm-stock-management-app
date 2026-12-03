@@ -24,7 +24,8 @@ vi.mock('../../stock-operations.resource', () => ({
   deleteStockOperationItem: vi.fn(),
   executeStockOperationAction: vi.fn(),
 }));
-vi.mock('../../../utils', () => ({ useHandleMutate: () => vi.fn() }));
+const { mockHandleMutate } = vi.hoisted(() => ({ mockHandleMutate: vi.fn() }));
+vi.mock('../../../utils', () => ({ useHandleMutate: () => mockHandleMutate }));
 
 const schema = z.object({
   responsiblePersonUuid: z.string().min(1),
@@ -361,5 +362,44 @@ describe('deleting lines on save', () => {
         expect.objectContaining({ kind: 'success', subtitle: 'Stock operation item Vitamin A deleted successfully' }),
       ),
     );
+  });
+
+  it('saves the replacement line before deleting the only saved line it replaces', async () => {
+    vi.mocked(deleteStockOperationItem).mockResolvedValue({} as never);
+    vi.mocked(updateStockOperation).mockResolvedValue({ data: { uuid: 'saved-operation' } } as never);
+    const savedLine = { uuid: 'saved-line', stockItemUuid: 'item-a', commonName: 'Paracetamol' };
+    render(
+      <Operation type="receipt" approval={false} valid items={[{ uuid: 'new-item-1' }]} savedItems={[savedLine]} />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(deleteStockOperationItem).toHaveBeenCalledWith('saved-line'));
+    const update = vi.mocked(updateStockOperation);
+    expect(update.mock.lastCall[1].stockOperationItems).toEqual([
+      expect.objectContaining({ uuid: undefined }),
+      expect.objectContaining({ uuid: 'saved-line', stockItemUuid: 'item-a' }),
+    ]);
+    expect(update.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(deleteStockOperationItem).mock.invocationCallOrder[0],
+    );
+  });
+
+  it('keeps the saved line when the update fails', async () => {
+    vi.mocked(updateStockOperation).mockRejectedValue(new Error('Update rejected'));
+    render(
+      <Operation
+        type="receipt"
+        approval={false}
+        valid
+        items={[{ uuid: 'new-item-1' }]}
+        savedItems={[{ uuid: 'saved-line', stockItemUuid: 'item-a' }]}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(updateStockOperation).toHaveBeenCalled());
+    expect(deleteStockOperationItem).not.toHaveBeenCalled();
   });
 });
