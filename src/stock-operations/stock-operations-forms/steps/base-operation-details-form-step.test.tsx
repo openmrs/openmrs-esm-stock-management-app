@@ -14,11 +14,11 @@ vi.mock('../hooks/useOperationTypePermisions', () => ({ default: vi.fn(() => ({}
 vi.mock('../input-components/users-selector.component', () => ({ default: () => null }));
 vi.mock('../input-components/stock-operation-reason-selector.component', () => ({ default: () => null }));
 
-const stockOperationType = {
+const stockOperationType: StockOperationType = {
   ...requisitionOperationTypeMock,
   hasSource: true,
   hasDestination: true,
-} as unknown as StockOperationType;
+};
 
 function setupStep(tag: string) {
   vi.mocked(useParties).mockReturnValue({

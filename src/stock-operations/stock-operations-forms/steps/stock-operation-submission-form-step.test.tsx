@@ -8,8 +8,9 @@ import { z } from 'zod';
 import { showSnackbar } from '@openmrs/esm-framework';
 import StockOperationSubmissionFormStep from './stock-operation-submission-form-step.component';
 import { launchStockOperationsModal } from '../../stock-operation.utils';
-import { updateStockOperation } from '../../stock-operations.resource';
+import { deleteStockOperationItem, updateStockOperation } from '../../stock-operations.resource';
 import { type StockOperationDTO } from '../../../core/api/types/stockOperation/StockOperationDTO';
+import { type StockOperationItemDTO } from '../../../core/api/types/stockOperation/StockOperationItemDTO';
 import { type StockOperationType } from '../../../core/api/types/stockOperation/StockOperationType';
 import { type RecordPermission } from '../../../core/api/types/RecordPermission';
 
@@ -34,6 +35,9 @@ function Operation({
   permission = { canEdit: true },
   unsaved = false,
   items = [],
+  savedItems,
+  onPrevious,
+  onNext,
 }: {
   type: string;
   approval: boolean;
@@ -42,6 +46,9 @@ function Operation({
   permission?: Partial<RecordPermission> | null;
   unsaved?: boolean;
   items?: Array<{ uuid: string; expiration?: Date }>;
+  savedItems?: Array<Partial<StockOperationItemDTO>>;
+  onPrevious?: () => void;
+  onNext?: () => void;
 }) {
   const form = useForm({
     defaultValues: { responsiblePersonUuid: valid ? 'responsible-person' : '', stockOperationItems: items },
@@ -53,9 +60,17 @@ function Operation({
         stockOperation={
           unsaved
             ? undefined
-            : ({ uuid: 'operation-being-edited', status, approvalRequired: approval, permission } as StockOperationDTO)
+            : ({
+                uuid: 'operation-being-edited',
+                status,
+                approvalRequired: approval,
+                permission,
+                stockOperationItems: savedItems,
+              } as StockOperationDTO)
         }
         stockOperationType={{ operationType: type } as StockOperationType}
+        onPrevious={onPrevious}
+        onNext={onNext}
       />
     </FormProvider>
   );
@@ -147,6 +162,36 @@ describe('editing by permission', () => {
   });
 });
 
+describe('step navigation', () => {
+  it('goes back from an editable operation', async () => {
+    const onPrevious = vi.fn();
+    render(<Operation type="receipt" approval valid onPrevious={onPrevious} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(onPrevious).toHaveBeenCalledTimes(1);
+  });
+
+  it('only offers the step buttons on an operation the user cannot edit', async () => {
+    const onPrevious = vi.fn();
+    const onNext = vi.fn();
+    render(
+      <Operation
+        type="stockissue"
+        approval={false}
+        valid
+        status="DISPATCHED"
+        permission={{ canEdit: false }}
+        onPrevious={onPrevious}
+        onNext={onNext}
+      />,
+    );
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Previous', 'Next']);
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onPrevious).toHaveBeenCalledTimes(1);
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('batch expiry on save', () => {
   const originalTimeZone = process.env.TZ;
 
@@ -182,4 +227,25 @@ describe('batch expiry on save', () => {
       );
     },
   );
+});
+
+describe('deleting lines on save', () => {
+  it('names a deleted line without a common name by its stock item name', async () => {
+    vi.mocked(deleteStockOperationItem).mockResolvedValue({} as never);
+    vi.mocked(updateStockOperation).mockResolvedValue({ data: { uuid: 'saved-operation' } } as never);
+    render(
+      <Operation
+        type="receipt"
+        approval={false}
+        valid
+        savedItems={[{ uuid: 'removed-line', commonName: null, stockItemName: 'Vitamin A' }]}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(showSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'success', subtitle: 'Stock operation item Vitamin A deleted successfully' }),
+      ),
+    );
+  });
 });
