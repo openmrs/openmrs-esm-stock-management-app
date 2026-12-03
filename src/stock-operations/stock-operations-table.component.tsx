@@ -86,8 +86,8 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
   // day 2 first. The range is checked once the typing stops: a partial year or an end date before the start date is
   // still being typed or deleted, so the last valid filter stays.
   const debouncedDateFilter = useDebounce(([startDate, endDate]: DateRange) => {
-    // React Aria keeps partially cleared segments as draft text without calling onChange. Check the
-    // displayed inputs when the timer fires, so a date queued before a second Backspace cannot be applied.
+    // A picker with an empty segment reports no date, the same as a cleared one. Check the displayed inputs when
+    // the timer fires, so a date that's being edited keeps the last applied filter instead of removing that bound.
     if (hasIncompleteDate(startDateInputRef.current) || hasIncompleteDate(endDateInputRef.current)) {
       return;
     }
@@ -118,19 +118,6 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
     operationType: selectedOperations.join(','),
     q: searchString || undefined,
   });
-
-  useEffect(() => {
-    // onChange also stays silent when an incomplete date is restored to its last complete value.
-    // Observe the picker's segment placeholders to restart filtering for that edit (including paste
-    // and mobile input), without changing the shared date picker's value or callback semantics.
-    const observer = new MutationObserver(() => debouncedDateFilter(dateRange));
-    for (const input of [startDateInputRef.current, endDateInputRef.current]) {
-      if (input) {
-        observer.observe(input, { subtree: true, attributes: true, attributeFilter: ['data-placeholder'] });
-      }
-    }
-    return () => observer.disconnect();
-  }, [dateRange, debouncedDateFilter]);
 
   const filterApplied =
     searchString ||

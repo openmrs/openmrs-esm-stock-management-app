@@ -43,9 +43,7 @@ const clearSegment = (part: string, label: string, digits: number) => {
   }
 };
 const waitForFilter = async () => {
-  // Flush the segment MutationObserver before advancing the debounce timer.
   await act(async () => {
-    await Promise.resolve();
     await vi.advanceTimersByTimeAsync(500);
   });
 };
@@ -106,7 +104,7 @@ describe('stock operations date filter with the real OpenmrsDatePicker', () => {
       }
       expect(lastQuery()).toEqual(appliedRange);
 
-      // React Aria does not emit onChange when the same last complete date is restored.
+      // Completing the day again applies the new date.
       typeSegment('day', label, '2');
       await waitForFilter();
 
