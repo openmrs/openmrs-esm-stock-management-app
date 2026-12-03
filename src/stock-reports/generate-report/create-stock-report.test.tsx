@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { showSnackbar, useConfig } from '@openmrs/esm-framework';
 import { mockWorkspace2Props } from '@mocks';
@@ -33,6 +33,16 @@ const reportTypes = [
     name: 'Most Moving Items/Least Moving Items',
     systemName: 'MOST_LEAST_MOVING_STOCK_REPORT',
     parameters: ['StartDate', 'EndDate', 'Location', 'Limit'],
+  },
+  {
+    name: 'Stock Consumption Report',
+    systemName: 'STOCK_CONSUMPTION_REPORT',
+    parameters: ['StartDate', 'EndDate', 'Location', 'InventoryGroupBy'],
+  },
+  {
+    name: 'Fulfillment Prescriptions Report',
+    systemName: 'FULFILLMENT_PRESCRIPTIONS_REPORT',
+    parameters: ['StartDate', 'EndDate', 'StockItemCategory', 'Location', 'Fullfillment'],
   },
 ];
 
@@ -70,6 +80,98 @@ describe('CreateReport', () => {
       stockLocations: [{ id: 'location-uuid', name: 'Main Store' }],
     } as never);
     vi.mocked(createBatchJob).mockResolvedValue({ status: 201 } as never);
+  });
+
+  describe('labels', () => {
+    it('labels each combobox once', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Fulfillment Prescriptions Report');
+
+      expect(screen.getAllByText('Report name')).toHaveLength(1);
+      expect(screen.getAllByText('Stock Item Category')).toHaveLength(1);
+    });
+
+    it('groups the fulfillment checkboxes under a legend', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Fulfillment Prescriptions Report');
+
+      const group = screen.getByRole('group', { name: 'Fulfillment' });
+      expect(
+        within(group)
+          .getAllByRole('checkbox')
+          .map((checkbox) => checkbox.getAttribute('id')),
+      ).toEqual(['allFulfillment', 'fullFulfillment', 'partialFulfillment', 'noneFulfillment']);
+    });
+  });
+
+  describe('clearing the report name', () => {
+    it('hides the cleared report fields', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Stock Expiry Report');
+
+      await user.click(screen.getByRole('button', { name: 'Clear selected item' }));
+
+      await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Location' })).not.toBeInTheDocument());
+      expect(screen.getByRole('combobox', { name: 'Report name' })).toHaveValue('');
+    });
+
+    it('starts the report over when it is cleared and chosen again', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Stock Expiry Report');
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
+
+      await user.click(screen.getByRole('button', { name: 'Clear selected item' }));
+      await selectReport(user, 'Stock Expiry Report');
+      typeDate('Start date', '01/01/2026');
+      typeDate('End date', '31/01/2026');
+      await save(user);
+
+      expect(screen.getByRole('combobox', { name: 'Location' })).toHaveValue('');
+      expect(await screen.findByText(/location/i, { selector: '.cds--form-requirement' })).toBeInTheDocument();
+      expect(createBatchJob).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('switching reports', () => {
+    it("doesn't send a value the report's fields no longer show", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Stock Consumption Report');
+      await user.selectOptions(await screen.findByRole('combobox', { name: 'Inventory by' }), 'Stock Item');
+
+      // Stock Expiry Report has no Inventory by, so the field unmounts and comes back empty
+      await selectReport(user, 'Stock Expiry Report');
+      await selectReport(user, 'Stock Consumption Report');
+      expect(await screen.findByRole('combobox', { name: 'Inventory by' })).toHaveValue('');
+
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
+      typeDate('Start date', '01/01/2026');
+      typeDate('End date', '31/01/2026');
+      await save(user);
+
+      await waitFor(() => expect(createBatchJob).toHaveBeenCalledTimes(1));
+      expect(getParameters()).not.toContain('param.InventoryGroupBy.value=StockItemOnly');
+    });
+
+    it('clears a field that stays on screen, so what it shows is what gets sent', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await selectReport(user, 'Stock Consumption Report');
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
+
+      await selectReport(user, 'Stock Expiry Report');
+      typeDate('Start date', '01/01/2026');
+      typeDate('End date', '31/01/2026');
+      await save(user);
+
+      expect(screen.getByRole('combobox', { name: 'Location' })).toHaveValue('');
+      expect(await screen.findByText(/location/i, { selector: '.cds--form-requirement' })).toBeInTheDocument();
+      expect(createBatchJob).not.toHaveBeenCalled();
+    });
   });
 
   describe('saving an incomplete form', () => {
