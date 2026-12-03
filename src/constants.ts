@@ -77,16 +77,8 @@ export const APP_STOCKMANAGEMENT_REPORTS_VIEW = 'App: stockmanagement.reports';
 /** @type {string}: Task: stockmanagement.reports.mutate, Able to create stock reports*/
 export const TASK_STOCKMANAGEMENT_REPORTS_MUTATE = 'Task: stockmanagement.reports.mutate';
 
-/** @type {string}: Task: stockmanagement.reports.mutate, Able to create stock reports*/
-
-export const STOCK_OPERATION_PRINT_DISABLE_BALANCE_ON_HAND = true;
-export const STOCK_OPERATION_PRINT_DISABLE_COSTS = true;
-export const PRINT_LOGO = 'moduleResources/stockmanagement/assets/print-logo.svg';
-
 export const BASE_OPENMRS_APP_URL = '/openmrs/';
 
-export const STOCKMGMT_RESOURCE_URL = '/openmrs/stockmanagement/spa.page/';
-export const STOCKMGMT_SPA_PAGE_URL = '/openmrs/stockmanagement/spa.page';
 export const CLOSE_PRINT_AFTER_PRINT = true;
 export const ALLOW_STOCK_ISSUE_WITHOUT_REQUISITION = false;
 
@@ -95,7 +87,6 @@ export const LOGIN_URL = BASE_OPENMRS_APP_URL + 'login.htm';
 
 export const URL_IMPORT_ERROR_FILE = (importSessionId: string) =>
   `${BASE_OPENMRS_APP_URL}ws/rest/v1/stockmanagement/stockitemimport?id=${importSessionId}`;
-export const URL_IMPORT_TEMPLATE_FILE = `${BASE_OPENMRS_APP_URL}moduleResources/stockmanagement/templates/Import_Stock_Items.xlsx`;
 
 export const REACT_ROUTER_PREFIX = '#';
 

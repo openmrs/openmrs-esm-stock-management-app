@@ -1,6 +1,6 @@
 import React from 'react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useConfig } from '@openmrs/esm-framework';
 import { StockFilters } from '../constants';
@@ -73,6 +73,20 @@ describe('StockOperations', () => {
     expect(sourcesFilterProps?.conceptUuid).toBe('stock-source-type-uuid');
   });
 
+  it('passes selected operation codes to the server filter', () => {
+    render(<StockOperations />);
+    const filter = mockStockOperationsFilters.mock.calls
+      .map(([props]) => props)
+      .find((props) => props.filterName === StockFilters.OPERATION);
+
+    act(() => filter.onFilterChange(['receipt', 'stockissue'], StockFilters.OPERATION));
+
+    expect(mockUseStockOperationPages).toHaveBeenLastCalledWith(
+      expect.objectContaining({ operationType: 'receipt,stockissue' }),
+    );
+    expect(mockUseStockOperationPages.mock.lastCall[0]).not.toHaveProperty('operationTypeUuid');
+  });
+
   it('shows the operation of the expanded row after sorting by status', async () => {
     mockPages({ items: operations, tableHeaders, totalItems: 2 });
     const user = userEvent.setup();
@@ -109,5 +123,62 @@ describe('StockOperations', () => {
 
     expect(screen.getByText('Server unavailable')).toBeInTheDocument();
     expect(screen.queryByText('RCPT-0049')).not.toBeInTheDocument();
+  });
+
+  it('shows the stock item name in the Items column when an item has no common name', () => {
+    mockPages({
+      items: [
+        {
+          uuid: 'uuid-50',
+          operationNumber: 'RCPT-0050',
+          status: 'NEW',
+          stockOperationItems: [{ commonName: null, stockItemName: 'Vitamin A' }],
+        },
+      ],
+      tableHeaders: [
+        { id: 0, key: 'operationNumber', header: 'Number' },
+        { id: 1, key: 'stockOperationItems', header: 'Items' },
+      ],
+      totalItems: 1,
+    });
+
+    render(<StockOperations />);
+
+    expect(screen.getByText('Vitamin A')).toBeInTheDocument();
+  });
+
+  describe('status column', () => {
+    beforeEach(() => {
+      mockPages({ items: operations, tableHeaders, totalItems: 2 });
+    });
+
+    it('shows each status as a translated, sentence case Tag', () => {
+      render(<StockOperations />);
+
+      expect(screen.getByText('Submitted')).toHaveClass('cds--tag__label');
+      expect(screen.getByText('Cancelled')).toHaveClass('cds--tag__label');
+      expect(screen.queryByText('SUBMITTED')).not.toBeInTheDocument();
+      expect(screen.queryByText('CANCELLED')).not.toBeInTheDocument();
+    });
+
+    it('can still be sorted by status', async () => {
+      const user = userEvent.setup();
+      render(<StockOperations />);
+
+      const statusesInOrder = () =>
+        screen
+          .getAllByRole('row')
+          .slice(1)
+          .map((row) => within(row).queryByText(/^(Submitted|Cancelled)$/)?.textContent)
+          .filter(Boolean);
+
+      expect(statusesInOrder()).toEqual(['Submitted', 'Cancelled']);
+
+      await user.click(screen.getByRole('button', { name: /status/i }));
+      expect(statusesInOrder()).toEqual(['Cancelled', 'Submitted']);
+
+      await user.click(screen.getByRole('button', { name: /status/i }));
+      expect(statusesInOrder()).toEqual(['Submitted', 'Cancelled']);
+    });
   });
 });
