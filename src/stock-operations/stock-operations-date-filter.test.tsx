@@ -37,9 +37,16 @@ const typeDate = (label: string, day: string) => {
   typeSegment('month', label, '11');
   typeSegment('year', label, '2026');
 };
-const clearSegment = (part: string, label: string, digits: number) => {
+const clearSegment = (part: string, label: string, digits: number, via: 'keydown' | 'beforeinput' = 'keydown') => {
   for (let i = 0; i < digits; i++) {
-    fireEvent.keyDown(segment(part, label), { key: 'Backspace' });
+    if (via === 'keydown') {
+      fireEvent.keyDown(segment(part, label), { key: 'Backspace' });
+    } else {
+      fireEvent(
+        segment(part, label),
+        new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true }),
+      );
+    }
   }
 };
 const waitForFilter = async () => {
@@ -134,21 +141,26 @@ describe('stock operations date filter with the real OpenmrsDatePicker', () => {
   });
 
   it.each([
-    ['Start date', 'operationDateMin', { operationDateMax: '2026-11-23T00:00:00.000Z' }],
-    ['End date', 'operationDateMax', { operationDateMin: '2026-11-01T00:00:00.000Z' }],
-  ])('removes the %s bound when its segments are cleared with pauses in between', async (label, bound, other) => {
-    render(<StockOperations />);
-    typeDate('Start date', '01');
-    typeDate('End date', '23');
-    await waitForFilter();
+    ['Start date', 'keydown', 'operationDateMin', { operationDateMax: '2026-11-23T00:00:00.000Z' }],
+    ['End date', 'keydown', 'operationDateMax', { operationDateMin: '2026-11-01T00:00:00.000Z' }],
+    ['Start date', 'beforeinput', 'operationDateMin', { operationDateMax: '2026-11-23T00:00:00.000Z' }],
+    ['End date', 'beforeinput', 'operationDateMax', { operationDateMin: '2026-11-01T00:00:00.000Z' }],
+  ] as const)(
+    'removes the %s bound when its segments are cleared by %s with pauses in between',
+    async (label, via, bound, other) => {
+      render(<StockOperations />);
+      typeDate('Start date', '01');
+      typeDate('End date', '23');
+      await waitForFilter();
 
-    clearSegment('day', label, 2);
-    await waitForFilter();
-    clearSegment('month', label, 2);
-    await waitForFilter();
-    clearSegment('year', label, 4);
-    await waitForFilter();
+      clearSegment('day', label, 2, via);
+      await waitForFilter();
+      clearSegment('month', label, 2, via);
+      await waitForFilter();
+      clearSegment('year', label, 4, via);
+      await waitForFilter();
 
-    expect(lastQuery()).toEqual(expect.objectContaining({ ...other, [bound]: undefined }));
-  });
+      expect(lastQuery()).toEqual(expect.objectContaining({ ...other, [bound]: undefined }));
+    },
+  );
 });

@@ -90,8 +90,8 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
     const [startDate, endDate] = dateRangeRef.current;
     // A picker with an empty segment reports no date, the same as a cleared one. Check the displayed inputs when
     // the timer fires, so a date that's being edited keeps the last applied filter instead of removing that bound.
-    // Once the picker reports no date, clearing its other segments doesn't report anything, so key presses in the
-    // fields restart the timer too.
+    // Once the picker reports no date, clearing its other segments doesn't report anything, so edits in the fields
+    // restart the timer too.
     if (hasIncompleteDate(startDateInputRef.current) || hasIncompleteDate(endDateInputRef.current)) {
       return;
     }
@@ -100,6 +100,26 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
       setDateFilter([startDate, endDate]);
     }
   }, 500);
+  const restartDateFilterRef = useRef(debouncedDateFilter);
+  restartDateFilterRef.current = debouncedDateFilter;
+
+  // The date segments stop key events from propagating, and some input methods clear a segment with a beforeinput
+  // event that React's onBeforeInput doesn't report, so listen for both in the capture phase. The listeners are on
+  // the document because the date fields aren't rendered while the first page loads.
+  useEffect(() => {
+    const restartOnDateEdit = (event: Event) => {
+      const target = event.target as Node;
+      if (startDateInputRef.current?.contains(target) || endDateInputRef.current?.contains(target)) {
+        restartDateFilterRef.current();
+      }
+    };
+    document.addEventListener('keydown', restartOnDateEdit, true);
+    document.addEventListener('beforeinput', restartOnDateEdit, true);
+    return () => {
+      document.removeEventListener('keydown', restartOnDateEdit, true);
+      document.removeEventListener('beforeinput', restartOnDateEdit, true);
+    };
+  }, []);
 
   const {
     items,
@@ -233,7 +253,7 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
                   placeholder={t('searchStockOperations', 'Search stock operations')}
                 />
                 <div className={styles.container}>
-                  <div ref={startDateInputRef} onKeyDownCapture={() => debouncedDateFilter()}>
+                  <div ref={startDateInputRef}>
                     <OpenmrsDatePicker
                       className={styles.datePicker}
                       labelText={t('startDate', 'Start date')}
@@ -242,7 +262,7 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
                       value={dateRange[0]}
                     />
                   </div>
-                  <div ref={endDateInputRef} onKeyDownCapture={() => debouncedDateFilter()}>
+                  <div ref={endDateInputRef}>
                     <OpenmrsDatePicker
                       className={styles.datePicker}
                       labelText={t('endDate', 'End date')}
