@@ -17,9 +17,11 @@ const mockUpdateStockItem = vi.mocked(updateStockItem);
 
 // Mock the API-hitting child components so the integration test can focus on
 // the form-staleness behaviour without bringing in their dependencies.
-vi.mock('./drug-selector/drug-selector.component', () => ({ default: () => <div data-testid="drug-selector" /> }));
+vi.mock('./drug-selector/drug-selector.component', () => ({
+  default: ({ title }: { title?: string }) => <div data-testid="drug-selector">{title}</div>,
+}));
 vi.mock('./concepts-selector/concepts-selector.component', () => ({
-  default: () => <div data-testid="concepts-selector" />,
+  default: ({ title }: { title?: string }) => <div data-testid="concepts-selector">{title}</div>,
 }));
 vi.mock('./stock-item-category-selector/stock-item-category-selector.component', () => ({
   default: () => <div data-testid="stock-item-category-selector" />,
@@ -98,6 +100,19 @@ describe('AddEditStockItem (integration)', () => {
     await user.click(within(expiresGroup).getByRole('radio', { name: /yes/i }));
 
     expect(screen.getByRole('spinbutton', { name: /expiration notice \(days\)/i })).toHaveValue(null);
+  });
+
+  it('labels the drug and item pickers by item type', async () => {
+    const user = userEvent.setup();
+    render(<AddEditStockItem {...mockWorkspace2Props({})} />);
+
+    const itemType = screen.getByRole('group', { name: /item type/i });
+    await user.click(within(itemType).getByRole('radio', { name: /^pharmaceuticals$/i }));
+    expect(screen.getByTestId('drug-selector')).toHaveTextContent(/^Drug$/);
+
+    await user.click(within(itemType).getByRole('radio', { name: /non pharmaceuticals/i }));
+    expect(screen.getByTestId('concepts-selector')).toHaveTextContent(/^Item$/);
+    expect(screen.queryByText('Please specify')).not.toBeInTheDocument();
   });
 
   it('keeps an edit when the Details tab is left and saved again', async () => {
