@@ -1,6 +1,6 @@
 # OpenMRS ESM Stock Management App
 
-![OpenMRS CI](https://github.com/openmrs/openmrs-esm-stock-management/actions/workflows/node.js.yml/badge.svg)
+[![OpenMRS CI](https://github.com/openmrs/openmrs-esm-stock-management-app/actions/workflows/ci.yml/badge.svg)](https://github.com/openmrs/openmrs-esm-stock-management-app/actions/workflows/ci.yml)
 
 The OpenMRS ESM Stock Management app is designed to help healthcare facilities manage inventory of medical supplies, pharmaceuticals, and other stockable items directly within OpenMRS. It facilitates accurate tracking of stock levels, stock movements, and supply chain operations. It uses the [stock management backend module](https://github.com/openmrs/openmrs-module-stockmanagement).
 
@@ -10,6 +10,7 @@ The OpenMRS ESM Stock Management app is designed to help healthcare facilities m
 
 - **Stock Management**: Comprehensive tracking of drugs, medical supplies, and commodities across multiple locations
 - **Stock Operations**: Complete workflow support including:
+  - Opening stock balances for initial inventory setup
   - Stock receipts from suppliers with batch tracking
   - Stock issues to locations/patients with dispatch management
   - Transfers between locations
@@ -34,7 +35,7 @@ The OpenMRS ESM Stock Management app is designed to help healthcare facilities m
 
 ### Reporting & Analytics
 
-- **Comprehensive Reports**: 15+ report types including:
+- **Comprehensive Reports**: 14 report types including:
   - Stock forecasting and trend analysis
   - Movement history and transaction reports
   - Expiry forecasting and disposal tracking
@@ -46,7 +47,6 @@ The OpenMRS ESM Stock Management app is designed to help healthcare facilities m
 
 - **User Management**: Role-based permissions with location-specific access control
 - **Source Management**: Supplier/vendor setup with preferred vendor assignments
-- **Location Management**: Hierarchical location setup with inheritance rules
 - **Workflow Controls**: Multi-step approval processes for stock operations
 
 ### Technical Features
@@ -65,7 +65,8 @@ The OpenMRS ESM Stock Management app is designed to help healthcare facilities m
 
 ## Requirements
 
-- OpenMRS Platform 2.x or higher
+- OpenMRS Platform 2.8.0 or higher
+- [Stock Management backend module](https://github.com/openmrs/openmrs-module-stockmanagement) `>= 4.0.0` (plus `webservices.rest >= 2.2.0` and `fhir2 >= 1.2`, as declared in `src/routes.json`)
 - Admin privileges to install and configure the app
 
 ## Installation
@@ -103,12 +104,12 @@ These must be configured to match your OpenMRS concept dictionary. These UUIDs l
 
 ```json
 {
-  "packingUnitsUUID": "bce2b1af-98b1-48a2-98a2-3e4ffb3c79c2",
+  "packingUnitsUUID": "a6d438fe-05c1-4d4d-9755-c11cf6b0b3b9",
   "dispensingUnitsUUID": "162402AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-  "stockAdjustmentReasonUUID": "47f0825e-8648-47c2-b847-d3197ed6bb72",
-  "stockTakeReasonUUID": "47f0825e-8648-47c2-b847-d3197ed6bb72",
-  "stockSourceTypeUUID": "2e1e8049-9cbe-4a2d-b1e5-8a91e5d7d97d",
-  "stockItemCategoryUUID": "6d24eb6e-b42f-4706-ab2d-ae4472161f6a"
+  "stockAdjustmentReasonUUID": "3a9021d1-d6c1-4fc2-8e30-ca8e204e44de",
+  "stockTakeReasonUUID": "faa466c5-0953-4d4f-8ea7-d9a06341c3f3",
+  "stockSourceTypeUUID": "937a0440-95f7-42f6-aaef-16cf611fcf10",
+  "stockItemCategoryUUID": "8ccf6066-9297-4d76-aaf3-00aa3714d198"
 }
 ```
 
@@ -162,9 +163,9 @@ The defaults match the Reference Application. Set these to match your distributi
 
 - **`stockRoleUUIDs`** - UUIDs of the roles that identify stock roles in the user role scope form. The defaults are the Inventory Clerk, Inventory Manager, Inventory Dispensing, Inventory Reporting and Inventory Administrator roles from the Reference Application demo content.
 
-- **`stockLocationTags`** _(default: ["Main Store", "Main Pharmacy", "Dispensary"])_ - Names of the location tags for stock locations. Locations without one of these tags don't appear in the stock locations table, the user role scope form, stock rules, reports or the location filters. This doesn't change which locations stock operations accept. That comes from each operation type's location scopes in the backend, which default to `Main Store`, `Main Pharmacy` and `Dispensary`.
+- **`stockLocationTags`** _(default: ["Main Store", "Main Pharmacy", "Dispensary"])_ - Names of the location tags for stock locations. Locations without one of these tags don't appear in the stock locations table, the user role scope form, stock rules, reports or the location filters. This doesn't change which locations stock operations accept; that is configured per operation type in the backend via the `stockmanagement.<type>.sourceLocationTags` and `.destinationLocationTags` global properties (blank by default, allowing any location).
 
-- **`mainStoreLocationTag`** _(default: "Main Store")_ - Name of the location tag for the main store. The source or destination of a new stock operation is prefilled when this is the only tag the operation type allows on that side. It needs to match a tag in the backend's operation type location scopes.
+- **`mainStoreLocationTag`** _(default: "Main Store")_ - Name of the location tag for the main store. The source or destination of a new stock operation is prefilled when this is the only tag the operation type allows on that side. It needs to match a tag configured for that operation type in the backend.
 
 ```json
 {
