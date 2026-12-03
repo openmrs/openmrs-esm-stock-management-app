@@ -10,7 +10,7 @@ export const getSelectionState = (selectedCount: number, totalCount: number) => 
 export const getAllOperationTypes = (operations: StockOperationType[]): UserRoleScopeOperationType[] =>
   operations.map((operation) => ({
     operationTypeName: operation.name,
-    operationTypeUuid: operation.uuid,
+    operationType: operation.operationType,
   })) as UserRoleScopeOperationType[];
 
 export const getAllLocations = (

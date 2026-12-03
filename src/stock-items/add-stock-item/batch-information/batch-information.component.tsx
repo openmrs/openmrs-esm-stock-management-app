@@ -17,8 +17,17 @@ interface BatchInformationProps {
 const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) => {
   const [stockItemFilter, setStockItemFilter] = useState<StockItemInventoryFilter>();
 
-  const { isLoading, items, totalCount, setCurrentPage, setStockItemUuid, setLocationUuid } =
-    useStockItemBatchInformationHook(stockItemFilter);
+  const {
+    isLoading,
+    items,
+    totalCount,
+    currentPage,
+    setCurrentPage,
+    currentPageSize,
+    setPageSize,
+    setStockItemUuid,
+    setLocationUuid,
+  } = useStockItemBatchInformationHook(stockItemFilter);
   const { t } = useTranslation();
   const { control } = useForm({});
 
@@ -92,6 +101,9 @@ const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) =>
       data={tableRows}
       totalItems={totalCount}
       goToPage={setCurrentPage}
+      page={currentPage}
+      onPageSizeChange={setPageSize}
+      pageSize={currentPageSize}
       hasToolbar={true}
     />
   );

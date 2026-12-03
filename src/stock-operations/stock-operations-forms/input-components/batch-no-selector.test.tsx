@@ -10,7 +10,7 @@ import {
   formatForDatePicker,
 } from '../../../constants';
 import { type PrivilegeScope } from '../../../core/api/types/identity/PriviledgeScope';
-import { useStockItemBatchInformationHook } from '../../../stock-items/add-stock-item/batch-information/batch-information.resource';
+import { useStockItemInventory } from '../../../stock-items/stock-items.resource';
 import { useStockManagementSession } from '../../../stock-lookups/stock-lookups.resource';
 import { useStockItemBatchNumbers } from '../hooks/useStockItemBatchNumbers';
 import BatchNoSelector from './batch-no-selector.component';
@@ -19,8 +19,8 @@ vi.mock('../hooks/useStockItemBatchNumbers', () => ({
   useStockItemBatchNumbers: vi.fn(),
 }));
 
-vi.mock('../../../stock-items/add-stock-item/batch-information/batch-information.resource', () => ({
-  useStockItemBatchInformationHook: vi.fn(),
+vi.mock('../../../stock-items/stock-items.resource', () => ({
+  useStockItemInventory: vi.fn(),
 }));
 
 vi.mock('../../../stock-lookups/stock-lookups.resource', () => ({
@@ -29,7 +29,9 @@ vi.mock('../../../stock-lookups/stock-lookups.resource', () => ({
 
 const mockUseStockItemBatchNumbers = vi.mocked(useStockItemBatchNumbers);
 const mockUseStockManagementSession = vi.mocked(useStockManagementSession);
-const mockUseStockItemBatchInformationHook = vi.mocked(useStockItemBatchInformationHook);
+const mockUseStockItemInventory = vi.mocked(useStockItemInventory);
+const inventoryResult = (results: Array<Partial<StockItemInventory>>, { isLoading = false, error = null } = {}) =>
+  ({ items: { results }, isLoading, error } as unknown as ReturnType<typeof useStockItemInventory>);
 
 describe('BatchNoSelector', () => {
   const mockOnValueChange = vi.fn();
@@ -70,25 +72,12 @@ describe('BatchNoSelector', () => {
       error: null,
     });
 
-    mockUseStockItemBatchInformationHook.mockReturnValue({
-      items: [
+    mockUseStockItemInventory.mockReturnValue(
+      inventoryResult([
         { stockBatchUuid: '1', batchNumber: 'BATCH-001', quantity: 10 },
         { stockBatchUuid: '2', batchNumber: 'BATCH-002', quantity: 20 },
-      ] as StockItemInventory[],
-      totalCount: 2,
-      currentPage: 1,
-      currentPageSize: 10,
-      setCurrentPage: vi.fn(),
-      setStockBatchUuid: vi.fn(),
-      setStockItemUuid: vi.fn(),
-      setPageSize: vi.fn(),
-      pageSizes: [10, 20, 50],
-      isLoading: false,
-      error: null,
-      setLocationUuid: vi.fn(),
-      setPartyUuid: vi.fn(),
-      setSearchString: vi.fn(),
-    });
+      ] as StockItemInventory[]),
+    );
   });
 
   it('should render a loading skeleton when "isLoading" is true', () => {
@@ -101,22 +90,7 @@ describe('BatchNoSelector', () => {
       error: null,
     });
 
-    mockUseStockItemBatchInformationHook.mockReturnValue({
-      isLoading: true,
-      items: [],
-      setStockItemUuid: vi.fn(),
-      totalCount: 0,
-      currentPage: 1,
-      currentPageSize: 10,
-      setCurrentPage: vi.fn(),
-      setStockBatchUuid: vi.fn(),
-      setPageSize: vi.fn(),
-      pageSizes: [10, 20, 50],
-      error: null,
-      setLocationUuid: vi.fn(),
-      setPartyUuid: vi.fn(),
-      setSearchString: vi.fn(),
-    });
+    mockUseStockItemInventory.mockReturnValue(inventoryResult([], { isLoading: true }));
 
     render(<BatchNoSelector stockItemUuid={mockStockItemUuid} onValueChange={mockOnValueChange} />);
 
@@ -160,22 +134,9 @@ describe('BatchNoSelector', () => {
       { partyUuid: 'main-pharmacy', stockBatchUuid: '1', batchNumber: 'BATCH-001', quantity: 20 },
       { partyUuid: 'main-store', stockBatchUuid: '1', batchNumber: 'BATCH-001', quantity: 500 },
     ] as StockItemInventory[];
-    mockUseStockItemBatchInformationHook.mockImplementation((filter) => ({
-      items: inventory.filter((row) => !filter?.partyUuid || row.partyUuid === filter.partyUuid),
-      totalCount: 1,
-      currentPage: 1,
-      currentPageSize: 10,
-      setCurrentPage: vi.fn(),
-      setStockBatchUuid: vi.fn(),
-      setStockItemUuid: vi.fn(),
-      setPageSize: vi.fn(),
-      pageSizes: [10, 20, 50],
-      isLoading: false,
-      error: null,
-      setLocationUuid: vi.fn(),
-      setPartyUuid: vi.fn(),
-      setSearchString: vi.fn(),
-    }));
+    mockUseStockItemInventory.mockImplementation((filter) =>
+      inventoryResult(inventory.filter((row) => !filter?.partyUuid || row.partyUuid === filter.partyUuid)),
+    );
 
     render(
       <BatchNoSelector stockItemUuid={mockStockItemUuid} partyUuid="main-store" onValueChange={mockOnValueChange} />,
@@ -215,24 +176,11 @@ describe('BatchNoSelector', () => {
       setSearchString: vi.fn(),
       error: null,
     });
-    mockUseStockItemBatchInformationHook.mockReturnValue({
-      items: [
+    mockUseStockItemInventory.mockReturnValue(
+      inventoryResult([
         { partyUuid: 'main-store', stockBatchUuid: '1', batchNumber: 'BATCH-001', quantity: 500 },
-      ] as StockItemInventory[],
-      totalCount: 1,
-      currentPage: 1,
-      currentPageSize: 10,
-      setCurrentPage: vi.fn(),
-      setStockBatchUuid: vi.fn(),
-      setStockItemUuid: vi.fn(),
-      setPageSize: vi.fn(),
-      pageSizes: [10, 20, 50],
-      isLoading: false,
-      error: null,
-      setLocationUuid: vi.fn(),
-      setPartyUuid: vi.fn(),
-      setSearchString: vi.fn(),
-    });
+      ] as StockItemInventory[]),
+    );
     const emptyBatchOption = `BATCH-002 | Qty: 0 | Expiry: ${formatForDatePicker(mockExpiration)}`;
 
     const { unmount } = render(
@@ -285,22 +233,7 @@ describe('BatchNoSelector', () => {
       setSearchString: vi.fn(),
       error: null,
     });
-    mockUseStockItemBatchInformationHook.mockReturnValue({
-      items: [] as StockItemInventory[],
-      totalCount: 0,
-      currentPage: 1,
-      currentPageSize: 10,
-      setCurrentPage: vi.fn(),
-      setStockBatchUuid: vi.fn(),
-      setStockItemUuid: vi.fn(),
-      setPageSize: vi.fn(),
-      pageSizes: [10, 20, 50],
-      isLoading: false,
-      error: null,
-      setLocationUuid: vi.fn(),
-      setPartyUuid: vi.fn(),
-      setSearchString: vi.fn(),
-    });
+    mockUseStockItemInventory.mockReturnValue(inventoryResult([] as StockItemInventory[]));
 
     render(
       <BatchNoSelector
@@ -336,30 +269,19 @@ describe('BatchNoSelector', () => {
     );
 
     expect(mockUseStockItemBatchNumbers).toHaveBeenLastCalledWith(mockStockItemUuid, false);
-    expect(mockUseStockItemBatchInformationHook).toHaveBeenLastCalledWith({
-      partyUuid: 'main-store',
-      excludeExpired: false,
-    });
+    expect(mockUseStockItemInventory).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        stockItemUuid: mockStockItemUuid,
+        partyUuid: 'main-store',
+        includeBatchNo: true,
+        excludeExpired: false,
+      }),
+    );
   });
 
   it('offers no batches and shows an error when the inventory fails to load', async () => {
     const user = userEvent.setup();
-    mockUseStockItemBatchInformationHook.mockReturnValue({
-      items: [],
-      totalCount: 0,
-      currentPage: 1,
-      currentPageSize: 10,
-      setCurrentPage: vi.fn(),
-      setStockBatchUuid: vi.fn(),
-      setStockItemUuid: vi.fn(),
-      setPageSize: vi.fn(),
-      pageSizes: [10, 20, 50],
-      isLoading: false,
-      error: new Error('Forbidden'),
-      setLocationUuid: vi.fn(),
-      setPartyUuid: vi.fn(),
-      setSearchString: vi.fn(),
-    });
+    mockUseStockItemInventory.mockReturnValue(inventoryResult([], { error: new Error('Forbidden') }));
 
     render(
       <BatchNoSelector
@@ -423,25 +345,12 @@ describe('BatchNoSelector', () => {
       setSearchString: vi.fn(),
       error: null,
     });
-    mockUseStockItemBatchInformationHook.mockReturnValue({
-      items: [
+    mockUseStockItemInventory.mockReturnValue(
+      inventoryResult([
         { stockBatchUuid: '1', batchNumber: 'BATCH-001', quantity: 10, expiration: mockExpiration },
         { stockBatchUuid: '2', batchNumber: 'BATCH-001', quantity: 5, expiration: laterExpiration },
-      ] as StockItemInventory[],
-      totalCount: 2,
-      currentPage: 1,
-      currentPageSize: 10,
-      setCurrentPage: vi.fn(),
-      setStockBatchUuid: vi.fn(),
-      setStockItemUuid: vi.fn(),
-      setPageSize: vi.fn(),
-      pageSizes: [10, 20, 50],
-      isLoading: false,
-      error: null,
-      setLocationUuid: vi.fn(),
-      setPartyUuid: vi.fn(),
-      setSearchString: vi.fn(),
-    });
+      ] as StockItemInventory[]),
+    );
 
     render(<BatchNoSelector stockItemUuid={mockStockItemUuid} onValueChange={mockOnValueChange} />);
     await user.click(screen.getByRole('combobox'));
@@ -505,15 +414,13 @@ describe('BatchNoSelector', () => {
       <BatchNoSelector stockItemUuid={mockStockItemUuid} includeExpiredBatches onValueChange={mockOnValueChange} />,
     );
 
-    expect(mockUseStockItemBatchInformationHook).toHaveBeenCalledWith(
-      expect.objectContaining({ excludeExpired: false }),
-    );
+    expect(mockUseStockItemInventory).toHaveBeenCalledWith(expect.objectContaining({ excludeExpired: false }));
   });
 
   it('leaves out expired batches by default', () => {
     render(<BatchNoSelector stockItemUuid={mockStockItemUuid} onValueChange={mockOnValueChange} />);
 
-    expect(mockUseStockItemBatchInformationHook.mock.lastCall[0]?.excludeExpired).toBeUndefined();
+    expect(mockUseStockItemInventory.mock.lastCall[0]?.excludeExpired).toBeUndefined();
   });
 
   it('shows the expiry date the server saved when the browser is behind the server', async () => {
@@ -550,5 +457,37 @@ describe('BatchNoSelector', () => {
         process.env.TZ = originalTimeZone;
       }
     }
+  });
+
+  it('lists every batch with stock, asking for the inventory without a page limit', async () => {
+    const user = userEvent.setup();
+    const batches = Array.from({ length: 12 }, (_, index) => `${index + 1}`);
+    mockUseStockItemBatchNumbers.mockReturnValue({
+      isLoading: false,
+      stockItemBatchNos: batches.map((uuid) => ({
+        uuid,
+        batchNo: `BATCH-${uuid.padStart(3, '0')}`,
+        quantity: '5',
+        expiration: mockExpiration,
+        stockItemUuid: mockStockItemUuid,
+        voided: false,
+      })),
+      setLimit: vi.fn(),
+      setRepresentation: vi.fn(),
+      setSearchString: vi.fn(),
+      error: null,
+    });
+    mockUseStockItemInventory.mockReturnValue(
+      inventoryResult(batches.map((uuid) => ({ partyUuid: 'main-store', stockBatchUuid: uuid, quantity: 5 }))),
+    );
+
+    render(
+      <BatchNoSelector stockItemUuid={mockStockItemUuid} partyUuid="main-store" onValueChange={mockOnValueChange} />,
+    );
+    await user.click(screen.getByRole('combobox'));
+
+    expect(screen.getAllByRole('option')).toHaveLength(12);
+    expect(mockUseStockItemInventory.mock.lastCall[0]).not.toHaveProperty('limit');
+    expect(mockUseStockItemInventory.mock.lastCall[0]).not.toHaveProperty('startIndex');
   });
 });

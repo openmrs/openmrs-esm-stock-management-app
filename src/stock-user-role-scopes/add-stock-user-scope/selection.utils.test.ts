@@ -5,12 +5,12 @@ describe('scope group selection helpers', () => {
   it('selects every available operation type', () => {
     expect(
       getAllOperationTypes([
-        { uuid: 'receive', name: 'Receive' },
-        { uuid: 'issue', name: 'Issue' },
+        { operationType: 'receive', name: 'Receive' },
+        { operationType: 'issue', name: 'Issue' },
       ] as any),
     ).toEqual([
-      { operationTypeUuid: 'receive', operationTypeName: 'Receive' },
-      { operationTypeUuid: 'issue', operationTypeName: 'Issue' },
+      { operationType: 'receive', operationTypeName: 'Receive' },
+      { operationType: 'issue', operationTypeName: 'Issue' },
     ]);
   });
 

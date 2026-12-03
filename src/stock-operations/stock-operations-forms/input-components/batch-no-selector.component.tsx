@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ComboBox, SelectSkeleton } from '@carbon/react';
 import { type StockBatchWithUoM } from '../../../core/api/types/stockItem/StockBatchDTO';
 import { APP_STOCKMANAGEMENT_STOCKITEMS, formatForDatePicker } from '../../../constants';
 import { parseStockExpiryDate } from '../../expiry-date.utils';
-import { useStockItemBatchInformationHook } from '../../../stock-items/add-stock-item/batch-information/batch-information.resource';
+import { ResourceRepresentation } from '../../../core/api/api';
+import { type StockItemInventoryFilter, useStockItemInventory } from '../../../stock-items/stock-items.resource';
 import { useStockManagementSession } from '../../../stock-lookups/stock-lookups.resource';
 import { useStockItemBatchNumbers } from '../hooks/useStockItemBatchNumbers';
 
@@ -38,21 +39,23 @@ const BatchNoSelector: React.FC<BatchNoSelectorProps> = ({
     error: batchesError,
   } = useStockItemBatchNumbers(stockItemUuid, includeEmptyBatches && !includeExpiredBatches);
   const { t } = useTranslation();
+  // Every batch's stock at the party, with no limit: a batch missing from the inventory would be left out of the list
+  const inventoryFilter = useMemo<StockItemInventoryFilter>(
+    () => ({
+      v: ResourceRepresentation.Default,
+      stockItemUuid,
+      partyUuid,
+      includeBatchNo: true,
+      excludeExpired: includeExpiredBatches ? false : undefined,
+    }),
+    [stockItemUuid, partyUuid, includeExpiredBatches],
+  );
   const {
-    items,
-    setStockItemUuid,
-    setPartyUuid,
+    items: inventory,
     isLoading: isLoadingBatchinfo,
     error: inventoryError,
-  } = useStockItemBatchInformationHook({ partyUuid, excludeExpired: includeExpiredBatches ? false : undefined });
-
-  useEffect(() => {
-    setStockItemUuid(stockItemUuid);
-  }, [stockItemUuid, setStockItemUuid]);
-
-  useEffect(() => {
-    setPartyUuid(partyUuid);
-  }, [partyUuid, setPartyUuid]);
+  } = useStockItemInventory(inventoryFilter);
+  const items = inventory?.results;
 
   // Inventory leaves out stock the user can't see, so only call a batch empty where they can see the stock.
   const { privilegeScopes } = useStockManagementSession();
