@@ -36,6 +36,8 @@ function Operation({
   unsaved = false,
   items = [],
   savedItems,
+  onPrevious,
+  onNext,
 }: {
   type: string;
   approval: boolean;
@@ -45,6 +47,8 @@ function Operation({
   unsaved?: boolean;
   items?: Array<{ uuid: string; expiration?: Date }>;
   savedItems?: Array<Partial<StockOperationItemDTO>>;
+  onPrevious?: () => void;
+  onNext?: () => void;
 }) {
   const form = useForm({
     defaultValues: { responsiblePersonUuid: valid ? 'responsible-person' : '', stockOperationItems: items },
@@ -65,6 +69,8 @@ function Operation({
               } as StockOperationDTO)
         }
         stockOperationType={{ operationType: type } as StockOperationType}
+        onPrevious={onPrevious}
+        onNext={onNext}
       />
     </FormProvider>
   );
@@ -153,6 +159,36 @@ describe('editing by permission', () => {
     await waitFor(() =>
       expect(launchStockOperationsModal).toHaveBeenCalledWith('Submit', false, { ...saved, status: 'SUBMITTED' }),
     );
+  });
+});
+
+describe('step navigation', () => {
+  it('goes back from an editable operation', async () => {
+    const onPrevious = vi.fn();
+    render(<Operation type="receipt" approval valid onPrevious={onPrevious} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(onPrevious).toHaveBeenCalledTimes(1);
+  });
+
+  it('only offers the step buttons on an operation the user cannot edit', async () => {
+    const onPrevious = vi.fn();
+    const onNext = vi.fn();
+    render(
+      <Operation
+        type="stockissue"
+        approval={false}
+        valid
+        status="DISPATCHED"
+        permission={{ canEdit: false }}
+        onPrevious={onPrevious}
+        onNext={onNext}
+      />,
+    );
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Previous', 'Next']);
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onPrevious).toHaveBeenCalledTimes(1);
+    expect(onNext).toHaveBeenCalledTimes(1);
   });
 });
 
