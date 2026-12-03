@@ -29,6 +29,7 @@
   "appliesToChildLocations": "Applies to child locations?",
   "applyToChildLocations": "Apply to child locations",
   "approve": "Approve",
+  "availableQuantity": "Available: {{quantity}} {{unit}}",
   "batch": "Batch No",
   "batchesLoadError": "Couldn't load this item's batches",
   "batchInformation": "Batch Information",

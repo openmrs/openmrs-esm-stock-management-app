@@ -46,10 +46,13 @@ const StockAvailability: React.FC<{
     <div className={styles.availability}>
       {totalQuantity > 0 ? (
         <span>
-          Available: {totalQuantity.toLocaleString()} {uom}
+          {t('availableQuantity', 'Available: {{quantity}} {{unit}}', {
+            quantity: totalQuantity.toLocaleString(),
+            unit: uom,
+          })}
         </span>
       ) : (
-        <span className={styles.outOfStock}>Out of Stock</span>
+        <span className={styles.outOfStock}>{t('outOfStock', 'Out of stock')}</span>
       )}
     </div>
   );
