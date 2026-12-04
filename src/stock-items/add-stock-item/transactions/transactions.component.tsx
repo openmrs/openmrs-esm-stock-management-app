@@ -137,37 +137,39 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
   }
 
   return (
-    <DataList
-      children={() => (
-        <>
-          <TransactionsPrintAction
-            columns={binCardHeaders}
-            data={tableRows}
-            itemUuid={stockItemUuid}
-            locationUuid={stockItemFilter?.locationUuid}
-            toBinCardRow={toTableRow}
-          />
-          <TransactionsLocationsFilter
-            onLocationIdChange={(q) => {
-              setLocationUuid(q);
-              setStockItemFilter({ ...stockItemFilter, locationUuid: q });
-            }}
-            name={'TransactionLocationUuid'}
-            placeholder={t('filterByLocation', 'Filter by Location')}
-            control={control}
-            controllerName="TransactionLocationUuid"
-          />
-        </>
-      )}
-      columns={tableHeaders}
-      data={tableRows}
-      totalItems={totalCount}
-      goToPage={setCurrentPage}
-      page={currentPage}
-      onPageSizeChange={setPageSize}
-      pageSize={currentPageSize}
-      hasToolbar={true}
-    />
+    <div className={styles.transactionsTable}>
+      <DataList
+        children={() => (
+          <>
+            <TransactionsPrintAction
+              columns={binCardHeaders}
+              data={tableRows}
+              itemUuid={stockItemUuid}
+              locationUuid={stockItemFilter?.locationUuid}
+              toBinCardRow={toTableRow}
+            />
+            <TransactionsLocationsFilter
+              onLocationIdChange={(q) => {
+                setLocationUuid(q);
+                setStockItemFilter({ ...stockItemFilter, locationUuid: q });
+              }}
+              name={'TransactionLocationUuid'}
+              placeholder={t('filterByLocation', 'Filter by Location')}
+              control={control}
+              controllerName="TransactionLocationUuid"
+            />
+          </>
+        )}
+        columns={tableHeaders}
+        data={tableRows}
+        totalItems={totalCount}
+        goToPage={setCurrentPage}
+        page={currentPage}
+        onPageSizeChange={setPageSize}
+        pageSize={currentPageSize}
+        hasToolbar={true}
+      />
+    </div>
   );
 };
 

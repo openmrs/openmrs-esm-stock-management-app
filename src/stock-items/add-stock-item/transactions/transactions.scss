@@ -1,3 +1,33 @@
+@use '@carbon/colors';
+@use '@carbon/layout';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+// The table has more columns than fit beside the workspace's tabs, so each row stays on one line
+// and the table scrolls sideways instead of wrapping every cell onto several lines
+.transactionsTable {
+  :global(.cds--data-table) th,
+  :global(.cds--data-table) td {
+    white-space: nowrap;
+  }
+
+  // A styled scrollbar stays visible, where the default one on macOS only shows while scrolling,
+  // so it's clear the columns go on past the edge
+  :global(.cds--data-table-content) {
+    &::-webkit-scrollbar {
+      height: layout.$spacing-03;
+    }
+
+    &::-webkit-scrollbar-track {
+      background-color: $ui-03;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: colors.$gray-60;
+      border-radius: layout.$spacing-02;
+    }
+  }
+}
+
 // Sized in em so the arrow matches the text it sits in, both in the table and on the smaller printed card
 .locationArrow {
   width: 1em;
