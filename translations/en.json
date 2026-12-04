@@ -392,6 +392,7 @@
   "status": "Status",
   "stockAvailabilityError": "Error loading stock availability",
   "stockCard": "Stock card",
+  "stockConfiguration": "Stock configuration",
   "stockIssueError": "StockIssue error",
   "stockItem": "Stock Item",
   "stockItemAdded": "Stock item added successfully",
