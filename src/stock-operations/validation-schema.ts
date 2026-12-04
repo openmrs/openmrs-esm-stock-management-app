@@ -1,3 +1,5 @@
+import dayjs from 'dayjs';
+import { type TFunction } from 'i18next';
 import { z } from 'zod';
 import { StockOperationStatusTypes } from '../core/api/types/stockOperation/StockOperationStatus';
 import { OperationType } from '../core/api/types/stockOperation/StockOperationType';
@@ -133,11 +135,17 @@ export const baseStockOperationItemSchema = z.object({
 
 export type BaseStockOperationItemFormData = z.infer<typeof baseStockOperationItemSchema>;
 
-export const getStockOperationItemFormSchema = (operationType: OperationType) => {
+export const getStockOperationItemFormSchema = (operationType: OperationType, t: TFunction) => {
   switch (operationType) {
     case OperationType.RECEIPT_OPERATION_TYPE:
     case OperationType.OPENING_STOCK_OPERATION_TYPE:
-      return baseStockOperationItemSchema.omit({ stockBatchUuid: true });
+      return baseStockOperationItemSchema.omit({ stockBatchUuid: true }).extend({
+        // The backend rejects a new batch that doesn't expire after today
+        expiration: baseStockOperationItemSchema.shape.expiration.refine(
+          (date) => !date || dayjs(date).isAfter(dayjs(), 'day'),
+          { message: t('expirationDateMustBeAfterToday', 'Expiration date must be after today') },
+        ),
+      });
     case OperationType.REQUISITION_OPERATION_TYPE:
       return baseStockOperationItemSchema.omit({
         batchNo: true,
@@ -203,7 +211,7 @@ export type StockOperationItemDtoSchema = z.infer<typeof stockOperationItemDtoSc
 
 export type StockOperationFormData = z.infer<typeof stockOperationSchema>;
 
-export const getStockOperationFormSchema = (operation: OperationType): z.Schema => {
+export const getStockOperationFormSchema = (operation: OperationType, t: TFunction): z.Schema => {
   switch (operation) {
     case OperationType.OPENING_STOCK_OPERATION_TYPE:
       return stockOperationItemDtoSchema
@@ -213,7 +221,7 @@ export const getStockOperationFormSchema = (operation: OperationType): z.Schema 
         })
         .merge(
           z.object({
-            stockOperationItems: getStockOperationItemFormSchema(operation)
+            stockOperationItems: getStockOperationItemFormSchema(operation, t)
               .array()
               .nonempty('You must add atleast one stock item'),
           }),
@@ -223,7 +231,7 @@ export const getStockOperationFormSchema = (operation: OperationType): z.Schema 
     case OperationType.DISPOSED_OPERATION_TYPE:
       return stockOperationItemDtoSchema.omit({ destinationUuid: true }).merge(
         z.object({
-          stockOperationItems: getStockOperationItemFormSchema(operation)
+          stockOperationItems: getStockOperationItemFormSchema(operation, t)
             .array()
             .nonempty('You must add atleast one stock item'),
         }),
@@ -236,7 +244,7 @@ export const getStockOperationFormSchema = (operation: OperationType): z.Schema 
           destinationUuid: z.string({ required_error: 'Destination Required' }).min(1, {
             message: 'Destination Required',
           }),
-          stockOperationItems: getStockOperationItemFormSchema(operation)
+          stockOperationItems: getStockOperationItemFormSchema(operation, t)
             .array()
             .nonempty('You must add atleast one stock item'),
         }),
@@ -250,7 +258,7 @@ export const getStockOperationFormSchema = (operation: OperationType): z.Schema 
           sourceUuid: z.string({ required_error: 'Source Required' }).min(1, {
             message: 'Source Required',
           }),
-          stockOperationItems: getStockOperationItemFormSchema(operation)
+          stockOperationItems: getStockOperationItemFormSchema(operation, t)
             .array()
             .nonempty('You must add atleast one stock item'),
         }),

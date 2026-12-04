@@ -154,6 +154,7 @@
   "executionState": "Execution State",
   "exitMessage": "Message",
   "expiration": "Expiration date",
+  "expirationDateMustBeAfterToday": "Expiration date must be after today",
   "expirationNotice": "Expiration Notice (days)",
   "expired": "Expired",
   "expiredStock": "Expired stock",
