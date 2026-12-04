@@ -80,8 +80,8 @@ const StockHomeInventoryCard = () => {
           <div className={styles.cardText}>
             <p>{t('expiringStock', 'Expiring stock')}</p>
             <p>
-              <strong>{getStockItemName(item)}</strong> {t('batchNumberLabel', 'Batch number:')} {item?.batchNo}{' '}
-              {t('quantityLabel', 'Quantity:')} {item?.quantity} {item?.dispensingUnitName}
+              <strong>{getStockItemName(item)}</strong> {t('batchNumberLabel', 'Batch number')} {item?.batchNo}{' '}
+              {t('quantityLabel', 'Quantity')} {item?.quantity} {item?.dispensingUnitName}
             </p>
           </div>
         </div>

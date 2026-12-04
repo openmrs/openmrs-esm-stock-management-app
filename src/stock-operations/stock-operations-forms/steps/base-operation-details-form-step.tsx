@@ -220,7 +220,7 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
                   placeholder={
                     stockOperationType?.hasSource || stockOperation?.atLocationUuid
                       ? t('chooseADestination', 'Choose a destination')
-                      : t('location', 'Location')
+                      : t('chooseALocation', 'Choose a location')
                   }
                   ref={field.ref}
                   invalid={!!error?.message}
@@ -251,7 +251,7 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
                 }}
                 placeholder={t('enterRemarksPlaceholder', 'Enter remarks...')}
                 id={'remarks'}
-                labelText={t('remarks', 'Remarks')}
+                labelText={t('remarksOptional', 'Remarks (optional)')}
                 invalid={!!error?.message}
                 invalidText={error?.message}
               />

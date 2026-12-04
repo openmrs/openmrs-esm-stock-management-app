@@ -90,7 +90,7 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
                 <FilterableMultiSelect
                   id="tag"
                   autoAlign
-                  titleText={t('selectTags', 'Select tags')}
+                  titleText={t('selectTagsOptional', 'Select tags (optional)')}
                   helperText={t('selectTagsHelper', 'Select one or more tags for this location')}
                   items={Tags ?? []}
                   {...field}

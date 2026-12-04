@@ -96,10 +96,11 @@ describe('AddEditStockItem (integration)', () => {
     const user = userEvent.setup();
     render(<AddEditStockItem {...mockWorkspace2Props({})} />);
 
-    const expiresGroup = screen.getByRole('group', { name: /does the item expire/i });
+    const expiresGroup = screen.getByRole('group', { name: 'Does the item expire? (required)' });
     await user.click(within(expiresGroup).getByRole('radio', { name: /yes/i }));
 
-    expect(screen.getByRole('spinbutton', { name: /expiration notice \(days\)/i })).toHaveValue(null);
+    expect(screen.getByRole('group', { name: 'Item type (required)' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Expiration Notice (days) (required)' })).toHaveValue(null);
   });
 
   it('labels the drug and item pickers by item type', async () => {
@@ -108,10 +109,10 @@ describe('AddEditStockItem (integration)', () => {
 
     const itemType = screen.getByRole('group', { name: /item type/i });
     await user.click(within(itemType).getByRole('radio', { name: /^pharmaceuticals$/i }));
-    expect(screen.getByTestId('drug-selector')).toHaveTextContent(/^Drug$/);
+    expect(screen.getByTestId('drug-selector')).toHaveTextContent(/^Drug \(required\)$/);
 
     await user.click(within(itemType).getByRole('radio', { name: /non pharmaceuticals/i }));
-    expect(screen.getByTestId('concepts-selector')).toHaveTextContent(/^Item$/);
+    expect(screen.getByTestId('concepts-selector')).toHaveTextContent(/^Item \(required\)$/);
     expect(screen.queryByText('Please specify')).not.toBeInTheDocument();
   });
 
