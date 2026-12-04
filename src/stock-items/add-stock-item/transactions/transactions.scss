@@ -1,3 +1,4 @@
+@use '@carbon/colors';
 @use '@carbon/layout';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
@@ -21,7 +22,7 @@
     }
 
     &::-webkit-scrollbar-thumb {
-      background-color: $ui-04;
+      background-color: colors.$gray-60;
       border-radius: layout.$spacing-02;
     }
   }
