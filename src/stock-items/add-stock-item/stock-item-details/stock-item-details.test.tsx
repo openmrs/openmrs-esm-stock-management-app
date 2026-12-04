@@ -94,7 +94,7 @@ describe('StockItemDetails', () => {
     render(<StockItemDetails handleTabChange={handleTabChange} />);
 
     await user.click(screen.getByRole('radio', { name: 'Non Pharmaceuticals' }));
-    await selectComboBoxItem(user, /^item$/i, 'Gloves');
+    await selectComboBoxItem(user, /^item \(required\)$/i, 'Gloves');
     await user.type(screen.getByRole('textbox', { name: /common name/i }), 'Surgical gloves');
     await user.type(screen.getByRole('textbox', { name: /abbreviation/i }), 'GLV');
     await user.click(screen.getByRole('radio', { name: 'Yes' }));
@@ -126,7 +126,7 @@ describe('StockItemDetails', () => {
     render(<StockItemDetails handleTabChange={handleTabChange} />);
 
     await user.click(screen.getByRole('radio', { name: 'Pharmaceuticals' }));
-    await selectComboBoxItem(user, /^drug$/i, 'Paracetamol 500mg');
+    await selectComboBoxItem(user, /^drug \(required\)$/i, 'Paracetamol 500mg');
     await user.click(screen.getByRole('radio', { name: 'No' }));
     await selectComboBoxItem(user, /dispensing unit/i, 'Tablet');
 
@@ -167,7 +167,7 @@ describe('StockItemDetails', () => {
     expect(screen.getByText('Expiry notice required')).toBeInTheDocument();
     expect(mockCreateStockItem).not.toHaveBeenCalled();
 
-    await selectComboBoxItem(user, /^drug$/i, 'Paracetamol 500mg');
+    await selectComboBoxItem(user, /^drug \(required\)$/i, 'Paracetamol 500mg');
     await selectComboBoxItem(user, /dispensing unit/i, 'Tablet');
     await user.type(screen.getByRole('spinbutton'), '14');
 
