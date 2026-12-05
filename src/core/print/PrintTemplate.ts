@@ -1,5 +1,4 @@
 import { PrintCss } from './PrintStyles';
-import { PRINT_LOGO } from '../../constants';
 import { GetPrintLogo, type PrintLogoData } from '../utils/imageUtils';
 import { getConfig } from '@openmrs/esm-framework';
 
@@ -29,12 +28,10 @@ export const GetLogoSection = async () => {
   const config = await getConfig('@openmrs/esm-stock-management-app');
   const logoText = config?.logo?.name;
   let printLogoData: PrintLogoData | null = null;
-  if (PRINT_LOGO) {
-    try {
-      printLogoData = await GetPrintLogo();
-    } catch (e) {
-      console.error(e);
-    }
+  try {
+    printLogoData = await GetPrintLogo();
+  } catch (e) {
+    console.error(e);
   }
   return printLogoData || logoText
     ? `

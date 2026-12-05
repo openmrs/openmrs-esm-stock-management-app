@@ -11,7 +11,7 @@
   font-size: 0.875rem;
 
   .outOfStock {
-    color: #da1e28;
+    color: $danger;
   }
 }
 
@@ -37,16 +37,6 @@
       @include brand-03(border-bottom-color);
     }
   }
-}
-
-.btnSet {
-  width: 100%;
-  flex: 1;
-  display: flex;
-  flex-direction: row-reverse;
-  gap: layout.$spacing-03;
-  align-items: center;
-  margin-top: layout.$spacing-03;
 }
 
 .itemError {
