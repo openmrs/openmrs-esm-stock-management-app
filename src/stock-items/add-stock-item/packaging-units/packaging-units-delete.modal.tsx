@@ -67,7 +67,7 @@ const DeletePackagingUnitModal: React.FC<DeletePackagingUnitModalProps> = ({ row
         </span>
         <TextArea
           id="reason"
-          labelText={t('reasonLabel', 'Please explain the reason:')}
+          labelText={t('reasonLabel', 'Please explain the reason (required)')}
           onChange={handleReasonChange}
           maxLength={500}
           placeholder={t('reasonPlaceholder', 'Enter reason here')}

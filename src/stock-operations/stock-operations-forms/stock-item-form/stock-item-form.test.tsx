@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import {
   adjustmentOpeationTypeMock,
   disposalOperationTypeMock,
+  receiptOperationTypeMock,
   stockIssueOperationtypeMock,
   stockTakeOperationTypeMock,
 } from '@mocks';
@@ -84,5 +85,12 @@ describe('StockItemForm quantity', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(quantity).toHaveAccessibleDescription('Required');
+  });
+
+  it('marks purchase price as optional and omits duplicate batch and price placeholders', () => {
+    renderItemForm(receiptOperationTypeMock);
+
+    expect(screen.getByRole('textbox', { name: 'Batch number' })).not.toHaveAttribute('placeholder');
+    expect(screen.getByRole('textbox', { name: 'Purchase Price (optional)' })).not.toHaveAttribute('placeholder');
   });
 });

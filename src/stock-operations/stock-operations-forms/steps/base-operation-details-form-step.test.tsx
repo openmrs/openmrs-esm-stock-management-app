@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
 import { useConfig } from '@openmrs/esm-framework';
 import { requisitionOperationTypeMock } from '@mocks';
@@ -60,5 +60,44 @@ describe('BaseOperationDetailsFormStep', () => {
 
     expect(form.getValues('sourceUuid')).toBeUndefined();
     expect(form.getValues('destinationUuid')).toBeUndefined();
+  });
+
+  it('marks remarks as optional and avoids repeating Location as a placeholder', () => {
+    vi.mocked(useParties).mockReturnValue({
+      sourceTags: [],
+      destinationTags: [],
+      sourceParties: [],
+      destinationParties: [],
+      isLoading: false,
+      error: undefined,
+    } as never);
+
+    const noSourceType: StockOperationType = {
+      ...requisitionOperationTypeMock,
+      hasSource: false,
+      hasDestination: false,
+    };
+
+    const Wrapper = () => {
+      const form = useForm<StockOperationItemDtoSchema>();
+      return (
+        <FormProvider {...form}>
+          <BaseOperationDetailsFormStep
+            stockOperationType={noSourceType}
+            stockOperation={{ destinationUuid: 'destination-party-uuid' } as never}
+          />
+        </FormProvider>
+      );
+    };
+    render(<Wrapper />);
+
+    expect(screen.getByRole('textbox', { name: 'Remarks (optional)' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', {
+        name: (_, element) =>
+          element.getAttribute('placeholder') === 'Choose a location' &&
+          element.getAttribute('name') === 'destinationUuid',
+      }),
+    ).toBeInTheDocument();
   });
 });

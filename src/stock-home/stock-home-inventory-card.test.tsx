@@ -59,6 +59,8 @@ describe('StockHomeInventoryCard', () => {
     setup({ batches: [batch('SOON', 30), batch('LATER', 400)] });
 
     expect(screen.getByText(/SOON/)).toBeInTheDocument();
+    expect(screen.queryByText(/Batch number:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Quantity:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/LATER/)).not.toBeInTheDocument();
     expect(screen.queryByText('No inventory alerts to display')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'View All' })).toBeInTheDocument();

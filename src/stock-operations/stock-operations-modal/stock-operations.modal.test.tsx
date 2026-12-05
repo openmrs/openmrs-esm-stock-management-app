@@ -104,6 +104,7 @@ describe('StockOperationsModal', () => {
       />,
     );
 
+    expect(screen.getByRole('textbox', { name: 'Please explain the reason (required)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /reject/i })).toHaveClass('cds--btn--danger');
     expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument();
   });
