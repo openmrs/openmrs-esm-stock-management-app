@@ -109,6 +109,8 @@ const savedIssue = {
   ],
 } as StockOperationDTO;
 
+const editableIssue = { ...savedIssue, permission: { canEdit: true } } as StockOperationDTO;
+
 describe('StockOperationForm with a linked requisition', () => {
   beforeEach(() => {
     mockUseStockOperationAndItems.mockImplementation((uuid) => ({
@@ -151,8 +153,6 @@ describe('StockOperationForm with a linked requisition', () => {
     expect(screen.getByRole('combobox', { name: /source/i })).toHaveValue('Issue Source Store');
     expect(screen.getByRole('combobox', { name: /destination/i })).toHaveValue('Issue Destination Ward');
     expect(mockUseStockOperationAndItems).not.toHaveBeenCalledWith(requisitionUuid);
-
-    await user.click(screen.getByText(/stock items/i));
 
     const lines = screen.getAllByRole('row').slice(1);
     expect(lines).toHaveLength(2);
@@ -197,9 +197,7 @@ describe('StockOperationForm with a linked requisition', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: /next/i }));
-    await user.click(await screen.findByRole('button', { name: /next/i }));
-    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
       expect(createStockOperation).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'stockissue' })),
@@ -218,7 +216,6 @@ describe('StockOperationForm with a linked requisition', () => {
       />,
     );
 
-    await user.click(screen.getByText(/stock items/i));
     await user.click(within(screen.getAllByRole('row')[1]).getAllByRole('button')[0]);
 
     expect(screen.getByText('Batches at issue-source-uuid')).toBeInTheDocument();
@@ -254,36 +251,34 @@ describe('StockOperationForm validation errors', () => {
       <StockOperationForm
         {...mockWorkspace2Props({
           stockOperationType: stockIssueType,
-          stockOperation: savedIssue,
+          stockOperation: editableIssue,
           stockRequisitionUuid: requisitionUuid,
         })}
       />,
     );
 
-    await user.click(screen.getByText(/stock items/i));
-    await user.click(screen.getByRole('button', { name: /next/i }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Complete the details of the items marked below');
+    expect(await screen.findByText('Complete the details of the items marked below')).toBeInTheDocument();
     // Neither saved line has a quantity unit
     expect(screen.getAllByText('Missing: Quantity unit of measurement')).toHaveLength(2);
     expect(showSnackbar).not.toHaveBeenCalled();
   });
 
-  it('clears the marker and the alert once the lines are fixed, without clicking Next again', async () => {
+  it('clears the marker and the alert once the lines are fixed, without saving again', async () => {
     const user = userEvent.setup();
     mockUseStockOperationAndItems.mockReturnValue({ items: undefined, isLoading: false, error: null });
     render(
       <StockOperationForm
         {...mockWorkspace2Props({
           stockOperationType: stockIssueType,
-          stockOperation: savedIssue,
+          stockOperation: editableIssue,
           stockRequisitionUuid: requisitionUuid,
         })}
       />,
     );
 
-    await user.click(screen.getByText(/stock items/i));
-    await user.click(screen.getByRole('button', { name: /next/i }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findAllByText('Missing: Quantity unit of measurement')).toHaveLength(2);
 
     // The row buttons are named only by their icon, so take Edit, the first button on the line's row
@@ -294,12 +289,14 @@ describe('StockOperationForm validation errors', () => {
 
     // Only the line that's still missing its unit is marked
     expect(await screen.findAllByText('Missing: Quantity unit of measurement')).toHaveLength(1);
-    expect(screen.getByRole('alert')).toHaveTextContent('Complete the details of the items marked below');
+    expect(screen.getByText('Complete the details of the items marked below')).toBeInTheDocument();
 
     await editLine(1);
     await user.click(screen.getByRole('button', { name: 'Save line' }));
 
-    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByText('Complete the details of the items marked below')).not.toBeInTheDocument(),
+    );
     expect(screen.queryByText(/^Missing:/)).not.toBeInTheDocument();
   });
 
@@ -316,10 +313,9 @@ describe('StockOperationForm validation errors', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: /next/i }));
-    await user.click(await screen.findByRole('button', { name: /next/i }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Add at least one item');
+    expect(await screen.findByText('Add at least one item')).toBeInTheDocument();
     expect(showSnackbar).not.toHaveBeenCalled();
   });
 });
@@ -354,15 +350,26 @@ describe('StockOperationForm starting a new operation', () => {
     } as FetchResponse<StockOperationDTO>);
     render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: openingStockOperationTypeMock })} />);
 
-    await user.click(screen.getByRole('button', { name: /next/i }));
-    await user.click(await screen.findByRole('button', { name: 'Add item' }));
+    await user.click(screen.getByRole('button', { name: 'Add item' }));
     await user.click(screen.getByRole('button', { name: 'Save line' }));
-    await user.click(screen.getByRole('button', { name: /next/i }));
-    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
       expect(createStockOperation).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'initial' })),
     );
+  });
+  it('goes back to the stock items after adding a line, not to the top of the form', async () => {
+    const user = userEvent.setup();
+    const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
+    render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: openingStockOperationTypeMock })} />);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Add item' }));
+    await user.click(screen.getByRole('button', { name: 'Save line' }));
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toHaveTextContent('Stock operation items');
+    scrollIntoView.mockRestore();
   });
 });
 
@@ -433,7 +440,6 @@ describe('StockOperationForm editing a saved receipt', () => {
         })}
       />,
     );
-    await user.click(screen.getByText('Submit/Complete'));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
@@ -471,7 +477,6 @@ describe('StockOperationForm editing a saved receipt', () => {
         })}
       />,
     );
-    await user.click(screen.getByText(/stock items/i));
 
     expect(screen.getByRole('row', { name: /BATCH-001/ })).toHaveTextContent('31/12/2027');
   });
