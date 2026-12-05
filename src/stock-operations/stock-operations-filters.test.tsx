@@ -36,3 +36,17 @@ describe('operation type filter', () => {
     expect(onFilterChange).toHaveBeenLastCalledWith(['receipt'], StockFilters.OPERATION);
   });
 });
+
+describe('status filter', () => {
+  it('shows translated labels and filters by the raw status', async () => {
+    const user = userEvent.setup();
+    const onFilterChange = vi.fn();
+    render(<StockOperationsFilters filterName={StockFilters.STATUS} onFilterChange={onFilterChange} />);
+
+    await user.click(screen.getByRole('combobox'));
+    await user.click(screen.getByText('Submitted'));
+
+    expect(screen.queryByText('SUBMITTED')).not.toBeInTheDocument();
+    expect(onFilterChange).toHaveBeenLastCalledWith(['SUBMITTED'], StockFilters.STATUS);
+  });
+});

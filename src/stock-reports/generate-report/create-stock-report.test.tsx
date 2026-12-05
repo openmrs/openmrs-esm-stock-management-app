@@ -298,4 +298,32 @@ describe('CreateReport', () => {
       expect(getParameters()).toContain('param.Limit.value=4\r\n');
     });
   });
+
+  it('accepts future dates on the Stock Expiry Report', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await selectReport(user, 'Stock Expiry Report');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
+    typeDate('Start date', '01/01/2099');
+    typeDate('End date', '31/03/2099');
+    await save(user);
+
+    await waitFor(() => expect(createBatchJob).toHaveBeenCalledTimes(1));
+    expect(getParameters()).toContain('param.EndDate.value.desc=31-Mar-2099');
+  });
+
+  it('sends the Fulfillment options ticked, whichever is ticked first', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await selectReport(user, 'Fulfillment Prescriptions Report');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
+    typeDate('Start date', '01/01/2026');
+    typeDate('End date', '31/01/2026');
+    await user.click(screen.getByRole('checkbox', { name: 'Full Fulfillment' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Partial Fulfillment' }));
+    await save(user);
+
+    await waitFor(() => expect(createBatchJob).toHaveBeenCalledTimes(1));
+    expect(getParameters()).toContain('param.Fullfillment.value=Full,Partial');
+  });
 });

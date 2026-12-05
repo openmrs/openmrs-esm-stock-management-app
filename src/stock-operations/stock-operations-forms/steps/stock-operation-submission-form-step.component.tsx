@@ -72,19 +72,20 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
         const deleted = await Promise.allSettled(itemsToDelete.map((item) => deleteStockOperationItem(item.uuid)));
         // Give delete status on completion
         deleted.forEach((del, index) => {
+          const itemName = itemsToDelete[index].commonName || itemsToDelete[index].stockItemName;
           showSnackbar({
             kind: del.status === 'rejected' ? 'error' : 'success',
             title:
               del.status === 'rejected'
                 ? t('stockOperationItemDeleteError', 'Error deleting stock operation item {{item}}', {
-                    item: itemsToDelete[index].commonName,
+                    item: itemName,
                   })
                 : t('success', 'Success'),
             subtitle:
               del.status === 'rejected'
                 ? del.reason?.message
                 : t('stockOperationItemDeleteSuccess', 'Stock operation item {{item}} deleted successfully', {
-                    item: itemsToDelete[index].commonName,
+                    item: itemName,
                   }),
           });
         });

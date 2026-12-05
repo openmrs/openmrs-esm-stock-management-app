@@ -47,11 +47,11 @@ describe('StockAvailability', () => {
     expect(mockUseStockItemInventory.mock.calls[0][0]).toMatchObject({ groupBy: 'StockItemOnly' });
   });
 
-  it('shows Out of Stock when there are no rows', () => {
+  it('shows out of stock when there are no rows', () => {
     mockInventory([]);
 
     render(<StockAvailability stockItemUuid="item-1" partyUuid="party-1" />);
 
-    expect(screen.getByText(/Out of Stock/)).toBeInTheDocument();
+    expect(screen.getByText('Out of stock')).toBeInTheDocument();
   });
 });
