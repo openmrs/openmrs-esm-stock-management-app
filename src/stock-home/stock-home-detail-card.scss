@@ -1,5 +1,6 @@
 @use '@carbon/colors';
 @use '@carbon/layout';
+@use '@carbon/react/scss/theme';
 @use '@carbon/type';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
@@ -162,6 +163,18 @@
 
 .icon {
   margin-right: 23px;
+}
+
+.iconError svg {
+  fill: theme.$support-error;
+}
+
+.iconInfo svg {
+  fill: theme.$link-primary;
+}
+
+.iconSuccess svg {
+  fill: theme.$support-success;
 }
 
 .colorLineYellow {
