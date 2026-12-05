@@ -12,7 +12,12 @@ import {
 import { type Party } from '../../core/api/types/Party';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
-import { createStockOperation, updateStockOperation, useStockOperationAndItems } from '../stock-operations.resource';
+import {
+  createStockOperation,
+  deleteStockOperationItem,
+  updateStockOperation,
+  useStockOperationAndItems,
+} from '../stock-operations.resource';
 import useParties from './hooks/useParties';
 import StockOperationForm from './stock-operation-form.component';
 
@@ -36,6 +41,7 @@ vi.mock('../stock-operations.resource', () => ({
   useStockOperation: vi.fn().mockReturnValue({ items: undefined, isLoading: false, error: null }),
   useStockOperationAndItems: vi.fn(),
   createStockOperation: vi.fn(),
+  deleteStockOperationItem: vi.fn(),
   updateStockOperation: vi.fn(),
 }));
 
@@ -364,6 +370,22 @@ describe('StockOperationForm starting a new operation', () => {
       expect(createStockOperation).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'initial' })),
     );
   });
+
+  it('shows the missing-items validation alert when the last line item is deleted', async () => {
+    const user = userEvent.setup();
+    render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: openingStockOperationTypeMock })} />);
+
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    await user.click(await screen.findByRole('button', { name: 'Add item' }));
+    await user.click(screen.getByRole('button', { name: 'Save line' }));
+
+    const row = screen.getAllByRole('row')[1];
+    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Add at least one item');
+    expect(screen.getAllByRole('row')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Save line' })).not.toBeInTheDocument();
+  });
 });
 
 describe('StockOperationForm editing a saved receipt', () => {
@@ -474,5 +496,72 @@ describe('StockOperationForm editing a saved receipt', () => {
     await user.click(screen.getByText(/stock items/i));
 
     expect(screen.getByRole('row', { name: /BATCH-001/ })).toHaveTextContent('31/12/2027');
+  });
+
+  it('deletes a removed item from the backend when saving a saved receipt', async () => {
+    const user = userEvent.setup();
+    vi.mocked(deleteStockOperationItem).mockResolvedValue({} as FetchResponse<void>);
+    vi.mocked(updateStockOperation).mockResolvedValue({
+      data: { uuid: 'receipt-uuid' },
+    } as FetchResponse<StockOperationDTO>);
+    const receipt = {
+      uuid: 'receipt-uuid',
+      operationType: 'receipt',
+      status: 'NEW',
+      permission: { canEdit: true },
+      operationDate: new Date('2026-01-01T12:00:00Z'),
+      sourceUuid: 'issue-source-uuid',
+      destinationUuid: 'issue-destination-uuid',
+      responsiblePersonUuid: 'receiver-person-uuid',
+      stockOperationItems: [
+        {
+          uuid: 'receipt-line-1',
+          stockItemUuid: 'item-uuid',
+          stockItemPackagingUOMUuid: 'uom-uuid',
+          batchNo: 'BATCH-001',
+          expiration: new Date('2027-12-31T00:00:00Z'),
+          quantity: 10,
+        },
+        {
+          uuid: 'receipt-line-2',
+          stockItemUuid: 'item-uuid',
+          stockItemPackagingUOMUuid: 'uom-uuid',
+          batchNo: 'BATCH-002',
+          expiration: new Date('2028-06-30T00:00:00Z'),
+          quantity: 20,
+        },
+      ],
+    } as StockOperationDTO;
+
+    render(
+      <StockOperationForm
+        {...mockWorkspace2Props({
+          stockOperationType: receiptOperationTypeMock,
+          stockOperation: receipt,
+        })}
+      />,
+    );
+    await user.click(screen.getByText(/stock items/i));
+
+    const firstLine = screen.getByRole('row', { name: /BATCH-001/ });
+    await user.click(within(firstLine).getByRole('button', { name: 'Delete' }));
+
+    expect(screen.queryByRole('row', { name: /BATCH-001/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /BATCH-002/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save line' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(deleteStockOperationItem).toHaveBeenCalledWith('receipt-line-1'));
+    expect(deleteStockOperationItem).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(updateStockOperation).toHaveBeenCalledWith(
+        receipt,
+        expect.objectContaining({
+          stockOperationItems: [expect.objectContaining({ uuid: 'receipt-line-2', batchNo: 'BATCH-002' })],
+        }),
+      ),
+    );
   });
 });
