@@ -282,7 +282,7 @@ describe('StockSourcesItems', () => {
     render(<StockSourcesItems />);
 
     expect(screen.getByText(/no stock sources to display/i)).toBeInTheDocument();
-    expect(screen.getByText(/check the filters above/i)).toBeInTheDocument();
+    expect(screen.queryByText(/check the filters above/i)).not.toBeInTheDocument();
   });
 
   test('pagination works as expected', async () => {

@@ -11,15 +11,12 @@ import {
   TableHeader,
   TableRow,
   TableToolbar,
-  TableToolbarAction,
   TableToolbarContent,
-  TableToolbarMenu,
   TableToolbarSearch,
   Tile,
 } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
-import { isDesktop, restBaseUrl } from '@openmrs/esm-framework';
-import { useHandleMutate } from '../utils';
+import { isDesktop } from '@openmrs/esm-framework';
 import { ResourceRepresentation } from '../core/api/api';
 import { type CustomTableHeader } from '../core/components/table/types';
 import AddStockSourceActionButton from './add-stock-source-button.component';
@@ -31,12 +28,7 @@ import styles from './stock-sources.scss';
 
 const StockSourcesItems: React.FC = () => {
   const { t } = useTranslation();
-  const handleMutate = useHandleMutate();
   const [selectedSourceType, setSelectedSourceType] = React.useState('');
-
-  const handleRefresh = () => {
-    handleMutate(`${restBaseUrl}/stockmanagement/stocksource`);
-  };
 
   // get sourcess
   const { items, totalItems, tableHeaders, currentPage, pageSizes, goTo, currentPageSize, setPageSize, isLoading } =
@@ -105,86 +97,89 @@ const StockSourcesItems: React.FC = () => {
                 >
                   <StockSourcesFilter onFilterChange={handleFilterChange} />
                 </div>
-                <TableToolbarMenu>
-                  <TableToolbarAction className={styles.toolbarMenuAction} onClick={handleRefresh}>
-                    {t('refresh', 'Refresh')}
-                  </TableToolbarAction>
-                </TableToolbarMenu>
 
                 <AddStockSourceActionButton />
               </TableToolbarContent>
             </TableToolbar>
-            <Table {...getTableProps()}>
-              <TableHead>
-                <TableRow>
-                  {headers.map(
-                    (header) =>
-                      header.key !== 'details' && (
-                        <TableHeader
-                          {...getHeaderProps({
-                            header,
-                            isSortable: (header as CustomTableHeader).isSortable,
-                          })}
-                          className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
-                          key={`${header.key}`}
+            {rows.length > 0 ? (
+              <Table {...getTableProps()}>
+                <TableHead>
+                  <TableRow>
+                    {headers.map(
+                      (header) =>
+                        header.key !== 'details' && (
+                          <TableHeader
+                            {...getHeaderProps({
+                              header,
+                              isSortable: (header as CustomTableHeader).isSortable,
+                            })}
+                            className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
+                            key={`${header.key}`}
+                          >
+                            {(() => {
+                              const customHeader = header as CustomTableHeader;
+                              return typeof customHeader.header === 'object' &&
+                                customHeader.header !== null &&
+                                'content' in customHeader.header
+                                ? (customHeader.header.content as React.ReactNode)
+                                : (customHeader.header as React.ReactNode);
+                            })()}
+                          </TableHeader>
+                        ),
+                    )}
+                    <TableHeader></TableHeader>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {rows.map((row) => {
+                    return (
+                      <React.Fragment key={row.id}>
+                        <TableRow
+                          className={isDesktop ? styles.desktopRow : styles.tabletRow}
+                          {...getRowProps({ row })}
                         >
-                          {(() => {
-                            const customHeader = header as CustomTableHeader;
-                            return typeof customHeader.header === 'object' &&
-                              customHeader.header !== null &&
-                              'content' in customHeader.header
-                              ? (customHeader.header.content as React.ReactNode)
-                              : (customHeader.header as React.ReactNode);
-                          })()}
-                        </TableHeader>
-                      ),
-                  )}
-                  <TableHeader></TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map((row) => {
-                  return (
-                    <React.Fragment key={row.id}>
-                      <TableRow className={isDesktop ? styles.desktopRow : styles.tabletRow} {...getRowProps({ row })}>
-                        {row.cells.map(
-                          (cell) =>
-                            cell?.info?.header !== 'details' && <TableCell key={cell.id}>{cell.value}</TableCell>,
-                        )}
-                      </TableRow>
-                    </React.Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-            {rows.length === 0 ? (
+                          {row.cells.map(
+                            (cell) =>
+                              cell?.info?.header !== 'details' && <TableCell key={cell.id}>{cell.value}</TableCell>,
+                          )}
+                        </TableRow>
+                      </React.Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            ) : (
               <div className={styles.tileContainer}>
                 <Tile className={styles.tile}>
                   <div className={styles.tileContent}>
                     <p className={styles.content}>{t('noSourcesToDisplay', 'No stock sources to display')}</p>
-                    <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
+                    {selectedSourceType && (
+                      <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
+                    )}
                   </div>
                 </Tile>
               </div>
-            ) : null}
+            )}
           </TableContainer>
         )}
       </DataTable>
-      <Pagination
-        page={currentPage}
-        pageSize={currentPageSize}
-        pageSizes={pageSizes}
-        totalItems={totalItems}
-        onChange={({ pageSize, page }) => {
-          if (pageSize !== currentPageSize) {
-            setPageSize(pageSize);
-          }
-          if (page !== currentPage) {
-            goTo(page);
-          }
-        }}
-        className={styles.paginationOverride}
-      />
+      {totalItems > 0 && (
+        <Pagination
+          page={currentPage}
+          pageSize={currentPageSize}
+          pageSizes={pageSizes}
+          totalItems={totalItems}
+          onChange={({ pageSize, page }) => {
+            if (pageSize !== currentPageSize) {
+              setPageSize(pageSize);
+            }
+            if (page !== currentPage) {
+              goTo(page);
+            }
+          }}
+          className={styles.paginationOverride}
+        />
+      )}
     </div>
   );
 };

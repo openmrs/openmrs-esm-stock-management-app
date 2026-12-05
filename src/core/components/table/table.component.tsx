@@ -167,62 +167,64 @@ const DataList: React.FC<ListProps> = ({
                   </TableToolbarContent>
                 </TableToolbar>
               )}
-              <Table {...getTableProps()}>
-                <TableHead>
-                  <TableRow>
-                    {headers.map((header) => (
-                      <TableHeader {...getHeaderProps({ header })} key={header.key}>
-                        {header.header}
-                      </TableHeader>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.cells.map((cell) => (
-                        <TableCell key={cell.id}>{cell.value}</TableCell>
+              {rows.length > 0 ? (
+                <Table {...getTableProps()}>
+                  <TableHead>
+                    <TableRow>
+                      {headers.map((header) => (
+                        <TableHeader {...getHeaderProps({ header })} key={header.key}>
+                          {header.header}
+                        </TableHeader>
                       ))}
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              {rows.length === 0 ? (
+                  </TableHead>
+                  <TableBody>
+                    {rows.map((row) => (
+                      <TableRow key={row.id}>
+                        {row.cells.map((cell) => (
+                          <TableCell key={cell.id}>{cell.value}</TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
                 <div className={styles.tileContainer}>
                   <Tile className={styles.tile}>
                     <div className={styles.tileContent}>
                       <p className={styles.content}>{t('noData', 'No data to display')}</p>
-                      <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
                     </div>
                   </Tile>
                 </div>
-              ) : null}
-              <Pagination
-                forwardText={t('nextPage', 'Next page')}
-                backwardText={t('previousPage', 'Previous page')}
-                page={currentPage}
-                pageSize={currentPageSize}
-                pageSizes={pageSizes}
-                totalItems={totalItems || data?.length}
-                className={styles.pagination}
-                onChange={({ pageSize: newPageSize, page: newPage }) => {
-                  if (newPageSize !== currentPageSize) {
-                    setLocalPageSize(newPageSize);
-                    if (onPageSizeChange) {
-                      onPageSizeChange(newPageSize);
-                      goToPage?.(1);
-                      return;
+              )}
+              {rows.length > 0 && (totalItems || data?.length) > 0 && (
+                <Pagination
+                  forwardText={t('nextPage', 'Next page')}
+                  backwardText={t('previousPage', 'Previous page')}
+                  page={currentPage}
+                  pageSize={currentPageSize}
+                  pageSizes={pageSizes}
+                  totalItems={totalItems || data?.length}
+                  className={styles.pagination}
+                  onChange={({ pageSize: newPageSize, page: newPage }) => {
+                    if (newPageSize !== currentPageSize) {
+                      setLocalPageSize(newPageSize);
+                      if (onPageSizeChange) {
+                        onPageSizeChange(newPageSize);
+                        goToPage?.(1);
+                        return;
+                      }
                     }
-                  }
-                  if (newPage !== currentPage) {
-                    if (isServerPaged) {
-                      goToPage(newPage);
-                      return;
+                    if (newPage !== currentPage) {
+                      if (isServerPaged) {
+                        goToPage(newPage);
+                        return;
+                      }
+                      goTo(newPage);
                     }
-                    goTo(newPage);
-                  }
-                }}
-              />
+                  }}
+                />
+              )}
             </TableContainer>
           </div>
         )}
