@@ -84,7 +84,13 @@ const StockHomeIssuingCard = () => {
           </div>
           <div className={styles.cardText}>
             {/* Opens the operation */}
-            <EditStockOperationActionMenu stockOperation={item.operation} showIcon={false} showprops skipFetch />
+            <EditStockOperationActionMenu
+              className={styles.operationNumberButton}
+              stockOperation={item.operation}
+              showIcon={false}
+              showprops
+              skipFetch
+            />
             <div className={styles.statusLine}>
               <StockOperationStatusTag status={item?.status} />
               <span>

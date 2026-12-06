@@ -212,3 +212,12 @@
   font-size: layout.$spacing-05;
   color: colors.$gray-70;
 }
+
+.operationNumberButton {
+  // Offsets .editStockButton's 0.5rem horizontal padding so the label aligns flush left with the card text.
+  margin-left: -0.5rem;
+
+  span {
+    color: var(--cds-link-primary, #{colors.$blue-60});
+  }
+}

@@ -14,12 +14,14 @@ interface EditStockOperationActionMenuProps {
   showIcon?: boolean;
   showprops?: boolean;
   skipFetch?: boolean;
+  className?: string;
 }
 const EditStockOperationActionMenu: React.FC<EditStockOperationActionMenuProps> = ({
   stockOperation: _stockOperation,
   showIcon = true,
   showprops = true,
   skipFetch = false,
+  className,
 }) => {
   const { t } = useTranslation();
   const [isLaunching, setIsLaunching] = useState(false);
@@ -102,7 +104,7 @@ const EditStockOperationActionMenu: React.FC<EditStockOperationActionMenuProps> 
 
   return (
     <Button
-      className={styles.editStockButton}
+      className={className ? `${styles.editStockButton} ${className}` : styles.editStockButton}
       kind="ghost"
       size="sm"
       disabled={isLaunching}
