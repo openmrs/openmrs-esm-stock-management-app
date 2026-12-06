@@ -429,6 +429,7 @@
   "stockOperations": "Stock operations",
   "stockOperationsLoadError": "Error loading stock operations",
   "stockOperationsTableHeader": "Stock operations to track movement of stock.",
+  "stockOperationTypeNotFound": "Stock operation type not found",
   "stockOperationTypesError": "Error loading stock operation types",
   "stockReportsTableHeader": "List of reports requested by users.",
   "stockRuleActions": "Stock rule actions",
