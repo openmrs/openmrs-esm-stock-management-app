@@ -1,25 +1,46 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@carbon/react';
+import { ActionableNotification, Button } from '@carbon/react';
 import { WarningHex } from '@carbon/react/icons';
-import { showModal } from '@openmrs/esm-framework';
+import { restBaseUrl, showModal } from '@openmrs/esm-framework';
+import { useHandleMutate } from '../utils';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
 import { useStockInventoryItems } from './stock-home-inventory-items.resource';
+import { getStockItemName } from '../stock-items/stock-item.utils';
 import styles from './stock-home-detail-card.scss';
 
 const StockHomeInventoryCard = () => {
   const { t } = useTranslation();
-  const { items: expiryItems, isLoading: inventoryLoading } = useStockInventory();
-  const { items: stockItems, isLoading } = useStockInventoryItems();
+  const handleMutate = useHandleMutate();
+  const { items: expiryItems, isLoading: inventoryLoading, error: batchesError } = useStockInventory();
+  const { items: stockItems, isLoading, error: stockItemsError } = useStockInventoryItems();
 
   if (isLoading || inventoryLoading) {
     return null;
   }
 
-  if (stockItems?.length === 0) {
-    return <p className={styles.content}>{t('noInventoryAlerts', 'No inventory alerts to display')}</p>;
-  }
+  // Checked before the data, which SWR keeps from an earlier load when a reload fails.
+  if (batchesError || stockItemsError) {
+    const retry = () => {
+      if (batchesError) handleMutate(`${restBaseUrl}/stockmanagement/stockbatch?`);
+      if (stockItemsError) handleMutate(`${restBaseUrl}/stockmanagement/stockitem?`);
+    };
 
+    return (
+      <ActionableNotification
+        actionButtonLabel={t('tryAgain', 'Try again')}
+        closeOnEscape={false}
+        hasFocus={false}
+        hideCloseButton
+        inline
+        kind="error"
+        lowContrast
+        onActionButtonClick={retry}
+        role="alert"
+        title={t('inventoryAlertsLoadError', "Couldn't load inventory alerts")}
+      />
+    );
+  }
   const currentDate = new Date();
 
   let mergedArray = expiryItems.map((batch) => {
@@ -29,13 +50,17 @@ const StockHomeInventoryCard = () => {
 
   mergedArray = mergedArray.filter((item) => item.hasExpiration);
 
-  const filteredData = mergedArray
-    .filter((item) => {
-      const expirationDate = new Date(item.expiration);
-      const differenceInDays = Math.ceil((expirationDate.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24));
-      return differenceInDays <= 180 && differenceInDays >= 0;
-    })
-    .slice(0, 5);
+  const alerts = mergedArray.filter((item) => {
+    const expirationDate = new Date(item.expiration);
+    const differenceInDays = Math.ceil((expirationDate.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24));
+    return differenceInDays <= 180 && differenceInDays >= 0;
+  });
+
+  if (alerts.length === 0) {
+    return <p className={styles.content}>{t('noInventoryAlerts', 'No inventory alerts to display')}</p>;
+  }
+
+  const filteredData = alerts.slice(0, 5);
 
   const launchExpiredStockModal = () => {
     const dispose = showModal('expired-stock-modal', {
@@ -55,7 +80,7 @@ const StockHomeInventoryCard = () => {
           <div className={styles.cardText}>
             <p>{t('expiringStock', 'Expiring stock')}</p>
             <p>
-              <strong>{item?.drugName}</strong> {t('batchNumberLabel', 'Batch number:')} {item?.batchNo}{' '}
+              <strong>{getStockItemName(item)}</strong> {t('batchNumberLabel', 'Batch number:')} {item?.batchNo}{' '}
               {t('quantityLabel', 'Quantity:')} {item?.quantity} {item?.dispensingUnitName}
             </p>
           </div>

@@ -10,6 +10,7 @@ import {
   FormGroup,
   Select,
   SelectItem,
+  Stack,
   TextInput,
 } from '@carbon/react';
 import {
@@ -167,16 +168,20 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
           () => {
             showSnackbar({
               isLowContrast: true,
-              title: t('addedRule', 'Add rule'),
+              title: model ? t('editStockRule', 'Edit Stock Rule') : t('addedRule', 'Add rule'),
               kind: 'success',
-              subtitle: t('stockRuleAddedSuccessfully', 'Stock rule added successfully'),
+              subtitle: model
+                ? t('stockRuleEditedSuccessfully', 'Stock rule edited successfully')
+                : t('stockRuleAddedSuccessfully', 'Stock rule added successfully'),
             });
             handleMutate(`${restBaseUrl}/stockmanagement/stockrule`);
             closeWorkspace();
           },
           (error) => {
             showSnackbar({
-              title: t('errorAddingRule', 'Error adding a rule'),
+              title: model
+                ? t('errorEditingRule', 'Error editing a rule')
+                : t('errorAddingRule', 'Error adding a rule'),
               kind: 'error',
               isLowContrast: true,
               subtitle: extractErrorMessagesFromResponse(error).join(', '),
@@ -191,83 +196,73 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
   return (
     <Workspace2 title={model ? t('editStockRule', 'Edit Stock Rule') : t('addStockRule', 'Add stock rule')}>
       <Form onSubmit={onFormSubmit} className={styles.formContainer}>
-        <div>
-          <FormGroup legendText={t('ruleConfiguration', 'Rule configuration')}>
-            <section className={styles.section}>
-              <section className={styles.section}>
-                <Select
-                  name="location"
-                  className="select-field"
-                  labelText={t('location', 'Location')}
-                  id="location"
-                  invalid={!!fieldErrors.locationUuid}
-                  invalidText={fieldErrors.locationUuid}
-                  value={formModel?.locationUuid ? formModel.locationUuid : ''}
-                  onChange={onLocationChange}
-                >
-                  <SelectItem disabled hidden value="" text={t('chooseLocation', 'Choose the location')} />
-                  {stockLocations?.map((location) => {
-                    return <SelectItem key={location.id} value={location.id} text={location.name} />;
-                  })}
-                </Select>
-              </section>
-
-              <section className={styles.section}>
-                <TextInput
-                  id="name"
-                  invalid={!!fieldErrors.name}
-                  invalidText={fieldErrors.name}
-                  type="text"
-                  labelText={t('ruleName', 'Rule name')}
-                  size="md"
-                  onChange={onNameChanged}
-                  value={model?.name}
-                  placeholder="e.g Panado Alert"
-                />
-              </section>
-
-              <section className={styles.section}>
-                <Select
-                  name="quantityUnit"
-                  className="select-field"
-                  labelText={t('quantityUnit', 'Quantity unit')}
-                  id="quantityUnit"
-                  invalid={!!fieldErrors.stockItemPackagingUOMUuid}
-                  invalidText={fieldErrors.stockItemPackagingUOMUuid}
-                  value={formModel?.stockItemPackagingUOMUuid ? formModel.stockItemPackagingUOMUuid : ''}
-                  onChange={onQuantityUnitChange}
-                >
-                  <SelectItem disabled hidden value="" text={t('chooseQuantityUnit', 'Choose the Unit of Quantity')} />
-                  {dispensingUnits?.results?.map((stockItemPackagingUOMUuid) => {
-                    return (
-                      <SelectItem
-                        key={stockItemPackagingUOMUuid.uuid}
-                        value={stockItemPackagingUOMUuid.uuid}
-                        text={stockItemPackagingUOMUuid.packagingUomName}
-                      />
-                    );
-                  })}
-                </Select>
-              </section>
-
-              <section className={styles.section}>
-                <TextInput
-                  id="quantity"
-                  invalid={!!fieldErrors.quantity}
-                  invalidText={fieldErrors.quantity}
-                  type="number"
-                  labelText={t('quantityThreshold', 'Quantity threshold')}
-                  size="md"
-                  onChange={onQuantityChanged}
-                  value={model?.quantity}
-                  placeholder="e.g 30 Boxes"
-                />
-              </section>
-            </section>
+        <Stack className={styles.formContent} gap={6}>
+          <FormGroup className={styles.section} legendText={t('ruleConfiguration', 'Rule configuration')}>
+            <Stack gap={5}>
+              <Select
+                name="location"
+                className="select-field"
+                labelText={t('location', 'Location')}
+                id="location"
+                disabled={Boolean(model)}
+                invalid={!!fieldErrors.locationUuid}
+                invalidText={fieldErrors.locationUuid}
+                value={formModel?.locationUuid ? formModel.locationUuid : ''}
+                onChange={onLocationChange}
+              >
+                <SelectItem disabled hidden value="" text={t('chooseLocation', 'Choose the location')} />
+                {stockLocations?.map((location) => {
+                  return <SelectItem key={location.id} value={location.id} text={location.name} />;
+                })}
+              </Select>
+              <TextInput
+                id="name"
+                invalid={!!fieldErrors.name}
+                invalidText={fieldErrors.name}
+                type="text"
+                labelText={t('ruleName', 'Rule name')}
+                size="md"
+                onChange={onNameChanged}
+                value={model?.name}
+                placeholder={t('ruleNamePlaceholder', 'e.g. Panado Alert')}
+              />
+              <Select
+                name="quantityUnit"
+                className="select-field"
+                labelText={t('quantityUnit', 'Quantity unit')}
+                id="quantityUnit"
+                invalid={!!fieldErrors.stockItemPackagingUOMUuid}
+                invalidText={fieldErrors.stockItemPackagingUOMUuid}
+                value={formModel?.stockItemPackagingUOMUuid ? formModel.stockItemPackagingUOMUuid : ''}
+                onChange={onQuantityUnitChange}
+              >
+                <SelectItem disabled hidden value="" text={t('chooseQuantityUnit', 'Choose the Unit of Quantity')} />
+                {dispensingUnits?.results?.map((stockItemPackagingUOMUuid) => {
+                  return (
+                    <SelectItem
+                      key={stockItemPackagingUOMUuid.uuid}
+                      value={stockItemPackagingUOMUuid.uuid}
+                      text={stockItemPackagingUOMUuid.packagingUomName}
+                    />
+                  );
+                })}
+              </Select>
+              <TextInput
+                id="quantity"
+                invalid={!!fieldErrors.quantity}
+                invalidText={fieldErrors.quantity}
+                type="number"
+                labelText={t('quantityThreshold', 'Quantity threshold')}
+                size="md"
+                onChange={onQuantityChanged}
+                value={model?.quantity}
+                placeholder={t('quantityThresholdPlaceholder', 'e.g. 30 Boxes')}
+              />
+            </Stack>
           </FormGroup>
 
-          <FormGroup legendText={t('notifications', 'Notifications')}>
-            <section className={styles.section}>
+          <FormGroup className={styles.section} legendText={t('notifications', 'Notifications')}>
+            <Stack gap={5}>
               <Select
                 name="alertRole"
                 className="select-field"
@@ -283,8 +278,6 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                   return <SelectItem key={alertRole.display} value={alertRole.display} text={alertRole.display} />;
                 })}
               </Select>
-            </section>
-            <section className={styles.section}>
               <Select
                 name="mailRole"
                 className="select-field"
@@ -300,8 +293,6 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                   return <SelectItem key={mailRole.display} value={mailRole.display} text={mailRole.display} />;
                 })}
               </Select>
-            </section>
-            <section className={styles.section}>
               <TextInput
                 id="evaluationFrequency"
                 invalid={!!fieldErrors.evaluationFrequency}
@@ -311,7 +302,7 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 size="md"
                 onChange={onEvaluationFrequencyChanged}
                 value={model?.evaluationFrequency}
-                placeholder="e.g 30 Minutes"
+                placeholder={t('evaluationFrequencyPlaceholder', 'e.g. 30 Minutes')}
               />
               <TextInput
                 id="actionFrequency"
@@ -322,49 +313,40 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 size="md"
                 onChange={onActionFrequencyChanged}
                 value={model?.actionFrequency}
-                placeholder="e.g 3600 Minutes"
+                placeholder={t('actionFrequencyPlaceholder', 'e.g. 3600 Minutes')}
               />
-            </section>
+            </Stack>
           </FormGroup>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              justifyContent: 'center',
-            }}
-          >
-            <FormGroup className="clear-margin-bottom" legendText={t('enabled', 'Enabled')}>
-              <CheckboxGroup className={styles.checkboxGrid} legendText="">
-                <Checkbox
-                  onChange={onEnabledChanged}
-                  checked={formModel?.enabled}
-                  labelText={`Enabled ?`}
-                  value={model?.enabled ? 'true' : 'false'}
-                  id="chk-ruleEnabled"
-                />
-              </CheckboxGroup>
-            </FormGroup>
-            <FormGroup className="clear-margin-bottom" legendText={t('scope', 'Scope')}>
-              <CheckboxGroup className={styles.checkboxGrid} legendText="">
-                <Checkbox
-                  onChange={onAppliesToChildrenChanged}
-                  name="appliesToChildren"
-                  checked={formModel?.enableDescendants}
-                  value={model?.enableDescendants ? 'true' : 'false'}
-                  labelText={`Applies to child locations?`}
-                  id="chk-ruleAppliesToChildren"
-                />
-              </CheckboxGroup>
-            </FormGroup>
+          <div className={styles.checkboxRow}>
+            <CheckboxGroup legendText={t('enabled', 'Enabled')}>
+              <Checkbox
+                onChange={onEnabledChanged}
+                checked={formModel?.enabled}
+                labelText={t('ruleEnabled', 'Enabled?')}
+                value={model?.enabled ? 'true' : 'false'}
+                id="chk-ruleEnabled"
+              />
+            </CheckboxGroup>
+            <CheckboxGroup legendText={t('scope', 'Scope')}>
+              <Checkbox
+                onChange={onAppliesToChildrenChanged}
+                name="appliesToChildren"
+                checked={formModel?.enableDescendants}
+                value={model?.enableDescendants ? 'true' : 'false'}
+                labelText={t('appliesToChildLocations', 'Applies to child locations?')}
+                id="chk-ruleAppliesToChildren"
+              />
+            </CheckboxGroup>
           </div>
 
-          <div>
-            This stock rule will be evaluated by checking if the stock quantities have lowered to the threshold or below
-            and a notification will be sent to the personnel with the specified role in the given location. The
-            notification will only be sent once per specified notification frequency.
-          </div>
-        </div>
+          <p className={styles.description}>
+            {t(
+              'stockRuleDescription',
+              'This stock rule will be evaluated by checking if the stock quantities have lowered to the threshold or below and a notification will be sent to the personnel with the specified role in the given location. The notification will only be sent once per specified notification frequency.',
+            )}
+          </p>
+        </Stack>
         <ButtonSet
           className={classNames(styles.buttonSet, {
             [styles.tablet]: isTablet,

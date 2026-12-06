@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { showModal, showSnackbar } from '@openmrs/esm-framework';
+import { showModal, showSnackbar, useWorkspace2Context } from '@openmrs/esm-framework';
 import { mockWorkspace2Props } from '@mocks';
 import routes from '../../../routes.json';
 import { type StockRule } from '../../../core/api/types/stockItem/StockRule';
@@ -15,7 +15,7 @@ import { useStockItemRules } from './stock-item-rules.resource';
 import DeleteStockRuleModal from './delete-stock-rule.modal';
 import StockItemRules from './stock-item-rules.component';
 import StockRulesAddOrUpdate from './add-stock-rules.component';
-import StockRulesDeleteActionMenu from './stock-rules-delete.component';
+import StockRuleActionsMenu from './stock-rule-actions-menu.component';
 
 const { mockHandleMutate } = vi.hoisted(() => ({ mockHandleMutate: vi.fn() }));
 
@@ -28,7 +28,6 @@ vi.mock('./stock-item-rules.resource', () => ({ useStockItemRules: vi.fn() }));
 vi.mock('../../../stock-lookups/stock-lookups.resource', () => ({ useRoles: vi.fn(), useStockTagLocations: vi.fn() }));
 vi.mock('../../../utils', () => ({ useHandleMutate: () => mockHandleMutate }));
 vi.mock('./add-stock-rule-button.component', () => ({ default: () => null }));
-vi.mock('./edit-stock-rule.component', () => ({ default: () => null }));
 
 const rule = (overrides: Partial<StockRule>) =>
   ({
@@ -56,25 +55,29 @@ const pharmacyRule = rule({
 
 describe('stock item rules', () => {
   beforeEach(() => {
+    vi.mocked(useWorkspace2Context).mockReturnValue({ launchChildWorkspace: vi.fn() } as never);
     vi.mocked(deleteStockRule).mockResolvedValue({} as never);
     vi.mocked(useStockRules).mockReturnValue({ items: { results: [mainStoreRule, pharmacyRule] } } as never);
-    vi.mocked(useStockItemRules).mockImplementation(
-      ({ locationUuid }) =>
-        ({
-          items: [mainStoreRule, pharmacyRule].filter((r) => !locationUuid || r.locationUuid === locationUuid),
-          isLoading: false,
-          tableHeaders: [
-            { key: 'name', header: 'Name' },
-            { key: 'enabled', header: 'Enabled?' },
-          ],
-          currentPage: 1,
-          currentPageSize: 10,
-          pageSizes: [10],
-          totalItems: 2,
-          setPageSize: vi.fn(),
-          goTo: vi.fn(),
-        } as never),
-    );
+    vi.mocked(useStockItemRules).mockImplementation(({ locationUuid }, status = 'all') => {
+      const filtered = [mainStoreRule, pharmacyRule]
+        .filter((r) => !locationUuid || r.locationUuid === locationUuid)
+        .filter((r) => status === 'all' || r.enabled === (status === 'enabled'));
+      return {
+        items: filtered,
+        isLoading: false,
+        tableHeaders: [
+          { key: 'name', header: 'Name' },
+          { key: 'enabled', header: 'Enabled?' },
+        ],
+        currentPage: 1,
+        currentPageSize: 10,
+        pageSizes: [10],
+        totalItems: filtered.length,
+        mutate: mockHandleMutate,
+        setPageSize: vi.fn(),
+        goTo: vi.fn(),
+      } as never;
+    });
   });
 
   describe('deleting a rule', () => {
@@ -93,9 +96,15 @@ describe('stock item rules', () => {
       const user = userEvent.setup();
       const closeModal = vi.fn();
       vi.mocked(showModal).mockReturnValue(closeModal);
-      render(<StockRulesDeleteActionMenu uuid="rule-uuid" name="Advil alert" />);
+      render(
+        <StockRuleActionsMenu data={mainStoreRule} stockItemUuid="item-uuid" onDeleteSuccess={mockHandleMutate} />,
+      );
 
-      await user.click(screen.getByRole('button'));
+      await user.click(screen.getByRole('button', { name: /stock rule actions/i }));
+      const deleteItem = screen
+        .getAllByRole('menuitem', { hidden: true })
+        .find((el) => el.textContent?.includes('Delete Rule'));
+      await user.click(deleteItem);
 
       const props = vi.mocked(showModal).mock.lastCall[1] as { ruleName: string; onConfirmation: () => void };
       expect(vi.mocked(showModal).mock.lastCall[0]).toBe('delete-stock-rule-modal');
@@ -104,7 +113,7 @@ describe('stock item rules', () => {
       props.onConfirmation();
 
       await waitFor(() => expect(deleteStockRule).toHaveBeenCalledWith('rule-uuid'));
-      await waitFor(() => expect(mockHandleMutate).toHaveBeenCalledWith(expect.stringContaining('/stockrule')));
+      await waitFor(() => expect(mockHandleMutate).toHaveBeenCalledTimes(1));
       expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' }));
       expect(closeModal).toHaveBeenCalled();
     });
@@ -132,12 +141,15 @@ describe('stock item rules', () => {
 
       await openAndPick(user, 'Location', 'Main Pharmacy');
 
-      expect(useStockItemRules).toHaveBeenLastCalledWith(expect.objectContaining({ locationUuid: 'main-pharmacy' }));
+      expect(useStockItemRules).toHaveBeenLastCalledWith(
+        expect.objectContaining({ locationUuid: 'main-pharmacy' }),
+        'all',
+      );
       await waitFor(() => expect(screen.queryByText('Advil alert')).not.toBeInTheDocument());
       expect(screen.getByText('Pharmacy alert')).toBeInTheDocument();
 
       await openAndPick(user, 'Location', 'All locations');
-      expect(useStockItemRules).toHaveBeenLastCalledWith(expect.objectContaining({ locationUuid: undefined }));
+      expect(useStockItemRules).toHaveBeenLastCalledWith(expect.objectContaining({ locationUuid: undefined }), 'all');
     });
 
     it('filters the rules by enabled state', async () => {

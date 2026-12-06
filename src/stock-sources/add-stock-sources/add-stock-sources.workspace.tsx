@@ -1,6 +1,6 @@
 import React, { type ChangeEvent, useCallback, useState } from 'react';
 import classNames from 'classnames';
-import { Button, Form, Select, TextInput, SelectItem, ButtonSet, FormGroup, Stack } from '@carbon/react';
+import { Button, Form, Select, TextInput, SelectItem, ButtonSet, Stack } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
 import { Save } from '@carbon/react/icons';
 import {
@@ -39,16 +39,10 @@ const StockSourcesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockSource
   const [formModel, setFormModel] = useState<StockSource>({ ...model });
 
   const onNameChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.name = evt.target.value;
-    }
     setFormModel({ ...formModel, name: evt.target.value });
   };
 
   const onAcronymChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.acronym = evt.target.value;
-    }
     setFormModel({ ...formModel, acronym: evt.target.value });
   };
 
@@ -98,28 +92,24 @@ const StockSourcesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockSource
     <Workspace2 title={model ? t('editStockSource', 'Edit stock source') : t('addNewStockSource', 'Add new source')}>
       <Form className={styles.container}>
         <Stack className={styles.form} gap={5}>
-          <FormGroup legendText={''}>
-            <TextInput
-              id="fullname"
-              labelText={t('fullName', 'Full name')}
-              onChange={onNameChanged}
-              placeholder="e.g National Medical Stores"
-              size="md"
-              type="text"
-              value={model?.name}
-            />
-          </FormGroup>
-          <FormGroup legendText={''}>
-            <TextInput
-              id="acronym"
-              labelText={t('acronymOrCode', 'Acronym/Code')}
-              onChange={onAcronymChanged}
-              placeholder="e.g NMS"
-              size="md"
-              type="text"
-              value={model?.acronym}
-            />
-          </FormGroup>
+          <TextInput
+            id="fullname"
+            labelText={t('fullName', 'Full name')}
+            onChange={onNameChanged}
+            placeholder={t('fullNamePlaceholder', 'e.g. National Medical Stores')}
+            size="md"
+            type="text"
+            value={formModel.name ?? ''}
+          />
+          <TextInput
+            id="acronym"
+            labelText={t('acronymOrCode', 'Acronym/Code')}
+            onChange={onAcronymChanged}
+            placeholder={t('acronymPlaceholder', 'e.g. NMS')}
+            size="md"
+            type="text"
+            value={formModel.acronym ?? ''}
+          />
           <Select
             name="sourceType"
             className="select-field"

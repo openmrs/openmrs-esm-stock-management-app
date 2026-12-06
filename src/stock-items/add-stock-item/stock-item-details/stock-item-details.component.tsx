@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import classNames from 'classnames';
-import { Button, ButtonSet, FormGroup, InlineLoading, Stack } from '@carbon/react';
+import { Button, ButtonSet, InlineLoading, Layer, Stack } from '@carbon/react';
 import { Save } from '@carbon/react/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type SubmitHandler, useForm } from 'react-hook-form';
@@ -26,11 +26,17 @@ import styles from '../../add-stock-item/add-stock-item.scss';
 interface StockItemDetailsProps {
   stockItem?: StockItemDTO;
   handleTabChange: (index) => void;
+  onStockItemSaved?: (stockItem: StockItemDTO) => void;
   onCloseWorkspace?: () => void;
 }
 
 // t('purchasePriceUoMRequired', 'Purchase price packaging unit is required when purchase price is set')
-const StockItemDetails = ({ stockItem, handleTabChange, onCloseWorkspace }: StockItemDetailsProps) => {
+const StockItemDetails = ({
+  stockItem,
+  handleTabChange,
+  onStockItemSaved,
+  onCloseWorkspace,
+}: StockItemDetailsProps) => {
   const { t } = useTranslation();
   const handleMutate = useHandleMutate();
   const isTablet = useLayoutType() === 'tablet';
@@ -61,6 +67,9 @@ const StockItemDetails = ({ stockItem, handleTabChange, onCloseWorkspace }: Stoc
           const item = response.data;
           item.isDrug = !!item.drugUuid;
           launchAddOrEditStockItemWorkspace(item);
+        } else {
+          // Keep what the server now holds, so the next visit to this tab does not show (and re-save) stale values
+          onStockItemSaved?.({ ...stockItem, ...response.data, isDrug: stockItem.isDrug });
         }
       }
 
@@ -86,31 +95,26 @@ const StockItemDetails = ({ stockItem, handleTabChange, onCloseWorkspace }: Stoc
   }, [observableIsDrug]);
 
   return (
-    <form className={styles.formContainer}>
-      <Stack className={styles.stack} gap={5}>
+    // The tab panel already uses the first layer's background, so the fields need the next layer to stand out
+    <Layer as="form" className={styles.formContainer}>
+      <Stack className={styles.formContent} gap={5}>
         {!stockItem && (
-          <FormGroup
-            className="clear-margin-bottom"
+          <ControlledRadioButtonGroup
+            control={control}
+            name="isDrug"
+            controllerName="isDrug"
             legendText={t('itemType', 'Item type')}
-            title={t('itemType', 'Item type')}
-          >
-            <ControlledRadioButtonGroup
-              control={control}
-              name="isDrug"
-              controllerName="isDrug"
-              legendText=""
-              invalid={!!errors.isDrug}
-              invalidText={errors.isDrug && errors?.isDrug?.message}
-              options={radioOptions} // Pass radioOptions directly
-            />
-          </FormGroup>
+            invalid={!!errors.isDrug}
+            invalidText={errors.isDrug && errors?.isDrug?.message}
+            options={radioOptions} // Pass radioOptions directly
+          />
         )}
         {selectedItemType === StockItemType.PHARMACEUTICALS ? (
           <DrugSelector
             name="drugUuid"
             controllerName="drugUuid"
             control={control}
-            title={t('pleaseSpecify', 'Please specify')}
+            title={t('drug', 'Drug')}
             placeholder={t('chooseADrug', 'Choose a drug')}
             initialDrugName={stockItem?.drugName ?? stockItem?.conceptName ?? undefined}
             readOnly={!!stockItem}
@@ -122,10 +126,12 @@ const StockItemDetails = ({ stockItem, handleTabChange, onCloseWorkspace }: Stoc
             name="conceptUuid"
             controllerName="conceptUuid"
             control={control}
-            title={t('pleaseSpecify', 'Please specify')}
+            title={t('item', 'Item')}
             placeholder={t('chooseAnItem', 'Choose an item')}
-            invalid={!!errors.drugUuid}
-            invalidText={errors.drugUuid && errors?.drugUuid?.message}
+            initialConceptName={stockItem?.conceptName ?? undefined}
+            readOnly={!!stockItem}
+            invalid={!!errors.conceptUuid}
+            invalidText={errors.conceptUuid && errors?.conceptUuid?.message}
           />
         ) : null}
         <ControlledTextInput
@@ -136,7 +142,7 @@ const StockItemDetails = ({ stockItem, handleTabChange, onCloseWorkspace }: Stoc
           maxLength={255}
           size={'md'}
           value={`${stockItem?.commonName ?? ''}`}
-          labelText={t('commonName', 'Common name') + ':'}
+          labelText={t('commonName', 'Common name')}
           invalid={!!errors.commonName}
           invalidText={errors.commonName && errors?.commonName?.message}
         />
@@ -147,7 +153,7 @@ const StockItemDetails = ({ stockItem, handleTabChange, onCloseWorkspace }: Stoc
           control={control}
           controllerName="acronym"
           size={'md'}
-          labelText={t('abbreviation', 'Abbreviation') + ':'}
+          labelText={t('abbreviation', 'Abbreviation')}
           invalid={!!errors.acronym}
           invalidText={errors.acronym && errors?.acronym?.message}
         />
@@ -158,38 +164,30 @@ const StockItemDetails = ({ stockItem, handleTabChange, onCloseWorkspace }: Stoc
             justifyContent: 'center',
           }}
         >
-          <FormGroup
-            className="clear-margin-bottom"
+          <ControlledRadioButtonGroup
+            name="hasExpiration"
+            controllerName="hasExpiration"
+            control={control}
             legendText={t('hasExpiration', 'Does the item expire?')}
-            title={t('hasExpiration', 'Does the item expire?')}
-          >
-            <ControlledRadioButtonGroup
-              name="hasExpiration"
-              controllerName="hasExpiration"
-              control={control}
-              legendText=""
-              invalid={!!errors.hasExpiration}
-              invalidText={errors.hasExpiration && errors?.hasExpiration?.message}
-              options={expirationOptions} // Pass expirationOptions directly
-            />
-          </FormGroup>
+            invalid={!!errors.hasExpiration}
+            invalidText={errors.hasExpiration && errors?.hasExpiration?.message}
+            options={expirationOptions} // Pass expirationOptions directly
+          />
 
           {observableHasExpiration && (
-            <FormGroup className="clear-margin-bottom" legendText={t('expirationNotice', 'Expiration Notice (days)')}>
-              <ControlledNumberInput
-                id="expiryNotice"
-                name="expiryNotice"
-                control={control}
-                controllerName="expiryNotice"
-                min={0}
-                hideSteppers
-                size="md"
-                allowEmpty
-                label=""
-                invalid={!!errors.expiryNotice}
-                invalidText={errors.expiryNotice && errors?.expiryNotice?.message}
-              />
-            </FormGroup>
+            <ControlledNumberInput
+              id="expiryNotice"
+              name="expiryNotice"
+              control={control}
+              controllerName="expiryNotice"
+              min={0}
+              hideSteppers
+              size="md"
+              allowEmpty
+              label={t('expirationNotice', 'Expiration Notice (days)')}
+              invalid={!!errors.expiryNotice}
+              invalidText={errors.expiryNotice && errors?.expiryNotice?.message}
+            />
           )}
         </div>
         <PreferredVendorSelector
@@ -205,14 +203,7 @@ const StockItemDetails = ({ stockItem, handleTabChange, onCloseWorkspace }: Stoc
           name="categoryUuid"
           controllerName="categoryUuid"
           control={control}
-          itemType={
-            selectedItemType === StockItemType.PHARMACEUTICALS
-              ? 'Drugs'
-              : selectedItemType === StockItemType.NONE_PHARMACEUTICALS
-              ? 'Non Drugs'
-              : undefined
-          }
-          title={t('category', 'Category') + ':'}
+          title={t('category', 'Category')}
           placeholder={t('chooseACategory', 'Choose a category')}
           invalid={!!errors.categoryUuid}
           invalidText={errors.categoryUuid && errors?.categoryUuid?.message}
@@ -222,7 +213,7 @@ const StockItemDetails = ({ stockItem, handleTabChange, onCloseWorkspace }: Stoc
             name="dispensingUnitUuid"
             controllerName="dispensingUnitUuid"
             control={control}
-            title={t('dispensingUnit', 'Dispensing unit') + ':'}
+            title={t('dispensingUnit', 'Dispensing unit')}
             placeholder={t('dispensingUnitHolder', 'Choose a dispensing unit')}
             invalid={!!errors.dispensingUnitUuid}
             invalidText={errors.dispensingUnitUuid && errors?.dispensingUnitUuid?.message}
@@ -252,7 +243,7 @@ const StockItemDetails = ({ stockItem, handleTabChange, onCloseWorkspace }: Stoc
           {formState.isSubmitting ? <InlineLoading /> : getCoreTranslation('save')}
         </Button>
       </ButtonSet>
-    </form>
+    </Layer>
   );
 };
 
