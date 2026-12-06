@@ -421,6 +421,7 @@
   "stockOperationsTableHeader": "Stock operations to track movement of stock.",
   "stockOperationTypesError": "Error loading stock operation types",
   "stockReportsTableHeader": "List of reports requested by users.",
+  "stockRuleActions": "Stock rule actions",
   "stockRuleAddedSuccessfully": "Stock rule added successfully",
   "stockRuleDeletedSuccessfully": "Stock Rule Deleted Successfully",
   "stockRuleDescription": "This stock rule will be evaluated by checking if the stock quantities have lowered to the threshold or below and a notification will be sent to the personnel with the specified role in the given location. The notification will only be sent once per specified notification frequency.",
