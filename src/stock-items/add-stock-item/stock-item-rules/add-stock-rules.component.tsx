@@ -131,13 +131,12 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
 
   const onAlertRoleChange = (evt: ChangeEvent<HTMLSelectElement>) => {
     const selectedAlertRole = rolesData?.results.find((x) => x.display === evt.target.value);
-    setFormModel({ ...formModel, alertRole: selectedAlertRole.display });
+    setFormModel({ ...formModel, alertRole: selectedAlertRole?.display ?? '' });
   };
 
   const onMailRoleChange = (evt: ChangeEvent<HTMLSelectElement>) => {
     const selectedMailRole = rolesData?.results.find((x) => x.display === evt.target.value);
-    console.warn('Setting mail role to: ', selectedMailRole);
-    setFormModel({ ...formModel, mailRole: selectedMailRole.display });
+    setFormModel({ ...formModel, mailRole: selectedMailRole?.display ?? '' });
   };
 
   const onEnabledChanged = (): void => {
@@ -273,7 +272,7 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 value={formModel?.alertRole ? formModel.alertRole : ''}
                 onChange={onAlertRoleChange}
               >
-                <SelectItem disabled hidden value="" text={t('chooseAlertRole', 'Choose an Alert Role')} />
+                <SelectItem value="" text={t('chooseAlertRole', 'Choose an Alert Role')} />
                 {rolesData?.results?.map((alertRole) => {
                   return <SelectItem key={alertRole.display} value={alertRole.display} text={alertRole.display} />;
                 })}
@@ -288,7 +287,7 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 value={formModel?.mailRole ? formModel.mailRole : ''}
                 onChange={onMailRoleChange}
               >
-                <SelectItem disabled hidden value="" text={t('chooseMailRole', 'Choose a Mail Role')} />
+                <SelectItem value="" text={t('chooseMailRole', 'Choose a Mail Role')} />
                 {rolesData?.results?.map((mailRole) => {
                   return <SelectItem key={mailRole.display} value={mailRole.display} text={mailRole.display} />;
                 })}
