@@ -18,10 +18,9 @@ import {
   TableToolbarSearch,
   Tile,
 } from '@carbon/react';
-import { isDesktop, restBaseUrl } from '@openmrs/esm-framework';
+import { isDesktop } from '@openmrs/esm-framework';
 import { formatDisplayDate } from '../../../core/utils/datetimeUtils';
 import { ResourceRepresentation } from '../../../core/api/api';
-import { useHandleMutate } from '../../../utils';
 import { type StockRule } from '../../../core/api/types/stockItem/StockRule';
 import { useStockItemRules } from './stock-item-rules.resource';
 import AddStockRuleActionButton from './add-stock-rule-button.component';
@@ -39,16 +38,25 @@ interface StockItemRulesProps {
 
 const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, canEdit = true }) => {
   const { t } = useTranslation();
-  const handleMutate = useHandleMutate();
-  const { isLoading, items, tableHeaders, currentPage, currentPageSize, pageSizes, totalItems, setPageSize, goTo } =
-    useStockItemRules({
-      v: ResourceRepresentation.Default,
-      totalCount: true,
-      stockItemUuid: stockItemUuid,
-    });
+  const {
+    isLoading,
+    items,
+    tableHeaders,
+    currentPage,
+    currentPageSize,
+    pageSizes,
+    totalItems,
+    mutate,
+    setPageSize,
+    goTo,
+  } = useStockItemRules({
+    v: ResourceRepresentation.Default,
+    totalCount: true,
+    stockItemUuid: stockItemUuid,
+  });
 
   const handleRefresh = () => {
-    handleMutate(`${restBaseUrl}/stockmanagement/stockrule`);
+    void mutate();
   };
 
   const tableRows = useMemo(() => {
@@ -67,9 +75,11 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
       lastActionDate: formatDisplayDate(stockRule?.lastActionDate),
       nextActionDate: formatDisplayDate(stockRule?.nextActionDate),
       enabled: stockRule.enabled ? 'Yes' : 'No',
-      actions: <StockRuleActionsMenu data={items[index]} stockItemUuid={items[index].stockItemUuid} />,
+      actions: (
+        <StockRuleActionsMenu data={items[index]} stockItemUuid={items[index].stockItemUuid} onDeleteSuccess={mutate} />
+      ),
     }));
-  }, [items]);
+  }, [items, mutate]);
 
   if (isLoading) {
     return <DataTableSkeleton role="progressbar" />;

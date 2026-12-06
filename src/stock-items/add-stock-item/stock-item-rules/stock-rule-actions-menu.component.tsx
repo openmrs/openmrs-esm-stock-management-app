@@ -8,9 +8,10 @@ import { deleteStockRule } from '../../stock-items.resource';
 interface StockRuleActionsMenuProps {
   data: StockRule;
   stockItemUuid: string;
+  onDeleteSuccess?: () => void;
 }
 
-const StockRuleActionsMenu: React.FC<StockRuleActionsMenuProps> = ({ data, stockItemUuid }) => {
+const StockRuleActionsMenu: React.FC<StockRuleActionsMenuProps> = ({ data, stockItemUuid, onDeleteSuccess }) => {
   const { t } = useTranslation();
   const { launchChildWorkspace } = useWorkspace2Context();
   const [deletingRule, setDeletingRule] = useState(false);
@@ -29,6 +30,7 @@ const StockRuleActionsMenu: React.FC<StockRuleActionsMenuProps> = ({ data, stock
           .then(
             () => {
               setDeletingRule(false);
+              onDeleteSuccess?.();
               showSnackbar({
                 isLowContrast: true,
                 title: t('deletingRule', 'Delete Rule'),
@@ -50,7 +52,7 @@ const StockRuleActionsMenu: React.FC<StockRuleActionsMenuProps> = ({ data, stock
         close();
       },
     });
-  }, [data.uuid, t]);
+  }, [data.uuid, onDeleteSuccess, t]);
 
   if (deletingRule) {
     return <InlineLoading />;

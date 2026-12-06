@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ResourceRepresentation } from '../../../core/api/api';
 import { formatDisplayDate } from '../../../core/utils/datetimeUtils';
+import { parseStockExpiryDate } from '../../../stock-operations/expiry-date.utils';
 import { DataTableSkeleton } from '@carbon/react';
 import { useStockItemQuantitiesHook } from './quantities.resource';
 import DataList from '../../../core/components/table/table.component';
@@ -12,9 +13,8 @@ interface StockQuantitiesProps {
 }
 
 const StockQuantities: React.FC<StockQuantitiesProps> = ({ stockItemUuid }) => {
-  const { isLoading, items, totalCount, setCurrentPage, setStockItemUuid } = useStockItemQuantitiesHook(
-    ResourceRepresentation.Default,
-  );
+  const { isLoading, items, totalCount, currentPage, setCurrentPage, currentPageSize, setPageSize, setStockItemUuid } =
+    useStockItemQuantitiesHook(ResourceRepresentation.Default);
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -45,7 +45,7 @@ const StockQuantities: React.FC<StockQuantitiesProps> = ({ stockItemUuid }) => {
       id: `${row.partyUuid}${row.stockBatchUuid}${index}`,
       key: `${row.partyUuid}${row.stockBatchUuid}${index}`,
       uuid: `${row.partyUuid}${row.stockBatchUuid}${index}`,
-      expires: formatDisplayDate(row?.expiration),
+      expires: row?.expiration ? formatDisplayDate(parseStockExpiryDate(row.expiration)) : '',
       location: row?.partyName,
       quantity: row?.quantity?.toLocaleString() ?? '',
       batch: row.batchNumber ?? '',
@@ -62,6 +62,9 @@ const StockQuantities: React.FC<StockQuantitiesProps> = ({ stockItemUuid }) => {
       data={tableRows}
       totalItems={totalCount}
       goToPage={setCurrentPage}
+      page={currentPage}
+      onPageSizeChange={setPageSize}
+      pageSize={currentPageSize}
       hasToolbar={false}
     />
   );

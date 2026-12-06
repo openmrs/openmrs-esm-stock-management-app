@@ -2,9 +2,18 @@
   "$schema": "https://json.openmrs.org/routes.schema.json",
   "backendDependencies": {
     "fhir2": ">=1.2",
+    "stockmanagement": ">=4.0.0-0",
     "webservices.rest": ">=2.2.0"
   },
   "extensions": [
+    {
+      "name": "stock-management-dashboard-link",
+      "slot": "homepage-dashboard-slot",
+      "component": "stockManagementDashboardLink",
+      "privileges": "App: stockmanagement.dashboard",
+      "online": true,
+      "offline": true
+    },
     {
       "name": "stock-nav-menu",
       "slot": "stock-sidebar-slot",
@@ -68,7 +77,7 @@
     },
     {
       "name": "user-scopes-db-link",
-      "slot": "stock-page-dashboard-slot",
+      "slot": "stock-configuration-dashboard-slot",
       "component": "stockUserScopesLink",
       "meta": {
         "name": "user-scopes",
@@ -86,7 +95,7 @@
     },
     {
       "name": "sources-db-link",
-      "slot": "stock-page-dashboard-slot",
+      "slot": "stock-configuration-dashboard-slot",
       "component": "stockSourcesLink",
       "meta": {
         "name": "sources",

@@ -67,9 +67,17 @@ describe('StockRuleActionsMenu', () => {
     } as unknown as ReturnType<typeof useWorkspace2Context>);
   });
 
+  const mockOnDeleteSuccess = vi.fn();
+
   const openMenu = async () => {
     const user = userEvent.setup();
-    render(<StockRuleActionsMenu data={stockRule} stockItemUuid={stockRule.stockItemUuid} />);
+    render(
+      <StockRuleActionsMenu
+        data={stockRule}
+        stockItemUuid={stockRule.stockItemUuid}
+        onDeleteSuccess={mockOnDeleteSuccess}
+      />,
+    );
     await user.click(screen.getByRole('button', { name: /stock rule actions/i }));
     await screen.findAllByRole('menuitem', { hidden: true });
     return user;
@@ -121,6 +129,7 @@ describe('StockRuleActionsMenu', () => {
     await waitFor(() => {
       expect(mockDeleteStockRule).toHaveBeenCalledWith(stockRule.uuid);
     });
+    expect(mockOnDeleteSuccess).toHaveBeenCalledTimes(1);
     await waitFor(() => {
       expect(mockShowSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' }));
     });
@@ -139,6 +148,7 @@ describe('StockRuleActionsMenu', () => {
     await waitFor(() => {
       expect(mockDeleteStockRule).toHaveBeenCalledWith(stockRule.uuid);
     });
+    expect(mockOnDeleteSuccess).not.toHaveBeenCalled();
     await waitFor(() => {
       expect(mockShowSnackbar).toHaveBeenCalledWith(
         expect.objectContaining({ kind: 'error', title: 'Error deleting a rule' }),

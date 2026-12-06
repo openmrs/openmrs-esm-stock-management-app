@@ -29,9 +29,16 @@
 // Keeps the Edit/Delete overflow menu reachable without horizontal
 // scrolling, even while the rest of the row scrolls underneath it.
 .actionsCell {
-  // Inherits the row's own background (including zebra striping)
-  // instead of a fixed color, so the sticky cell blends in correctly.
-  background-color: inherit;
+  background-color: var(--cds-layer, #f4f4f4);
   position: sticky;
   right: 0;
+}
+
+th.actionsCell,
+tr:nth-child(even) .actionsCell {
+  background-color: var(--cds-layer-accent, #e0e0e0);
+}
+
+tr:hover .actionsCell {
+  background-color: var(--cds-layer-hover, #e8e8e8);
 }
