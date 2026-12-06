@@ -51,7 +51,8 @@ describe('Overview Receiving and Issuing cards', () => {
       error: null,
     } as never);
     vi.mocked(useStockOperationAndItems).mockImplementation(
-      (uuid) => ({ items: operations.find((o) => o.uuid === uuid), isLoading: false, error: null } as never),
+      (uuid) =>
+        ({ items: uuid ? operations.find((o) => o.uuid === uuid) : undefined, isLoading: false, error: null } as never),
     );
   });
 

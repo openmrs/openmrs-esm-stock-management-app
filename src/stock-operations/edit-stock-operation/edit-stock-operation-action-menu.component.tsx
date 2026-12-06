@@ -13,11 +13,13 @@ interface EditStockOperationActionMenuProps {
   stockOperation: StockOperationDTO;
   showIcon?: boolean;
   showprops?: boolean;
+  skipFetch?: boolean;
 }
 const EditStockOperationActionMenu: React.FC<EditStockOperationActionMenuProps> = ({
   stockOperation: _stockOperation,
   showIcon = true,
   showprops = true,
+  skipFetch = false,
 }) => {
   const { t } = useTranslation();
 
@@ -31,20 +33,22 @@ const EditStockOperationActionMenu: React.FC<EditStockOperationActionMenuProps> 
     isLoading: isStockOperationLoading,
     items: fetchedStockOperation,
     error: stockOperationError,
-  } = useStockOperationAndItems(_stockOperation?.uuid);
+  } = useStockOperationAndItems(skipFetch ? '' : _stockOperation?.uuid);
+
+  const stockOperation = skipFetch ? _stockOperation : fetchedStockOperation;
 
   const activeOperationType = useMemo(
-    () => operationTypes?.find((op) => op?.operationType === fetchedStockOperation?.operationType),
-    [operationTypes, fetchedStockOperation],
+    () => operationTypes?.find((op) => op?.operationType === stockOperation?.operationType),
+    [operationTypes, stockOperation],
   );
 
   const handleLaunchWorkspace = useCallback(() => {
     launchStockoperationAddOrEditWorkSpace(
       activeOperationType,
-      fetchedStockOperation,
-      fetchedStockOperation?.requisitionStockOperationUuid,
+      stockOperation,
+      stockOperation?.requisitionStockOperationUuid,
     );
-  }, [activeOperationType, fetchedStockOperation]);
+  }, [activeOperationType, stockOperation]);
 
   useEffect(() => {
     if (operationTypesError || stockOperationError) {
@@ -74,7 +78,7 @@ const EditStockOperationActionMenu: React.FC<EditStockOperationActionMenuProps> 
       hasIconOnly={showIcon && !showprops}
       iconDescription={t('editStockOperation', 'Edit stock operation')}
     >
-      {showprops && <span className={styles.operationNumberText}>{fetchedStockOperation?.operationNumber}</span>}
+      {showprops && <span className={styles.operationNumberText}>{stockOperation?.operationNumber}</span>}
     </Button>
   );
 };
