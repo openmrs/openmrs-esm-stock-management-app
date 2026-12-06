@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DataTable,
@@ -25,7 +25,7 @@ import { type StockRule } from '../../../core/api/types/stockItem/StockRule';
 import { useStockItemRules } from './stock-item-rules.resource';
 import AddStockRuleActionButton from './add-stock-rule-button.component';
 import StockRuleActionsMenu from './stock-rule-actions-menu.component';
-import StockRulesFilter from './stock-rules-filter.component';
+import StockRulesFilter, { type StockRuleStatusFilter } from './stock-rules-filter.component';
 import styles from '../../stock-items-table.scss';
 import rulesStyles from './stock-item-rules.scss';
 
@@ -38,6 +38,8 @@ interface StockItemRulesProps {
 
 const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, canEdit = true }) => {
   const { t } = useTranslation();
+  const [selectedLocationUuid, setSelectedLocationUuid] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState<StockRuleStatusFilter>('all');
   const {
     isLoading,
     items,
@@ -49,11 +51,15 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
     mutate,
     setPageSize,
     goTo,
-  } = useStockItemRules({
-    v: ResourceRepresentation.Default,
-    totalCount: true,
-    stockItemUuid: stockItemUuid,
-  });
+  } = useStockItemRules(
+    {
+      v: ResourceRepresentation.Default,
+      totalCount: true,
+      stockItemUuid: stockItemUuid,
+      locationUuid: selectedLocationUuid || undefined,
+    },
+    selectedStatus,
+  );
 
   const handleRefresh = () => {
     void mutate();
@@ -76,18 +82,19 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
       nextActionDate: formatDisplayDate(stockRule?.nextActionDate),
       enabled: stockRule.enabled ? 'Yes' : 'No',
       actions: (
-        <StockRuleActionsMenu data={items[index]} stockItemUuid={items[index].stockItemUuid} onDeleteSuccess={mutate} />
+        <StockRuleActionsMenu data={stockRule} stockItemUuid={stockRule.stockItemUuid} onDeleteSuccess={mutate} />
       ),
     }));
   }, [items, mutate]);
 
-  if (isLoading) {
+  // Keep the table mounted while a location filter loads, so the filters keep their values
+  if (isLoading && !selectedLocationUuid) {
     return <DataTableSkeleton role="progressbar" />;
   }
 
   return (
     <div className={rulesStyles.tableOverride}>
-      <DataTable rows={tableRows} headers={tableHeaders} isSortable useZebraStyles>
+      <DataTable rows={tableRows ?? []} headers={tableHeaders} isSortable useZebraStyles>
         {({ rows, headers, getHeaderProps, getTableProps, getRowProps, onInputChange }) => (
           <TableContainer>
             <TableToolbar
@@ -105,7 +112,19 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
                     alignItems: 'center',
                   }}
                 >
-                  <StockRulesFilter stockItemUuid={stockItemUuid} />
+                  <StockRulesFilter
+                    stockItemUuid={stockItemUuid}
+                    selectedLocationUuid={selectedLocationUuid}
+                    selectedStatus={selectedStatus}
+                    onLocationChange={(locationUuid) => {
+                      setSelectedLocationUuid(locationUuid);
+                      goTo(1);
+                    }}
+                    onStatusChange={(status) => {
+                      setSelectedStatus(status);
+                      goTo(1);
+                    }}
+                  />
                 </div>
                 <TableToolbarMenu>
                   <TableToolbarAction className={rulesStyles.toolbarMenuAction} onClick={handleRefresh}>

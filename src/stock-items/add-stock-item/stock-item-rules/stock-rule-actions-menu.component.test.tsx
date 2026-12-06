@@ -110,6 +110,7 @@ describe('StockRuleActionsMenu', () => {
       'delete-stock-rule-modal',
       expect.objectContaining({
         uuid: stockRule.uuid,
+        ruleName: stockRule.name,
         close: expect.any(Function),
         onConfirmation: expect.any(Function),
       }),

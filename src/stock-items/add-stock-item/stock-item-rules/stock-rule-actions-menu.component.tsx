@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InlineLoading, OverflowMenu, OverflowMenuItem } from '@carbon/react';
 import { showModal, showSnackbar, useWorkspace2Context } from '@openmrs/esm-framework';
+import { extractErrorMessagesFromResponse } from '../../../constants';
 import { type StockRule } from '../../../core/api/types/stockItem/StockRule';
 import { deleteStockRule } from '../../stock-items.resource';
 
@@ -24,6 +25,8 @@ const StockRuleActionsMenu: React.FC<StockRuleActionsMenuProps> = ({ data, stock
     const close = showModal('delete-stock-rule-modal', {
       close: () => close(),
       uuid: data.uuid,
+      // `name` is taken: the framework passes the modal's own name to every modal
+      ruleName: data.name,
       onConfirmation: () => {
         setDeletingRule(true);
         deleteStockRule(data.uuid)
@@ -44,7 +47,7 @@ const StockRuleActionsMenu: React.FC<StockRuleActionsMenuProps> = ({ data, stock
                 title: t('errorDeletingRule', 'Error deleting a rule'),
                 kind: 'error',
                 isLowContrast: true,
-                subtitle: error?.message,
+                subtitle: extractErrorMessagesFromResponse(error).join(', '),
               });
             },
           )
@@ -52,7 +55,7 @@ const StockRuleActionsMenu: React.FC<StockRuleActionsMenuProps> = ({ data, stock
         close();
       },
     });
-  }, [data.uuid, onDeleteSuccess, t]);
+  }, [data.name, data.uuid, onDeleteSuccess, t]);
 
   if (deletingRule) {
     return <InlineLoading />;

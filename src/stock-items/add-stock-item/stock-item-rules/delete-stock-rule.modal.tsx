@@ -6,11 +6,12 @@ import styles from './delete-stock-rule.scss';
 
 interface DeleteStockRuleModalProps {
   uuid?: string;
+  ruleName?: string;
   close: () => void;
   onConfirmation: () => void;
 }
 
-const DeleteStockRuleModal: React.FC<DeleteStockRuleModalProps> = ({ close, onConfirmation, uuid }) => {
+const DeleteStockRuleModal: React.FC<DeleteStockRuleModalProps> = ({ close, onConfirmation, ruleName }) => {
   const { t } = useTranslation();
   const handleCancel = () => close();
   const handleDelete = () => onConfirmation?.();
@@ -22,11 +23,16 @@ const DeleteStockRuleModal: React.FC<DeleteStockRuleModalProps> = ({ close, onCo
       </ModalHeader>
       <ModalBody>
         <p className={styles.bodyText}>
-          {t(
-            'deleteRuleConfirmationText',
-            `Are you sure you want to delete this stock rule? This action can't be undone.`,
-            { encounter: uuid },
-          )}
+          {ruleName
+            ? t(
+                'deleteNamedRuleConfirmationText',
+                "Are you sure you want to delete the stock rule {{name}}? This action can't be undone.",
+                { name: ruleName },
+              )
+            : t(
+                'deleteRuleConfirmationText',
+                `Are you sure you want to delete this stock rule? This action can't be undone.`,
+              )}
         </p>
       </ModalBody>
       <ModalFooter>
