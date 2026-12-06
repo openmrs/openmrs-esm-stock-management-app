@@ -8,7 +8,6 @@ import { type StockOperationType } from '../../core/api/types/stockOperation/Sto
 import { useStockOperationTypes } from '../../stock-lookups/stock-lookups.resource';
 import { launchStockoperationAddOrEditWorkSpace } from '../stock-operation.utils';
 import { getStockOperation, useStockOperationAndItems } from '../stock-operations.resource';
-import useFilteredOperationTypesByRoles from '../stock-operations-forms/hooks/useFilteredOperationTypesByRoles';
 import EditStockOperationActionMenu from './edit-stock-operation-action-menu.component';
 
 vi.mock('../stock-operation.utils', () => ({
@@ -20,17 +19,12 @@ vi.mock('../stock-operations.resource', () => ({
   useStockOperationAndItems: vi.fn(),
 }));
 
-vi.mock('../stock-operations-forms/hooks/useFilteredOperationTypesByRoles', () => ({
-  default: vi.fn(),
-}));
-
 vi.mock('../../stock-lookups/stock-lookups.resource', () => ({
   useStockOperationTypes: vi.fn(),
 }));
 
 const mockGetStockOperation = vi.mocked(getStockOperation);
 const mockUseStockOperationAndItems = vi.mocked(useStockOperationAndItems);
-const mockUseFilteredOperationTypesByRoles = vi.mocked(useFilteredOperationTypesByRoles);
 const mockUseStockOperationTypes = vi.mocked(useStockOperationTypes);
 const mockLaunchWorkspace = vi.mocked(launchStockoperationAddOrEditWorkSpace);
 const mockShowSnackbar = vi.mocked(showSnackbar);
@@ -48,11 +42,6 @@ const stockOperation = {
 describe('EditStockOperationActionMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseFilteredOperationTypesByRoles.mockReturnValue({
-      operationTypes: [receiptType],
-      isLoading: false,
-      error: null,
-    });
     mockUseStockOperationTypes.mockReturnValue({
       types: { results: [receiptType] },
       isLoading: false,
@@ -82,11 +71,11 @@ describe('EditStockOperationActionMenu', () => {
 
   it('opens Receipt when Adjustment is first and operation types have no UUIDs', async () => {
     const adjustmentType = { operationType: 'adjustment', name: 'Adjustment' } as StockOperationType;
-    mockUseFilteredOperationTypesByRoles.mockReturnValue({
-      operationTypes: [adjustmentType, receiptType],
+    mockUseStockOperationTypes.mockReturnValue({
+      types: { results: [adjustmentType, receiptType] },
       isLoading: false,
-      error: null,
-    });
+      error: undefined,
+    } as never);
     render(<EditStockOperationActionMenu stockOperation={stockOperation} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'RCPT-0001' }));
@@ -110,11 +99,11 @@ describe('EditStockOperationActionMenu', () => {
       requisitionStockOperationUuid: 'req-uuid',
     } as StockOperationDTO;
 
-    mockUseFilteredOperationTypesByRoles.mockReturnValue({
-      operationTypes: [issueType],
+    mockUseStockOperationTypes.mockReturnValue({
+      types: { results: [issueType] },
       isLoading: false,
-      error: null,
-    });
+      error: undefined,
+    } as never);
     mockUseStockOperationAndItems.mockReturnValue({
       items: undefined,
       isLoading: false,
@@ -130,29 +119,18 @@ describe('EditStockOperationActionMenu', () => {
     expect(mockLaunchWorkspace).toHaveBeenCalledWith(issueType, fullIssue, 'req-uuid');
   });
 
-  it('falls back to unfiltered operation types when role-scoped types are empty and guards missing types', async () => {
+  it('shows an error snackbar instead of launching when no operation type matches', async () => {
     const user = userEvent.setup();
-    mockUseFilteredOperationTypesByRoles.mockReturnValue({
-      operationTypes: [],
-      isLoading: false,
-      error: null,
-    });
-
-    const { rerender } = render(<EditStockOperationActionMenu stockOperation={stockOperation} />);
-
-    await user.click(screen.getByRole('button', { name: 'RCPT-0001' }));
-    expect(mockLaunchWorkspace).toHaveBeenCalledWith(receiptType, stockOperation, undefined);
-
-    mockLaunchWorkspace.mockClear();
     mockUseStockOperationTypes.mockReturnValue({
       types: { results: [] },
       isLoading: false,
       error: undefined,
     } as never);
 
-    rerender(<EditStockOperationActionMenu stockOperation={stockOperation} />);
+    render(<EditStockOperationActionMenu stockOperation={stockOperation} />);
 
     await user.click(screen.getByRole('button', { name: 'RCPT-0001' }));
+
     expect(mockLaunchWorkspace).not.toHaveBeenCalled();
     expect(mockShowSnackbar).toHaveBeenCalledWith(
       expect.objectContaining({

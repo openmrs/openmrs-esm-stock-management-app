@@ -17,14 +17,16 @@ vi.mock('../stock-operations/stock-operations.resource', () => ({
   useStockOperations: vi.fn(),
   useStockOperationAndItems: vi.fn(),
 }));
-vi.mock('../stock-operations/stock-operations-forms/hooks/useFilteredOperationTypesByRoles', () => ({
-  default: () => ({
+vi.mock('../stock-lookups/stock-lookups.resource', () => ({
+  useStockOperationTypes: () => ({
     isLoading: false,
     error: null,
-    operationTypes: [
-      { uuid: 'receipt-type', name: 'Receipt', operationType: 'receipt' },
-      { uuid: 'issue-type', name: 'Stock Issue', operationType: 'stockissue' },
-    ],
+    types: {
+      results: [
+        { uuid: 'receipt-type', name: 'Receipt', operationType: 'receipt' },
+        { uuid: 'issue-type', name: 'Stock Issue', operationType: 'stockissue' },
+      ],
+    },
   }),
 }));
 

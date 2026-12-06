@@ -7,7 +7,6 @@ import { type StockOperationDTO } from '../../core/api/types/stockOperation/Stoc
 import { useStockOperationTypes } from '../../stock-lookups/stock-lookups.resource';
 import { launchStockoperationAddOrEditWorkSpace } from '../stock-operation.utils';
 import { getStockOperation, useStockOperationAndItems } from '../stock-operations.resource';
-import useFilteredOperationTypesByRoles from '../stock-operations-forms/hooks/useFilteredOperationTypesByRoles';
 import styles from './edit-stock-operation-button.scss';
 
 interface EditStockOperationActionMenuProps {
@@ -28,9 +27,8 @@ const EditStockOperationActionMenu: React.FC<EditStockOperationActionMenuProps> 
   const {
     error: operationTypesError,
     isLoading: isOperationTypesLoading,
-    operationTypes,
-  } = useFilteredOperationTypesByRoles();
-  const { types: allOperationTypes } = useStockOperationTypes();
+    types: { results: operationTypes },
+  } = useStockOperationTypes();
 
   const {
     isLoading: isStockOperationLoading,
@@ -40,11 +38,10 @@ const EditStockOperationActionMenu: React.FC<EditStockOperationActionMenuProps> 
 
   const stockOperation = skipFetch ? _stockOperation : fetchedStockOperation;
 
-  const activeOperationType = useMemo(() => {
-    const matchType = (op?: { operationType?: string }) => op?.operationType === stockOperation?.operationType;
-
-    return operationTypes?.find(matchType) ?? allOperationTypes?.results?.find(matchType);
-  }, [operationTypes, allOperationTypes, stockOperation]);
+  const activeOperationType = useMemo(
+    () => operationTypes?.find((op) => op?.operationType === stockOperation?.operationType),
+    [operationTypes, stockOperation],
+  );
 
   const handleLaunchWorkspace = useCallback(async () => {
     if (!activeOperationType) {
