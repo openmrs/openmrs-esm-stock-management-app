@@ -24,21 +24,19 @@
 // (search, filters, refresh, Add New Rule) always stays in view.
 .tableScrollContainer {
   overflow-x: auto;
+
+  // Carbon sets $layer-accent on thead and $layer on tbody, leaving tr transparent.
+  // Inheriting on tr completes the chain (thead/tbody -> tr -> sticky .actionsCell)
+  // while :where() keeps specificity low so Carbon's zebra, hover, and selected states win.
+  :where(thead > tr, tbody > tr) {
+    background-color: inherit;
+  }
 }
 
 // Keeps the Edit/Delete overflow menu reachable without horizontal
 // scrolling, even while the rest of the row scrolls underneath it.
 .actionsCell {
-  background-color: var(--cds-layer, #f4f4f4);
+  background-color: inherit;
   position: sticky;
   right: 0;
-}
-
-th.actionsCell,
-tr:nth-child(even) .actionsCell {
-  background-color: var(--cds-layer-accent, #e0e0e0);
-}
-
-tr:hover .actionsCell {
-  background-color: var(--cds-layer-hover, #e8e8e8);
 }
