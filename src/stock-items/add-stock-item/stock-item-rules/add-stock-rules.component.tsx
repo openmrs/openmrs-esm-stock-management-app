@@ -130,13 +130,11 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
   };
 
   const onAlertRoleChange = (evt: ChangeEvent<HTMLSelectElement>) => {
-    const selectedAlertRole = rolesData?.results.find((x) => x.display === evt.target.value);
-    setFormModel({ ...formModel, alertRole: selectedAlertRole?.display ?? '' });
+    setFormModel({ ...formModel, alertRole: evt.target.value });
   };
 
   const onMailRoleChange = (evt: ChangeEvent<HTMLSelectElement>) => {
-    const selectedMailRole = rolesData?.results.find((x) => x.display === evt.target.value);
-    setFormModel({ ...formModel, mailRole: selectedMailRole?.display ?? '' });
+    setFormModel({ ...formModel, mailRole: evt.target.value });
   };
 
   const onEnabledChanged = (): void => {
