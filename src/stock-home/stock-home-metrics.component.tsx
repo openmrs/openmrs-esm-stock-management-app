@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErrorState, useConfig } from '@openmrs/esm-framework';
+import { restBaseUrl, useConfig } from '@openmrs/esm-framework';
 import { ResourceRepresentation } from '../core/api/api';
 import { type ConfigObject } from '../config-schema';
+import { useHandleMutate } from '../utils';
 import { useDisposalList } from './useDisposalList';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
 import { useStockInventoryItems } from './stock-home-inventory-items.resource';
@@ -18,6 +19,7 @@ import styles from './stock-home.scss';
 const StockManagementMetrics: React.FC = () => {
   const { t } = useTranslation();
   const config = useConfig<ConfigObject>();
+  const handleMutate = useHandleMutate();
   const { items: inventoryItems, error: inventoryError } = useStockInventory();
   const { items: stockItems, error: stockItemsError } = useStockInventoryItems();
   const { items: disposedItems, error: disposedError } = useDisposalList({
@@ -30,11 +32,9 @@ const StockManagementMetrics: React.FC = () => {
   const { outOfStock, understocked } = getStockLevels(stockItems, inventoryItems, now);
   const expiredItems = disposedItems.filter((item) => getDisposalReasonCategory(item, config) === 'expired');
   const poorQualityItems = disposedItems.filter((item) => getDisposalReasonCategory(item, config) === 'poorQuality');
-  const error = inventoryError || stockItemsError || disposedError;
 
-  if (error) {
-    return <ErrorState headerTitle={t('errorStockMetric', 'Error fetching stock metrics')} error={error} />;
-  }
+  const retryInventory = () => handleMutate(`${restBaseUrl}/stockmanagement/stockitem`);
+  const retryDisposals = () => handleMutate(`${restBaseUrl}/stockmanagement/stockoperation?`);
 
   return (
     <div className={styles.cardContainer}>
@@ -42,11 +42,15 @@ const StockManagementMetrics: React.FC = () => {
         count={{
           expiry6months: sixMonthsExpiryStocks,
         }}
+        error={inventoryError || stockItemsError}
         headerLabel={t('expiringStock', 'Expiring stock')}
         label={t('expiringStock', 'Expiring stock')}
+        onRetry={retryInventory}
         value={expiringItems.length}
       />
       <MetricsCard
+        error={inventoryError || stockItemsError}
+        onRetry={retryInventory}
         label={t('outOfStock', 'Out of stock')}
         headerLabel={t('outOfStock', 'Out of stock')}
         outOfStockCount={{
@@ -59,8 +63,10 @@ const StockManagementMetrics: React.FC = () => {
           expired: expiredItems,
           poorQuality: poorQualityItems,
         }}
+        error={disposedError}
         headerLabel={t('disposedStock', 'Disposed stock')}
         label={t('disposedStock', 'Disposed stock')}
+        onRetry={retryDisposals}
         value={disposedItems.length}
       />
     </div>

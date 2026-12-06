@@ -47,4 +47,13 @@ describe('PackagingUnits', () => {
     expect(within(newRow).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByText('New packaging unit')).toBeInTheDocument();
   });
+
+  it('leaves the new packaging unit pack size empty instead of showing 0', () => {
+    render(<PackagingUnits stockItemUuid="stock-item-uuid" handleTabChange={vi.fn()} />);
+
+    const [, savedRow, newRow] = screen.getAllByRole('row');
+
+    expect(within(savedRow).getByRole('spinbutton')).toHaveValue(10);
+    expect(within(newRow).getByRole('spinbutton')).toHaveValue(null);
+  });
 });

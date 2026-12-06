@@ -17,7 +17,6 @@ export const useHandleMutate = () => {
         (key) =>
           (typeof key === 'string' && key.startsWith(url)) ||
           (Array.isArray(key) && typeof key[0] === 'string' && key[0].startsWith(url)),
-        undefined,
       ),
     [mutate],
   );

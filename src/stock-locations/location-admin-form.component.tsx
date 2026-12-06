@@ -1,27 +1,12 @@
-import React, { useState } from 'react';
+import React, { useMemo } from 'react';
 import { z } from 'zod';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Button,
-  FilterableMultiSelect,
-  FormGroup,
-  InlineNotification,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  Stack,
-  TextInput,
-} from '@carbon/react';
+import { Button, FilterableMultiSelect, ModalBody, ModalFooter, ModalHeader, Stack, TextInput } from '@carbon/react';
 import { getCoreTranslation } from '@openmrs/esm-framework';
 import { useTranslation } from 'react-i18next';
 import { type locationData } from '../stock-items/types';
 import { useLocationTags } from './stock-locations-table.resource';
-import styles from './stock-locations-table.scss';
-
-const LocationAdministrationSchema = z.object({
-  name: z.string().max(255),
-});
 
 interface LocationAdministrationFormProps {
   close: () => void;
@@ -29,10 +14,6 @@ interface LocationAdministrationFormProps {
   handleDeleteBedTag?: () => void;
   headerTitle: string;
   initialData: locationData;
-}
-
-interface ErrorType {
-  message: string;
 }
 
 const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
@@ -43,8 +24,13 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const [showErrorNotification, setShowErrorNotification] = useState(false);
-  const [formStateError, setFormStateError] = useState('');
+  const locationSchema = useMemo(
+    () =>
+      z.object({
+        name: z.string().trim().min(1, t('locationNameRequired', 'Location name is required')).max(255),
+      }),
+    [t],
+  );
 
   // Location tag types
   const { locationTagList: Tags } = useLocationTags();
@@ -56,7 +42,7 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
     formState: { isDirty, isSubmitting },
   } = useForm<locationData>({
     mode: 'all',
-    resolver: zodResolver(LocationAdministrationSchema),
+    resolver: zodResolver(locationSchema),
     defaultValues: {
       name: initialData.name || '',
       tags: initialData.tags || [],
@@ -71,80 +57,53 @@ const LocationAdministrationForm: React.FC<LocationAdministrationFormProps> = ({
       name: formDataFormSubmission.name,
       tags: locationTagsUuid,
     };
-    const result = LocationAdministrationSchema.safeParse(formData);
+    const result = locationSchema.safeParse(formData);
     if (result.success) {
-      setShowErrorNotification(false);
       return handleCreateQuestion(payload);
     }
-  };
-
-  const onError = (error: { [key: string]: ErrorType }) => {
-    setFormStateError(Object.entries(error)[0][1].message);
-    setShowErrorNotification(true);
   };
 
   return (
     <>
       <ModalHeader closeModal={close} title={headerTitle} />
       <ModalBody hasScrollingContent>
-        <form id="stock-location-form" onSubmit={handleSubmit(onSubmit, onError)}>
-          <Stack gap={3}>
-            <FormGroup legendText={''}>
-              <Controller
-                name="name"
-                control={control}
-                rules={{ required: true }}
-                render={({ field, fieldState }) => (
-                  <>
-                    <TextInput
-                      id="location"
-                      labelText={t('locationName', 'Location name')}
-                      placeholder={t('locationPlaceholder', 'Add a location')}
-                      invalidText={fieldState.error?.message}
-                      {...field}
-                    />
-                  </>
-                )}
-              />
-              <div className={styles.loaderContainer}>
-                <Controller
-                  name="tags"
-                  control={control}
-                  render={({ field }) => (
-                    <FilterableMultiSelect
-                      id="tag"
-                      titleText={t('selectTags', 'Select tags')}
-                      helperText={t('selectTagsHelper', 'Select one or more tags for this location')}
-                      items={Tags ?? []}
-                      {...field}
-                      itemToString={(item) => {
-                        if (item && typeof item === 'object' && 'display' in item) {
-                          return (item as { display: string }).display;
-                        }
-                        return '';
-                      }}
-                      selectionFeedback="top-after-reopen"
-                    />
-                  )}
+        <form id="stock-location-form" onSubmit={handleSubmit(onSubmit)}>
+          <Stack gap={5}>
+            <Controller
+              name="name"
+              control={control}
+              render={({ field, fieldState }) => (
+                <TextInput
+                  id="location"
+                  labelText={t('locationName', 'Location name')}
+                  placeholder={t('locationPlaceholder', 'Add a location')}
+                  invalid={!!fieldState.error}
+                  invalidText={fieldState.error?.message}
+                  {...field}
                 />
-              </div>
-            </FormGroup>
-
-            {showErrorNotification && (
-              <InlineNotification
-                lowContrast
-                title={t('error', 'Error')}
-                style={{ minWidth: '100%', margin: '0rem', padding: '0rem' }}
-                role="alert"
-                kind="error"
-                subtitle={
-                  t('pleaseFillField', '{{message}}', {
-                    message: formStateError,
-                  }) + '.'
-                }
-                onClose={() => setShowErrorNotification(false)}
-              />
-            )}
+              )}
+            />
+            <Controller
+              name="tags"
+              control={control}
+              render={({ field }) => (
+                <FilterableMultiSelect
+                  id="tag"
+                  autoAlign
+                  titleText={t('selectTags', 'Select tags')}
+                  helperText={t('selectTagsHelper', 'Select one or more tags for this location')}
+                  items={Tags ?? []}
+                  {...field}
+                  itemToString={(item) => {
+                    if (item && typeof item === 'object' && 'display' in item) {
+                      return (item as { display: string }).display;
+                    }
+                    return '';
+                  }}
+                  selectionFeedback="top-after-reopen"
+                />
+              )}
+            />
           </Stack>
         </form>
       </ModalBody>

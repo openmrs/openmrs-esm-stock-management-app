@@ -12,6 +12,7 @@ import {
 } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
 import { formatDate as formatDisplayDate } from '@openmrs/esm-framework';
+import { parseStockExpiryDate } from '../stock-operations/expiry-date.utils';
 import { type StockInventoryRow } from './stock-home.utils';
 
 interface ExpiredStockModalProps {
@@ -32,7 +33,7 @@ const ExpiredStockModal = ({ closeModal, expiredStock }: ExpiredStockModalProps)
 
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
-    return formatDisplayDate(new Date(dateString), { time: false, noToday: true });
+    return formatDisplayDate(parseStockExpiryDate(dateString), { time: false, noToday: true });
   };
 
   return (

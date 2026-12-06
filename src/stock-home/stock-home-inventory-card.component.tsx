@@ -1,18 +1,38 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@carbon/react';
+import { ActionableNotification, Button } from '@carbon/react';
 import { WarningHex } from '@carbon/react/icons';
-import { showModal } from '@openmrs/esm-framework';
+import { restBaseUrl, showModal } from '@openmrs/esm-framework';
+import { useHandleMutate } from '../utils';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
 import { daysUntil, isExpiringStock } from './stock-home.utils';
 import styles from './stock-home-detail-card.scss';
 
 const StockHomeInventoryCard = () => {
   const { t } = useTranslation();
-  const { items, isLoading } = useStockInventory();
+  const handleMutate = useHandleMutate();
+  const { items, isLoading, error } = useStockInventory();
 
   if (isLoading) {
     return null;
+  }
+
+  // Checked before the data, which SWR keeps from an earlier load when a reload fails.
+  if (error) {
+    return (
+      <ActionableNotification
+        actionButtonLabel={t('tryAgain', 'Try again')}
+        closeOnEscape={false}
+        hasFocus={false}
+        hideCloseButton
+        inline
+        kind="error"
+        lowContrast
+        onActionButtonClick={() => handleMutate(`${restBaseUrl}/stockmanagement/stockitem`)}
+        role="alert"
+        title={t('inventoryAlertsLoadError', "Couldn't load inventory alerts")}
+      />
+    );
   }
 
   const now = new Date();

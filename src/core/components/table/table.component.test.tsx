@@ -43,6 +43,44 @@ describe('DataList', () => {
     expect(screen.queryByRole('cell', { name: 'Item 31' })).not.toBeInTheDocument();
   });
 
+  it('passes a new page size to a server-paged table and goes back to its first page', async () => {
+    const user = userEvent.setup();
+    const goToPage = vi.fn();
+    const onPageSizeChange = vi.fn();
+    const data = Array.from({ length: 10 }, (_, index) => ({ name: `Item ${index + 1}` }));
+    render(
+      <DataList
+        columns={columns}
+        data={data}
+        totalItems={25}
+        goToPage={goToPage}
+        onPageSizeChange={onPageSizeChange}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText(/items per page/i), '20');
+
+    expect(onPageSizeChange).toHaveBeenCalledWith(20);
+    expect(goToPage).toHaveBeenCalledWith(1);
+  });
+
+  it('keeps the page size a server-paged table loaded when it mounts again', () => {
+    const data = Array.from({ length: 20 }, (_, index) => ({ name: `Item ${index + 1}` }));
+    render(
+      <DataList
+        columns={columns}
+        data={data}
+        totalItems={25}
+        goToPage={vi.fn()}
+        onPageSizeChange={vi.fn()}
+        pageSize={20}
+      />,
+    );
+
+    expect(screen.getByRole('cell', { name: 'Item 20' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/items per page/i)).toHaveValue('20');
+  });
+
   it('handles missing and empty data', () => {
     const { rerender } = render(<DataList columns={columns} data={undefined} />);
 
@@ -51,5 +89,40 @@ describe('DataList', () => {
     rerender(<DataList columns={columns} data={[]} />);
 
     expect(screen.getByText('No data to display')).toBeInTheDocument();
+  });
+});
+
+describe('DataList with server paging', () => {
+  const rows = (first: number, count: number) =>
+    Array.from({ length: count }, (_, index) => ({ name: `Item ${first + index}` }));
+
+  it('shows the page the server sent and keeps the pager on the page the parent holds after loading', async () => {
+    const user = userEvent.setup();
+    const goToPage = vi.fn();
+    const { rerender } = render(
+      <DataList columns={columns} data={rows(1, 10)} totalItems={25} goToPage={goToPage} page={1} pageSize={10} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(goToPage).toHaveBeenLastCalledWith(2);
+
+    // The tabs show a skeleton in place of the table while the next page loads
+    rerender(<p>Loading</p>);
+    rerender(
+      <DataList columns={columns} data={rows(11, 10)} totalItems={25} goToPage={goToPage} page={2} pageSize={10} />,
+    );
+    expect(screen.getByRole('cell', { name: 'Item 11' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(goToPage).toHaveBeenLastCalledWith(3);
+  });
+
+  it('shows only the current page when the backend sends every row', () => {
+    render(<DataList columns={columns} data={rows(1, 25)} totalItems={25} goToPage={vi.fn()} page={2} pageSize={10} />);
+
+    expect(screen.getByRole('cell', { name: 'Item 11' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Item 20' })).toBeInTheDocument();
+    expect(screen.queryByRole('cell', { name: 'Item 1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('cell', { name: 'Item 21' })).not.toBeInTheDocument();
   });
 });

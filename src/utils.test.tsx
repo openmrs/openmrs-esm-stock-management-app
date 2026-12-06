@@ -54,4 +54,65 @@ describe('useHandleMutate', () => {
     expect(fetcher).toHaveBeenCalledTimes(3);
     expect(fetcher).toHaveBeenLastCalledWith(['/ws/rest/v1/stockmanagement/stockitem', 'inventory']);
   });
+
+  it('preserves cached data and error state while revalidation is in flight', async () => {
+    let resolveRetry!: (value: string) => void;
+    const retryPromise = new Promise<string>((resolve) => {
+      resolveRetry = resolve;
+    });
+
+    const fetcher = vi
+      .fn<() => Promise<string>>()
+      .mockResolvedValueOnce('initial-data')
+      .mockRejectedValueOnce(new Error('Service Unavailable'))
+      .mockReturnValueOnce(retryPromise);
+
+    let handleMutate: ReturnType<typeof useHandleMutate>;
+    let latestState: { data?: string; error?: Error } = {};
+
+    const TestComponent = () => {
+      const { data, error } = useSWR('/ws/rest/v1/stockmanagement/stockitem?v=default', fetcher, {
+        shouldRetryOnError: false,
+      });
+      latestState = { data, error };
+      handleMutate = useHandleMutate();
+      return null;
+    };
+
+    render(
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <TestComponent />
+      </SWRConfig>,
+    );
+
+    await waitFor(() => expect(latestState.data).toBe('initial-data'));
+
+    // Trigger a failing revalidation so SWR retains stale data alongside the error.
+    let pendingFailedMutate: Promise<unknown>;
+    act(() => {
+      pendingFailedMutate = handleMutate('/ws/rest/v1/stockmanagement/stockitem');
+    });
+    await waitFor(() => expect(latestState.error?.message).toBe('Service Unavailable'));
+    expect(latestState.data).toBe('initial-data');
+    await act(() => pendingFailedMutate);
+
+    // Trigger a retry and verify stale data and error are not cleared while the request is in flight.
+    let pendingRetry: Promise<unknown>;
+    act(() => {
+      pendingRetry = handleMutate('/ws/rest/v1/stockmanagement/stockitem');
+    });
+
+    expect(latestState.data).toBe('initial-data');
+    expect(latestState.error?.message).toBe('Service Unavailable');
+
+    await act(async () => {
+      resolveRetry('refreshed-data');
+      await pendingRetry;
+    });
+
+    await waitFor(() => {
+      expect(latestState.data).toBe('refreshed-data');
+      expect(latestState.error).toBeUndefined();
+    });
+  });
 });
