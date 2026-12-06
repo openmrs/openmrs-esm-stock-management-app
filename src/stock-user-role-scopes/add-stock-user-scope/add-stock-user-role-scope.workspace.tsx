@@ -251,7 +251,11 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
   const onAllLocationsChanged = (event: ChangeEvent<HTMLInputElement>) => {
     setFormModel({
       ...formModel,
-      locations: event.target.checked ? getAllLocations(stockLocations ?? [], formModel?.locations ?? []) : [],
+      locations: event.target.checked
+        ? getAllLocations(stockLocations ?? [], formModel?.locations ?? [])
+        : (formModel?.locations ?? []).filter(
+            (location) => !stockLocations?.some((stockLocation) => stockLocation.id === location.locationUuid),
+          ),
     });
   };
 

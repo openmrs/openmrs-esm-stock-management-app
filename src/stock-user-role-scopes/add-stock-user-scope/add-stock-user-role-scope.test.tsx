@@ -474,4 +474,34 @@ describe('AddStockUserRoleScope group selection', () => {
     ]);
     expect(savedModel?.operationTypes).toHaveLength(1);
   });
+
+  it('preserves unlisted locations when clearing all visible locations in the edit flow', async () => {
+    const user = userEvent.setup();
+    const unlistedLocation = { locationUuid: 'unlisted', locationName: 'Unlisted', enableDescendants: true };
+    const model = {
+      userUuid: 'user-uuid',
+      role: 'Inventory Clerk',
+      enabled: true,
+      permanent: true,
+      operationTypes: [{ operationType: 'receive', operationTypeName: 'Receive' }],
+      locations: [{ locationUuid: 'store', locationName: 'Store', enableDescendants: true }, unlistedLocation],
+    };
+    render(<AddStockUserRoleScope {...mockWorkspace2Props({ model: model as any, editMode: true })} />);
+
+    const allLocations = screen.getByRole('checkbox', { name: 'Select all locations' });
+    await user.click(allLocations);
+    await user.click(allLocations);
+    expect(screen.getByLabelText('Store')).not.toBeChecked();
+    expect(screen.getByLabelText('Pharmacy')).not.toBeChecked();
+
+    await user.click(screen.getByLabelText('Pharmacy'));
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(createOrUpdateUserRoleScope).toHaveBeenCalled());
+    const savedModel = vi.mocked(createOrUpdateUserRoleScope).mock.calls.at(-1)?.[0];
+    expect(savedModel?.locations).toEqual([
+      unlistedLocation,
+      { locationUuid: 'pharmacy', locationName: 'Pharmacy', enableDescendants: false },
+    ]);
+  });
 });
