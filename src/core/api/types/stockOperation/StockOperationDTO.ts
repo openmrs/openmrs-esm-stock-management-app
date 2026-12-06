@@ -33,7 +33,6 @@ export interface StockOperationDTO {
   returnReason: string | null | undefined;
   rejectionReason: string | null | undefined;
   operationType: string | null | undefined;
-  operationTypeUuid?: string | null | undefined;
   operationTypeName: string | null | undefined;
   responsiblePerson: number;
   responsiblePersonUuid: string | null | undefined;

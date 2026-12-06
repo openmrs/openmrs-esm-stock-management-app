@@ -36,7 +36,6 @@ const mockLaunchWorkspace = vi.mocked(launchStockoperationAddOrEditWorkSpace);
 const mockShowSnackbar = vi.mocked(showSnackbar);
 
 const receiptType = {
-  uuid: 'receipt-type-uuid',
   operationType: 'receipt',
   name: 'Receipt',
 } as unknown as StockOperationType;
@@ -44,7 +43,6 @@ const stockOperation = {
   uuid: 'operation-uuid',
   operationNumber: 'RCPT-0001',
   operationType: 'receipt',
-  operationTypeUuid: 'receipt-type-uuid',
 } as unknown as StockOperationDTO;
 
 describe('EditStockOperationActionMenu', () => {
@@ -99,7 +97,6 @@ describe('EditStockOperationActionMenu', () => {
   it('fetches the full operation on click when skipFetch is enabled', async () => {
     const user = userEvent.setup();
     const issueType = {
-      uuid: 'issue-type-uuid',
       operationType: 'stockissue',
       name: 'Stock Issue',
     } as unknown as StockOperationType;
@@ -107,7 +104,6 @@ describe('EditStockOperationActionMenu', () => {
       uuid: 'issue-uuid',
       operationNumber: 'SIS-0001',
       operationType: 'stockissue',
-      operationTypeUuid: 'issue-type-uuid',
     } as unknown as StockOperationDTO;
     const fullIssue = {
       ...listIssue,

@@ -41,9 +41,7 @@ const EditStockOperationActionMenu: React.FC<EditStockOperationActionMenuProps> 
   const stockOperation = skipFetch ? _stockOperation : fetchedStockOperation;
 
   const activeOperationType = useMemo(() => {
-    const matchType = (op?: { uuid?: string; operationType?: string }) =>
-      (stockOperation?.operationTypeUuid && op?.uuid === stockOperation.operationTypeUuid) ||
-      op?.operationType === stockOperation?.operationType;
+    const matchType = (op?: { operationType?: string }) => op?.operationType === stockOperation?.operationType;
 
     return operationTypes?.find(matchType) ?? allOperationTypes?.results?.find(matchType);
   }, [operationTypes, allOperationTypes, stockOperation]);
