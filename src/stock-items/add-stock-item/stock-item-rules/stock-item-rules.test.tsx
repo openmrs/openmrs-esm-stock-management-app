@@ -206,13 +206,75 @@ describe('stock item rules', () => {
         'Rule name is required',
         'Quantity unit is required',
         'Enter a quantity threshold greater than 0',
-        'Alert role is required',
-        'Mail role is required',
+        'Choose an alert role, a mail role or both',
         'Enter a frequency check greater than 0',
         'Enter a notification frequency greater than 0',
       ]) {
         expect(screen.getByText(message)).toBeInTheDocument();
       }
+    });
+
+    it('saves an existing alert-only rule when mailRole is null', async () => {
+      const user = userEvent.setup();
+      vi.mocked(createOrUpdateStockRule).mockResolvedValue({} as never);
+      render(
+        <StockRulesAddOrUpdate
+          {...mockWorkspace2Props({
+            stockItemUuid: 'item-uuid',
+            model: rule({
+              stockItemPackagingUOMUuid: 'box-uuid',
+              alertRole: 'Inventory Manager',
+              mailRole: null,
+            }),
+          })}
+        />,
+      );
+
+      await save(user);
+
+      await waitFor(() => expect(createOrUpdateStockRule).toHaveBeenCalledTimes(1));
+    });
+
+    it('saves an existing mail-only rule when alertRole is null', async () => {
+      const user = userEvent.setup();
+      vi.mocked(createOrUpdateStockRule).mockResolvedValue({} as never);
+      render(
+        <StockRulesAddOrUpdate
+          {...mockWorkspace2Props({
+            stockItemUuid: 'item-uuid',
+            model: rule({
+              stockItemPackagingUOMUuid: 'box-uuid',
+              alertRole: null,
+              mailRole: 'Inventory Manager',
+            }),
+          })}
+        />,
+      );
+
+      await save(user);
+
+      await waitFor(() => expect(createOrUpdateStockRule).toHaveBeenCalledTimes(1));
+    });
+
+    it('blocks saving and shows the translated message when both notification roles are null', async () => {
+      const user = userEvent.setup();
+      render(
+        <StockRulesAddOrUpdate
+          {...mockWorkspace2Props({
+            stockItemUuid: 'item-uuid',
+            model: rule({
+              stockItemPackagingUOMUuid: 'box-uuid',
+              alertRole: null,
+              mailRole: null,
+            }),
+          })}
+        />,
+      );
+
+      await save(user);
+
+      expect(screen.getByText('Choose an alert role, a mail role or both')).toBeInTheDocument();
+      expect(createOrUpdateStockRule).not.toHaveBeenCalled();
     });
 
     it('rejects a threshold that is not greater than 0', async () => {
