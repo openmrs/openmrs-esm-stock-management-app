@@ -277,6 +277,32 @@ describe('stock item rules', () => {
       expect(createOrUpdateStockRule).not.toHaveBeenCalled();
     });
 
+    it('allows clearing one notification role while keeping the other', async () => {
+      const user = userEvent.setup();
+      vi.mocked(createOrUpdateStockRule).mockResolvedValue({} as never);
+      render(
+        <StockRulesAddOrUpdate
+          {...mockWorkspace2Props({
+            stockItemUuid: 'item-uuid',
+            model: rule({
+              stockItemPackagingUOMUuid: 'box-uuid',
+              alertRole: 'Inventory Manager',
+              mailRole: 'Inventory Manager',
+            }),
+          })}
+        />,
+      );
+
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Alert role' }), '');
+      await save(user);
+
+      await waitFor(() =>
+        expect(createOrUpdateStockRule).toHaveBeenCalledWith(
+          expect.objectContaining({ alertRole: '', mailRole: 'Inventory Manager' }),
+        ),
+      );
+    });
+
     it('rejects a threshold that is not greater than 0', async () => {
       const user = userEvent.setup();
       renderForm();
