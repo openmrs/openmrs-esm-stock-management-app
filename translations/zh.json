@@ -116,7 +116,6 @@
   "errorPrintingStockOperation": "打印库存操作错误",
   "errorSavingForm": "保存表单错误",
   "errorSavingUserRoleScope": "保存用户角色范围错误",
-  "errorStockMetric": "库存指标错误",
   "errorUploadingItems": "上传项目错误",
   "evaluationFrequency": "评估频率",
   "executionState": "执行状态",

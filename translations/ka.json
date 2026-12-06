@@ -116,7 +116,6 @@
   "errorPrintingStockOperation": "მარაგის ოპერაციის დაბეჭდვის შეცდომა",
   "errorSavingForm": "ფორმის შენახვის შეცდომა",
   "errorSavingUserRoleScope": "Error Saving user role scope",
-  "errorStockMetric": "მარაგის მეტრიკების გამოთხოვის შეცდომა",
   "errorUploadingItems": "An error occurred uploading stock items",
   "evaluationFrequency": "სიხშირის შემოწმება (წთ)",
   "executionState": "შესრულების სტატუსი",
