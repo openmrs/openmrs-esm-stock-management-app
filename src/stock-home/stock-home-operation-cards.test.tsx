@@ -4,11 +4,16 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { launchWorkspace2 } from '@openmrs/esm-framework';
 import { type StockOperationDTO } from '../core/api/types/stockOperation/StockOperationDTO';
-import { useStockOperationAndItems, useStockOperations } from '../stock-operations/stock-operations.resource';
+import {
+  getStockOperation,
+  useStockOperationAndItems,
+  useStockOperations,
+} from '../stock-operations/stock-operations.resource';
 import StockHomeIssuingCard from './stock-home-issuing-card.component';
 import StockHomeReceivingCard from './stock-home-receiving-card.component';
 
 vi.mock('../stock-operations/stock-operations.resource', () => ({
+  getStockOperation: vi.fn(),
   useStockOperations: vi.fn(),
   useStockOperationAndItems: vi.fn(),
 }));
@@ -54,6 +59,15 @@ describe('Overview Receiving and Issuing cards', () => {
       (uuid) =>
         ({ items: uuid ? operations.find((o) => o.uuid === uuid) : undefined, isLoading: false, error: null } as never),
     );
+    vi.mocked(getStockOperation).mockImplementation(async (uuid) => {
+      const operation = operations.find((o) => o.uuid === uuid);
+      return {
+        data:
+          operation?.operationType === 'stockissue'
+            ? { ...operation, requisitionStockOperationUuid: 'req-uuid' }
+            : operation,
+      } as never;
+    });
   });
 
   it('lists only receipts that are still in progress', () => {
@@ -79,17 +93,23 @@ describe('Overview Receiving and Issuing cards', () => {
   });
 
   it.each([
-    ['Receiving', StockHomeReceivingCard, 'RCPT-0002', 'RCPT-SUBMITTED'],
-    ['Issuing', StockHomeIssuingCard, 'SIS-0004', 'SIS-DISPATCHED'],
-  ])('opens an operation from the %s card by its number', async (_, Card, operationNumber, uuid) => {
-    const user = userEvent.setup();
-    render(<Card />);
+    ['Receiving', StockHomeReceivingCard, 'RCPT-0002', 'RCPT-SUBMITTED', undefined],
+    ['Issuing', StockHomeIssuingCard, 'SIS-0004', 'SIS-DISPATCHED', 'req-uuid'],
+  ])(
+    'opens an operation from the %s card by its number',
+    async (_, Card, operationNumber, uuid, expectedRequisitionUuid) => {
+      const user = userEvent.setup();
+      render(<Card />);
 
-    await user.click(screen.getByRole('button', { name: operationNumber }));
+      await user.click(screen.getByRole('button', { name: operationNumber }));
 
-    expect(launchWorkspace2).toHaveBeenCalledWith(
-      'stock-operation-form-workspace',
-      expect.objectContaining({ stockOperation: expect.objectContaining({ uuid }) }),
-    );
-  });
+      expect(launchWorkspace2).toHaveBeenCalledWith(
+        'stock-operation-form-workspace',
+        expect.objectContaining({
+          stockOperation: expect.objectContaining({ uuid }),
+          stockRequisitionUuid: expectedRequisitionUuid,
+        }),
+      );
+    },
+  );
 });
