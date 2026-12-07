@@ -110,11 +110,11 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
           });
         });
         handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
+        dismissWorkspace?.();
         if (deleted.some((del) => del.status === 'rejected')) {
           return;
         }
         result = resp.data; // Store the response data
-        dismissWorkspace?.();
         showSnackbar({
           isLowContrast: true,
           title: stockOperation

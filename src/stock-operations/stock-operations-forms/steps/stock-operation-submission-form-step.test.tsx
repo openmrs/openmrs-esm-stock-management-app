@@ -279,7 +279,7 @@ describe('deleting lines on save', () => {
     expect(callOrder).toEqual(['update', 'delete']);
   });
 
-  it('stops before dismissing or completing when a line delete fails', async () => {
+  it('dismisses the stale form and stops before completing when a line delete fails', async () => {
     const dismissWorkspace = vi.fn();
     vi.mocked(updateStockOperation).mockResolvedValue({ data: { uuid: 'saved-operation' } } as never);
     vi.mocked(deleteStockOperationItem).mockRejectedValue(new Error('Cannot delete last item'));
@@ -306,7 +306,10 @@ describe('deleting lines on save', () => {
         }),
       ),
     );
-    expect(dismissWorkspace).not.toHaveBeenCalled();
+    expect(dismissWorkspace).toHaveBeenCalledTimes(1);
     expect(launchStockOperationsModal).not.toHaveBeenCalled();
+    expect(showSnackbar).not.toHaveBeenCalledWith(
+      expect.objectContaining({ subtitle: 'Stock operation edited successfully' }),
+    );
   });
 });
