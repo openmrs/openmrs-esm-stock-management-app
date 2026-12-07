@@ -20,7 +20,8 @@ import {
   Tile,
 } from '@carbon/react';
 import { Edit } from '@carbon/react/icons';
-import { isDesktop, restBaseUrl } from '@openmrs/esm-framework';
+import { ErrorState, isDesktop, restBaseUrl, userHasAccess, useSession } from '@openmrs/esm-framework';
+import { TASK_STOCKMANAGEMENT_STOCKITEMS_MUTATE } from '../constants';
 import { useHandleMutate } from '../utils';
 import { getStockItemName, launchAddOrEditStockItemWorkspace } from './stock-item.utils';
 import { ResourceRepresentation } from '../core/api/api';
@@ -40,6 +41,8 @@ interface StockItemsTableProps {
 const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
   const { t } = useTranslation();
   const handleMutate = useHandleMutate();
+  const { user } = useSession();
+  const canMutateStockItems = userHasAccess(TASK_STOCKMANAGEMENT_STOCKITEMS_MUTATE, user);
   const [searchInput, setSearchInput] = useState('');
 
   const handleRefresh = () => {
@@ -49,6 +52,7 @@ const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
   const {
     currentPage,
     currentPageSize,
+    error,
     isDrug,
     isLoading,
     items,
@@ -111,13 +115,17 @@ const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
         header: t('reorderLevel', 'Reorder level'),
         key: 'reorderLevel',
       },
-      {
-        id: 7,
-        header: t('actions', 'Actions'),
-        key: 'actions',
-      },
+      ...(canMutateStockItems
+        ? [
+            {
+              id: 7,
+              header: t('actions', 'Actions'),
+              key: 'actions',
+            },
+          ]
+        : []),
     ],
-    [t],
+    [t, canMutateStockItems],
   );
 
   const stockItemsById = useMemo(() => new Map(items?.map((stockItem) => [stockItem.uuid, stockItem])), [items]);
@@ -140,7 +148,7 @@ const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
         stockItem?.reorderLevelUoMName && stockItem?.reorderLevel
           ? `${stockItem?.reorderLevel?.toLocaleString()} ${stockItem?.reorderLevelUoMName}`
           : '',
-      actions: (
+      actions: canMutateStockItems ? (
         <IconButton
           kind="ghost"
           label={t('editStockItem', 'Edit stock item')}
@@ -151,12 +159,16 @@ const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
         >
           <Edit size={16} />
         </IconButton>
-      ),
+      ) : null,
     }));
-  }, [items, t]);
+  }, [items, t, canMutateStockItems]);
 
   if (isLoading) {
     return <DataTableSkeleton role="progressbar" />;
+  }
+
+  if (error) {
+    return <ErrorState headerTitle={t('errorLoadingStockItems', 'Error loading stock items')} error={error} />;
   }
 
   return (
@@ -188,13 +200,13 @@ const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
                   value={searchInput}
                 />
                 <FilterStockItems filterType={isDrug} changeFilterType={setDrug} />
-                <AddStockItemsBulkImportActionButton />
+                {canMutateStockItems && <AddStockItemsBulkImportActionButton />}
                 <TableToolbarMenu data-testid="stock-items-menu">
                   <TableToolbarAction className={styles.toolbarAction} onClick={handleRefresh}>
                     {t('refresh', 'Refresh')}
                   </TableToolbarAction>
                 </TableToolbarMenu>
-                <AddStockItemActionButton />
+                {canMutateStockItems && <AddStockItemActionButton />}
               </TableToolbarContent>
             </TableToolbar>
             <Table {...getTableProps()}>

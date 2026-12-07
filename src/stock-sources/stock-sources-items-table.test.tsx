@@ -2,6 +2,7 @@ import React from 'react';
 import { vi, describe, it, expect, test, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { renderHook, act, render, screen, waitFor } from '@testing-library/react';
+import { type Session, userHasAccess, useSession } from '@openmrs/esm-framework';
 import { type StockSource } from '../core/api/types/stockOperation/StockSource';
 import { type Concept } from '../core/api/types/concept/Concept';
 import { useConcept } from '../stock-lookups/stock-lookups.resource';
@@ -10,6 +11,8 @@ import StockSourcesItems from './stock-sources-items-table.component';
 
 const mockUseStockSourcesPage = vi.mocked(useStockSourcesPage);
 const mockUseConcept = vi.mocked(useConcept);
+const mockUseSession = vi.mocked(useSession);
+const mockUserHasAccess = vi.mocked(userHasAccess);
 
 vi.mock('./stock-sources-items-table.resource', () => ({
   default: vi.fn(),
@@ -43,6 +46,8 @@ describe('StockSourcesItems', () => {
   };
 
   beforeEach(() => {
+    mockUseSession.mockReturnValue({ user: { uuid: 'current-user' } } as Session);
+    mockUserHasAccess.mockReturnValue(true);
     mockUseConcept.mockReturnValue({
       items: {
         uuid: '1',
@@ -304,6 +309,35 @@ describe('StockSourcesItems', () => {
 
     expect(screen.getByText(/error state/i)).toBeInTheDocument();
     expect(screen.queryByText(/no stock sources to display/i)).not.toBeInTheDocument();
+  });
+
+  test('hides add, edit, and delete controls when the user lacks the mutate privilege', () => {
+    mockUserHasAccess.mockReturnValue(false);
+    mockUseStockSourcesPage.mockReturnValue({
+      items: mockItems.results,
+      isLoading: false,
+      totalItems: 1,
+      tableHeaders: [
+        { id: 1, key: 'name', header: 'Name' },
+        { id: 2, key: 'acronym', header: 'Acronym' },
+        { id: 3, key: 'sourceType', header: 'Source type' },
+        { id: 4, key: 'actions', header: 'Actions' },
+      ],
+      currentPage: 1,
+      pageSizes: [10, 20, 50],
+      goTo: vi.fn(),
+      currentPageSize: 10,
+      setPageSize: vi.fn(),
+      paginatedItems: mockItems.results,
+      error: null,
+    });
+
+    render(<StockSourcesItems />);
+
+    expect(screen.queryByRole('button', { name: /add stock source/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /actions/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/edit stock source/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/delete stock source/i)).not.toBeInTheDocument();
   });
 
   test('pagination works as expected', async () => {

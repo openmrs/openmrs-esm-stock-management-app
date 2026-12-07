@@ -43,6 +43,7 @@
       "name": "operations-db-link",
       "slot": "stock-page-dashboard-slot",
       "component": "stockOperationsLink",
+      "privileges": "App: stockmanagement.stockoperations",
       "meta": {
         "name": "operations",
         "slot": "operations-dashboard-slot",
@@ -61,6 +62,7 @@
       "name": "items-db-link",
       "slot": "stock-page-dashboard-slot",
       "component": "stockItemsLink",
+      "privileges": "App: stockmanagement.stockItems",
       "meta": {
         "name": "items",
         "slot": "items-dashboard-slot",
@@ -98,6 +100,7 @@
       "name": "sources-db-link",
       "slot": "stock-configuration-dashboard-slot",
       "component": "stockSourcesLink",
+      "privileges": "App: stockmanagement.stockSources",
       "meta": {
         "name": "sources",
         "slot": "sources-dashboard-slot",
@@ -140,6 +143,7 @@
       "name": "stock-management-app-menu-item",
       "component": "stockManagementAppMenuItem",
       "slot": "app-menu-slot",
+      "privileges": "App: stockmanagement.dashboard",
       "meta": {
         "name": "Stock Management"
       }
