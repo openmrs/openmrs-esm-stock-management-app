@@ -253,6 +253,7 @@ describe('deleting lines on save', () => {
   });
 
   it('saves the replacement line before deleting the removed sole line', async () => {
+    const user = userEvent.setup();
     const callOrder: Array<string> = [];
     vi.mocked(updateStockOperation).mockImplementation(async () => {
       callOrder.push('update');
@@ -273,13 +274,14 @@ describe('deleting lines on save', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(deleteStockOperationItem).toHaveBeenCalledWith('only-saved-line'));
     expect(callOrder).toEqual(['update', 'delete']);
   });
 
   it('dismisses the stale form and stops before completing when a line delete fails', async () => {
+    const user = userEvent.setup();
     const dismissWorkspace = vi.fn();
     vi.mocked(updateStockOperation).mockResolvedValue({ data: { uuid: 'saved-operation' } } as never);
     vi.mocked(deleteStockOperationItem).mockRejectedValue(new Error('Cannot delete last item'));
@@ -295,7 +297,7 @@ describe('deleting lines on save', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Complete' }));
+    await user.click(screen.getByRole('button', { name: 'Complete' }));
 
     await waitFor(() =>
       expect(showSnackbar).toHaveBeenCalledWith(
