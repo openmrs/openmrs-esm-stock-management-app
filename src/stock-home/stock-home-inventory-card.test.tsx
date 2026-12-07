@@ -6,78 +6,69 @@ import { render, screen } from '@testing-library/react';
 import { restBaseUrl } from '@openmrs/esm-framework';
 import { useHandleMutate } from '../utils';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
-import { useStockInventoryItems } from './stock-home-inventory-items.resource';
 import StockHomeInventoryCard from './stock-home-inventory-card.component';
 
 vi.mock('../utils', () => ({ useHandleMutate: vi.fn() }));
 vi.mock('./stock-home-inventory-expiry.resource', () => ({ useStockInventory: vi.fn() }));
-vi.mock('./stock-home-inventory-items.resource', () => ({ useStockInventoryItems: vi.fn() }));
 
 const mutate = vi.fn();
 const failure = new Error('Service Unavailable');
-const paracetamol = {
-  uuid: 'item-1',
-  drugName: 'Paracetamol 500mg',
-  hasExpiration: true,
-  dispensingUnitName: 'Tablet',
-};
 
-const batch = (batchNo: string, expiresInDays: number) => ({
-  uuid: `batch-${batchNo}`,
-  batchNo,
-  stockItemUuid: paracetamol.uuid,
-  quantity: '20',
+const row = ({
+  batchNumber,
+  expiresInDays,
+  itemName = 'Paracetamol 500mg',
+  expiryNotice = 30,
+}: {
+  batchNumber: string;
+  expiresInDays: number;
+  itemName?: string;
+  expiryNotice?: number;
+}) => ({
+  stockItemUuid: `item-${batchNumber}`,
+  stockBatchUuid: `batch-${batchNumber}`,
+  partyUuid: 'party',
+  partyName: 'Main Pharmacy',
+  batchNumber,
+  quantity: 20,
+  quantityUoM: 'Tablet',
+  quantityFactor: 1,
   expiration: dayjs().add(expiresInDays, 'day').toDate(),
+  itemName,
+  hasExpiration: true,
+  expiryNotice,
+  reorderLevel: 10,
+  reorderLevelUoMFactor: 1,
+  dispensingUnitName: 'Tablet',
 });
 
-const setup = ({
-  items = [paracetamol],
-  batches = [],
-  batchesError,
-  itemsError,
-}: {
-  items?: Array<unknown>;
-  batches?: Array<unknown>;
-  batchesError?: Error;
-  itemsError?: Error;
-} = {}) => {
+const setup = (items: Array<unknown> = [], error?: Error) => {
   vi.mocked(useHandleMutate).mockReturnValue(mutate);
-  vi.mocked(useStockInventoryItems).mockReturnValue({
+  vi.mocked(useStockInventory).mockReturnValue({
     items,
     isLoading: false,
-    error: itemsError,
-  } as unknown as ReturnType<typeof useStockInventoryItems>);
-  vi.mocked(useStockInventory).mockReturnValue({
-    items: batches,
-    isLoading: false,
-    error: batchesError,
+    error,
   } as unknown as ReturnType<typeof useStockInventory>);
   render(<StockHomeInventoryCard />);
 };
 
 describe('StockHomeInventoryCard', () => {
-  it('says there are no alerts, without View All, when no batch expires within 6 months', () => {
-    setup({ batches: [batch('LATER', 400)] });
+  it('says there are no alerts, without View All, when no batch is within its expiry notice period', () => {
+    setup([row({ batchNumber: 'LATER', expiresInDays: 400 })]);
 
     expect(screen.getByText('No inventory alerts to display')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'View All' })).not.toBeInTheDocument();
   });
 
-  it('says there are no alerts when there are stock items but no batches', () => {
+  it('says there are no alerts when there are no batches', () => {
     setup();
 
     expect(screen.getByText('No inventory alerts to display')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'View All' })).not.toBeInTheDocument();
   });
 
-  it('says there are no alerts when there are no stock items', () => {
-    setup({ items: [] });
-
-    expect(screen.getByText('No inventory alerts to display')).toBeInTheDocument();
-  });
-
-  it('lists a batch that expires within 6 months, with View All', () => {
-    setup({ batches: [batch('SOON', 30), batch('LATER', 400)] });
+  it('lists a batch within its expiry notice period, with View All', () => {
+    setup([row({ batchNumber: 'SOON', expiresInDays: 30 }), row({ batchNumber: 'LATER', expiresInDays: 400 })]);
 
     expect(screen.getByText(/SOON/)).toBeInTheDocument();
     expect(screen.queryByText(/LATER/)).not.toBeInTheDocument();
@@ -85,43 +76,52 @@ describe('StockHomeInventoryCard', () => {
     expect(screen.getByRole('button', { name: 'View All' })).toBeInTheDocument();
   });
 
+  it("shows each alert's expiry date as the calendar date the API sends", () => {
+    const expiry = dayjs().add(10, 'day');
+    setup([
+      {
+        ...row({ batchNumber: 'SOON', expiresInDays: 10 }),
+        expiration: `${expiry.format('YYYY-MM-DD')}T00:00:00.000+0000`,
+      },
+    ]);
+
+    expect(screen.getByText(`Expires ${expiry.format('DD-MMM-YYYY')}`)).toBeInTheDocument();
+  });
+
+  it('excludes a batch that expires within 6 months but outside its notice period', () => {
+    setup([row({ batchNumber: 'BEYOND', expiresInDays: 60, expiryNotice: 30 })]);
+
+    expect(screen.getByText('No inventory alerts to display')).toBeInTheDocument();
+    expect(screen.queryByText(/BEYOND/)).not.toBeInTheDocument();
+  });
+
+  it('excludes an already-expired batch', () => {
+    setup([row({ batchNumber: 'PAST', expiresInDays: -5 })]);
+
+    expect(screen.getByText('No inventory alerts to display')).toBeInTheDocument();
+    expect(screen.queryByText(/PAST/)).not.toBeInTheDocument();
+  });
+
   it('names a non-drug item whose batch expires soon', () => {
-    const gloves = { uuid: 'item-2', drugName: null, conceptName: 'Surgical gloves', hasExpiration: true };
-    const glovesBatch = {
-      uuid: 'batch-1',
-      batchNo: 'G1',
-      stockItemUuid: gloves.uuid,
-      quantity: '40',
-      expiration: dayjs().add(30, 'day').toDate(),
-    };
-    setup({ items: [gloves], batches: [glovesBatch] });
+    setup([row({ batchNumber: 'G1', expiresInDays: 30, itemName: 'Surgical gloves' })]);
 
     expect(screen.getByText('Surgical gloves')).toBeInTheDocument();
     expect(screen.getByText(/G1/)).toBeInTheDocument();
   });
 
-  it('shows an error, not the alerts loaded earlier, when the batches fail to load', async () => {
-    setup({ batches: [batch('B1', 30)], batchesError: failure });
+  it('shows an error, not the alerts loaded earlier, when the inventory fails to load', async () => {
+    setup([row({ batchNumber: 'B1', expiresInDays: 30 })], failure);
 
     expect(screen.getByText("Couldn't load inventory alerts")).toBeInTheDocument();
     expect(screen.queryByText(/B1/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'View All' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockbatch?`);
-  });
-
-  it('shows an error when the stock items fail to load', async () => {
-    setup({ batches: [batch('B1', 30)], itemsError: failure });
-
-    expect(screen.getByText("Couldn't load inventory alerts")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockitem?`);
+    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockitem`);
   });
 
   it('keeps the error and Try again when Escape is pressed', async () => {
-    setup({ batchesError: failure });
+    setup([], failure);
 
     screen.getByRole('button', { name: 'Try again' }).focus();
     await userEvent.keyboard('{Escape}');

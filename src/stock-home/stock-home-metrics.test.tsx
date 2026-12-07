@@ -3,58 +3,61 @@ import dayjs from 'dayjs';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { restBaseUrl } from '@openmrs/esm-framework';
+import { restBaseUrl, useConfig } from '@openmrs/esm-framework';
 import { useHandleMutate } from '../utils';
 import { useDisposalList } from './useDisposalList';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
 import { useStockInventoryItems } from './stock-home-inventory-items.resource';
-import useStockList from './useStockList';
 import StockManagementMetrics from './stock-home-metrics.component';
 
 vi.mock('../utils', () => ({ useHandleMutate: vi.fn() }));
 vi.mock('./useDisposalList', () => ({ useDisposalList: vi.fn() }));
 vi.mock('./stock-home-inventory-expiry.resource', () => ({ useStockInventory: vi.fn() }));
 vi.mock('./stock-home-inventory-items.resource', () => ({ useStockInventoryItems: vi.fn() }));
-vi.mock('./useStockList', () => ({ default: vi.fn() }));
 
 const mutate = vi.fn();
 const failure = new Error('Service Unavailable');
 const paracetamol = { uuid: 'item-1', drugName: 'Paracetamol', hasExpiration: true, expiryNotice: 180 };
-const expiringBatch = {
-  uuid: 'batch-1',
-  batchNo: 'B1',
+const expiringRow = {
   stockItemUuid: paracetamol.uuid,
+  stockBatchUuid: 'batch-1',
+  batchNumber: 'B1',
+  itemName: 'Paracetamol',
+  hasExpiration: true,
+  expiryNotice: 180,
+  quantity: 10,
+  quantityFactor: 1,
   expiration: dayjs().add(30, 'day').toDate(),
 };
 
-type Errors = { batches?: Error; items?: Error; stockList?: Error; disposals?: Error };
+type Errors = { inventory?: Error; items?: Error; disposals?: Error };
+type Loading = { inventory?: boolean; disposals?: boolean };
 
-const setup = (errors: Errors = {}) => {
+const setup = (errors: Errors = {}, loading: Loading = {}) => {
+  vi.mocked(useConfig).mockReturnValue({
+    disposalExpiredReasonUuid: 'expired-reason-uuid',
+    disposalPoorQualityReasonUuid: 'poor-quality-reason-uuid',
+  });
   vi.mocked(useHandleMutate).mockReturnValue(mutate);
   vi.mocked(useStockInventory).mockReturnValue({
-    items: [expiringBatch],
-    isLoading: false,
-    error: errors.batches,
+    items: loading.inventory ? [] : [expiringRow],
+    isLoading: Boolean(loading.inventory),
+    error: errors.inventory,
   } as unknown as ReturnType<typeof useStockInventory>);
   vi.mocked(useStockInventoryItems).mockReturnValue({
     items: [paracetamol],
     isLoading: false,
     error: errors.items,
   } as unknown as ReturnType<typeof useStockInventoryItems>);
-  vi.mocked(useStockList).mockReturnValue({
-    stockList: [paracetamol],
-    isLoading: false,
-    error: errors.stockList,
-  } as unknown as ReturnType<typeof useStockList>);
   vi.mocked(useDisposalList).mockReturnValue({
     items: [],
-    isLoading: false,
+    isLoading: Boolean(loading.disposals),
     error: errors.disposals,
   } as unknown as ReturnType<typeof useDisposalList>);
   render(<StockManagementMetrics />);
 };
 
-// Each tile has labels of its own: "In 6 months" (Expiring), "Understocked items" (Out of stock) and "Expired" (Disposed).
+// Each tile has labels of its own: "Within 180 days" (Expiring), "Understocked items" (Out of stock) and "Expired" (Disposed).
 const expectTiles = ({
   expiring,
   outOfStock,
@@ -68,7 +71,7 @@ const expectTiles = ({
     visible
       ? expect(screen.getByText(label)).toBeInTheDocument()
       : expect(screen.queryByText(label)).not.toBeInTheDocument();
-  shown(expiring, 'In 6 months');
+  shown(expiring, 'Within 180 days');
   shown(outOfStock, 'Understocked items');
   shown(disposed, 'Expired');
 };
@@ -81,36 +84,25 @@ describe('StockManagementMetrics', () => {
     expect(screen.queryByText("Couldn't load")).not.toBeInTheDocument();
   });
 
-  it('shows an error instead of the counts on the Expiring stock tile when the batches fail to load', async () => {
-    // SWR keeps the last data when a reload fails, so the hook returns the old batches as well as the error.
-    setup({ batches: failure });
+  it('shows errors on Expiring stock and Out of stock when inventory fails to load, keeping Disposed stock', async () => {
+    setup({ inventory: failure });
 
-    expect(screen.getAllByText("Couldn't load")).toHaveLength(1);
-    expectTiles({ expiring: false, outOfStock: true, disposed: true });
+    expect(screen.getAllByText("Couldn't load")).toHaveLength(2);
+    expectTiles({ expiring: false, outOfStock: false, disposed: true });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockbatch?`);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0]);
+    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockitem`);
     expect(mutate).toHaveBeenCalledTimes(1);
   });
 
-  it('shows an error on the Expiring stock tile when the stock items fail to load', async () => {
+  it('shows errors on Expiring stock and Out of stock when stock items fail to load', async () => {
     setup({ items: failure });
 
-    expect(screen.getAllByText("Couldn't load")).toHaveLength(1);
-    expectTiles({ expiring: false, outOfStock: true, disposed: true });
+    expect(screen.getAllByText("Couldn't load")).toHaveLength(2);
+    expectTiles({ expiring: false, outOfStock: false, disposed: true });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockitem?`);
-  });
-
-  it('shows an error on the Out of stock tile only when the item list fails to load', async () => {
-    setup({ stockList: failure });
-
-    expect(screen.getAllByText("Couldn't load")).toHaveLength(1);
-    expectTiles({ expiring: true, outOfStock: false, disposed: true });
-
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockitem?`);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Try again' })[1]);
+    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockitem`);
   });
 
   it('shows an error on the Disposed stock tile only when the operations fail to load', async () => {
@@ -120,7 +112,21 @@ describe('StockManagementMetrics', () => {
     expectTiles({ expiring: true, outOfStock: true, disposed: false });
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockoperation?`);
+    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockoperation`);
+  });
+
+  it('shows Expiring stock and Out of stock as loading until the inventory balances arrive', () => {
+    setup({}, { inventory: true });
+
+    expect(screen.getAllByText('Loading')).toHaveLength(2);
+    expectTiles({ expiring: false, outOfStock: false, disposed: true });
+  });
+
+  it('shows Disposed stock as loading until the operations arrive', () => {
+    setup({}, { disposals: true });
+
+    expect(screen.getAllByText('Loading')).toHaveLength(1);
+    expectTiles({ expiring: true, outOfStock: true, disposed: false });
   });
 
   it('keeps the error and Try again on a tile when Escape is pressed', async () => {

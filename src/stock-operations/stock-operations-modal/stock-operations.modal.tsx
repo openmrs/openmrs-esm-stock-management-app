@@ -111,6 +111,8 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ title, requ
         });
         closeModal();
         handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
+        // Actions can change stock balances, which the Overview caches under stock item keys
+        handleMutate(`${restBaseUrl}/stockmanagement/stockitem`);
       },
       (err) => {
         setIsApproving(false);
