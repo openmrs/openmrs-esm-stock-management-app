@@ -1,7 +1,6 @@
 import { type LocationType } from './LocationType';
 
 export interface StockOperationType {
-  uuid?: string;
   name: string;
   operationType: string;
   hasSource: boolean;

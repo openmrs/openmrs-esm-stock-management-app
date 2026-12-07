@@ -23,32 +23,28 @@ vi.mock('../stock-lookups/stock-lookups.resource', () => ({
     error: null,
     types: {
       results: [
-        { uuid: 'receipt-type', name: 'Receipt', operationType: 'receipt' },
-        { uuid: 'issue-type', name: 'Stock Issue', operationType: 'stockissue' },
+        { name: 'Receipt', operationType: 'receipt' },
+        { name: 'Stock Issue', operationType: 'stockissue' },
       ],
     },
   }),
 }));
 
 const statuses = ['NEW', 'SUBMITTED', 'RETURNED', 'DISPATCHED', 'COMPLETED', 'CANCELLED', 'REJECTED'];
-const operationsOfType = (operationType: string, prefix: string, operationTypeUuid: string) =>
+const operationsOfType = (operationType: string, prefix: string) =>
   statuses.map(
     (status, index) =>
       ({
         uuid: `${prefix}-${status}`,
         operationNumber: `${prefix}-000${index + 1}`,
         operationType,
-        operationTypeUuid,
         status,
         sourceName: 'Main Store',
         destinationName: 'Main Pharmacy',
         stockOperationItems: [{ stockItemName: `Item of ${status}`, stockItemPackagingUOMName: 'Tablet', quantity: 5 }],
       } as unknown as StockOperationDTO),
   );
-const operations = [
-  ...operationsOfType('receipt', 'RCPT', 'receipt-type'),
-  ...operationsOfType('stockissue', 'SIS', 'issue-type'),
-];
+const operations = [...operationsOfType('receipt', 'RCPT'), ...operationsOfType('stockissue', 'SIS')];
 
 describe('Overview Receiving and Issuing cards', () => {
   beforeEach(() => {

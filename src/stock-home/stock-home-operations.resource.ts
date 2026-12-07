@@ -5,7 +5,6 @@ import { type PageableResult } from '../core/api/types/PageableResult';
 import { type StockOperationDTO } from '../core/api/types/stockOperation/StockOperationDTO';
 import { type OperationType } from '../core/api/types/stockOperation/StockOperationType';
 import { type StockOperationFilter } from '../stock-operations/stock-operations.resource';
-import { useStockOperationTypes } from '../stock-lookups/stock-lookups.resource';
 
 const PAGE_SIZE = 100;
 type StockOperationResponse = FetchResponse<PageableResult<StockOperationDTO>> | StockOperationDTO[];
@@ -42,22 +41,17 @@ export function useStockOperationsByType(
   status?: string,
   fetchAll = false,
 ) {
-  const { types, isLoading: operationTypesLoading, error: operationTypesError } = useStockOperationTypes();
-  const operationTypeUuid = types.results?.find((type) => type.operationType === operationType)?.uuid;
-  const effectiveFilter: StockOperationFilter & { operationTypeUuid?: string } = {
+  const effectiveFilter: StockOperationFilter = {
     ...filter,
     v: filter.v ?? ResourceRepresentation.Full,
     totalCount: true,
-    operationTypeUuid,
+    operationType,
     status: status ?? filter.status,
   };
-  const url = operationTypeUuid
-    ? `${restBaseUrl}/stockmanagement/stockoperation${toQueryParams(effectiveFilter)}`
-    : null;
-  const swrKey = url ? (fetchAll ? [url, 'all'] : url) : null;
-  const fetcher = url
-    ? () => (fetchAll ? fetchAllStockOperations(effectiveFilter) : openmrsFetch<PageableResult<StockOperationDTO>>(url))
-    : null;
+  const url = `${restBaseUrl}/stockmanagement/stockoperation${toQueryParams(effectiveFilter)}`;
+  const swrKey = fetchAll ? [url, 'all'] : url;
+  const fetcher = () =>
+    fetchAll ? fetchAllStockOperations(effectiveFilter) : openmrsFetch<PageableResult<StockOperationDTO>>(url);
   const { data, error, isLoading } = useSWR<StockOperationResponse>(swrKey, fetcher);
   const items = Array.isArray(data) ? data : data?.data?.results ?? [];
   const totalCount = Array.isArray(data) ? data.length : data?.data?.totalCount ?? 0;
@@ -65,7 +59,7 @@ export function useStockOperationsByType(
   return {
     items,
     totalCount,
-    isLoading: operationTypesLoading || isLoading,
-    error: operationTypesError || error,
+    isLoading,
+    error,
   };
 }

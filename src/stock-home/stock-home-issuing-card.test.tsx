@@ -34,7 +34,7 @@ describe('StockHomeIssuingCard', () => {
 
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(mockHandleMutate).toHaveBeenCalledWith(expect.stringMatching(/\/stockmanagement\/stockoperation$/));
+    expect(mockHandleMutate).toHaveBeenCalledWith(expect.stringMatching(/\/stockmanagement\/stockoperation\?$/));
   });
 
   it('keeps the error and Try again when Escape is pressed', async () => {

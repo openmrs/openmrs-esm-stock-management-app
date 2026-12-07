@@ -33,8 +33,8 @@ const StockHomeIssuingCard = () => {
         inline
         kind="error"
         lowContrast
-        // The un-suffixed prefix refreshes the operations list and the operation types it depends on
-        onActionButtonClick={() => handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`)}
+        // The trailing "?" keeps the retry to the operations list
+        onActionButtonClick={() => handleMutate(`${restBaseUrl}/stockmanagement/stockoperation?`)}
         role="alert"
         title={t('issuedStockLoadError', "Couldn't load issued stock")}
       />
