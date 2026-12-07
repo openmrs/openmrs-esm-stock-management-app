@@ -2,7 +2,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionableNotification, Button } from '@carbon/react';
 import { ResourceRepresentation } from '../core/api/api';
-import { DocumentExport } from '@carbon/react/icons';
 import { restBaseUrl, showModal } from '@openmrs/esm-framework';
 import EditStockOperationActionMenu from '../stock-operations/edit-stock-operation/edit-stock-operation-action-menu.component';
 import { useStockIssuing } from './stock-home-issuing.resource';
@@ -78,10 +77,6 @@ const StockHomeIssuingCard = () => {
     <>
       {flattenedItemsToDisplay?.map((item, index) => (
         <div className={styles.card} key={index}>
-          <div className={styles.colorLineGreen} />
-          <div className={styles.icon}>
-            <DocumentExport size={40} color={'#198038'} />
-          </div>
           <div className={styles.cardText}>
             {/* Opens the operation */}
             <EditStockOperationActionMenu

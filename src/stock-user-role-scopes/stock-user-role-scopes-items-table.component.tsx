@@ -16,17 +16,14 @@ import {
   TableHeader,
   TableRow,
   TableToolbar,
-  TableToolbarAction,
   TableToolbarContent,
-  TableToolbarMenu,
   TableToolbarSearch,
   Tag,
   Tile,
 } from '@carbon/react';
-import { ErrorState, isDesktop, restBaseUrl, userHasAccess, useLayoutType, useSession } from '@openmrs/esm-framework';
+import { ErrorState, isDesktop, userHasAccess, useLayoutType, useSession } from '@openmrs/esm-framework';
 import { formatDisplayDate } from '../core/utils/datetimeUtils';
 import { parseStockExpiryDate } from '../stock-operations/expiry-date.utils';
-import { useHandleMutate } from '../utils';
 import { ResourceRepresentation } from '../core/api/api';
 import { TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE } from '../constants';
 import { type UserRoleScope } from '../core/api/types/identity/UserRoleScope';
@@ -172,17 +169,11 @@ function ScopeDetails({ scope }: ScopeDetailsProps) {
 
 function StockUserRoleScopesItems() {
   const { t } = useTranslation();
-  const handleMutate = useHandleMutate();
   const currentUser = useSession();
   const canMutateUserRoleScopes = userHasAccess(TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE, currentUser.user);
   const layout = useLayoutType();
   const { types: operationTypes } = useStockOperationTypes();
   const totalOperationTypes = operationTypes?.results?.length ?? 0;
-
-  const handleRefresh = () => {
-    handleMutate(`${restBaseUrl}/stockmanagement/userrolescope`);
-  };
-
   const { items, totalItems, currentPage, pageSizes, goTo, currentPageSize, setPageSize, isLoading, error } =
     useStockUserRoleScopesPage({
       v: ResourceRepresentation.Default,
@@ -295,106 +286,103 @@ function StockUserRoleScopesItems() {
             >
               <TableToolbarContent className={styles.toolbarContent}>
                 <TableToolbarSearch persistent onChange={onInputChange} />
-                <TableToolbarMenu>
-                  <TableToolbarAction className={styles.toolbarAction} onClick={handleRefresh}>
-                    {t('refresh', 'Refresh')}
-                  </TableToolbarAction>
-                </TableToolbarMenu>
                 {canMutateUserRoleScopes && <AddStockUserRoleScopeActionButton />}
               </TableToolbarContent>
             </TableToolbar>
-            <Table {...getTableProps()}>
-              <TableHead>
-                <TableRow>
-                  <TableExpandHeader />
-                  {headers.map(
-                    (header: any) =>
-                      header.key !== 'details' && (
-                        <TableHeader
-                          {...getHeaderProps({
-                            header,
-                            isSortable: header.isSortable,
+            {rows.length > 0 ? (
+              <Table {...getTableProps()}>
+                <TableHead>
+                  <TableRow>
+                    <TableExpandHeader />
+                    {headers.map(
+                      (header: any) =>
+                        header.key !== 'details' && (
+                          <TableHeader
+                            {...getHeaderProps({
+                              header,
+                              isSortable: header.isSortable,
+                            })}
+                            className={isDesktop(layout) ? styles.desktopHeader : styles.tabletHeader}
+                            key={`${header.key}`}
+                          >
+                            {header.header?.content ?? header.header}
+                          </TableHeader>
+                        ),
+                    )}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {rows.map((row: any) => {
+                    const scope = scopesById.get(row.id);
+                    const props = getRowProps({ row });
+                    const expandedRowProps = getExpandedRowProps({ row });
+                    return (
+                      <React.Fragment key={row.id}>
+                        <TableExpandRow className={isDesktop(layout) ? styles.desktopRow : styles.tabletRow} {...props}>
+                          {row.cells.map((cell: any) => {
+                            if (cell?.info?.header === 'locations' && scope) {
+                              return (
+                                <TableCell key={cell.id}>
+                                  <LocationsSummary
+                                    locations={scope.locations ?? []}
+                                    onShowMore={() => !row.isExpanded && expandRow(row.id)}
+                                  />
+                                </TableCell>
+                              );
+                            }
+                            if (cell?.info?.header === 'stockOperations' && scope) {
+                              return (
+                                <TableCell key={cell.id}>
+                                  <OperationsSummary
+                                    names={operationNames(scope)}
+                                    onShowMore={() => !row.isExpanded && expandRow(row.id)}
+                                    totalOperationTypes={totalOperationTypes}
+                                  />
+                                </TableCell>
+                              );
+                            }
+                            return <TableCell key={cell.id}>{cell.value}</TableCell>;
                           })}
-                          className={isDesktop(layout) ? styles.desktopHeader : styles.tabletHeader}
-                          key={`${header.key}`}
-                        >
-                          {header.header?.content ?? header.header}
-                        </TableHeader>
-                      ),
-                  )}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map((row: any) => {
-                  const scope = scopesById.get(row.id);
-                  const props = getRowProps({ row });
-                  const expandedRowProps = getExpandedRowProps({ row });
-                  return (
-                    <React.Fragment key={row.id}>
-                      <TableExpandRow className={isDesktop(layout) ? styles.desktopRow : styles.tabletRow} {...props}>
-                        {row.cells.map((cell: any) => {
-                          if (cell?.info?.header === 'locations' && scope) {
-                            return (
-                              <TableCell key={cell.id}>
-                                <LocationsSummary
-                                  locations={scope.locations ?? []}
-                                  onShowMore={() => !row.isExpanded && expandRow(row.id)}
-                                />
-                              </TableCell>
-                            );
-                          }
-                          if (cell?.info?.header === 'stockOperations' && scope) {
-                            return (
-                              <TableCell key={cell.id}>
-                                <OperationsSummary
-                                  names={operationNames(scope)}
-                                  onShowMore={() => !row.isExpanded && expandRow(row.id)}
-                                  totalOperationTypes={totalOperationTypes}
-                                />
-                              </TableCell>
-                            );
-                          }
-                          return <TableCell key={cell.id}>{cell.value}</TableCell>;
-                        })}
-                      </TableExpandRow>
-                      <TableExpandedRow {...expandedRowProps} colSpan={headers.length + 1}>
-                        {row.isExpanded && scope ? <ScopeDetails scope={scope} /> : null}
-                      </TableExpandedRow>
-                    </React.Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-            {rows.length === 0 ? (
+                        </TableExpandRow>
+                        <TableExpandedRow {...expandedRowProps} colSpan={headers.length + 1}>
+                          {row.isExpanded && scope ? <ScopeDetails scope={scope} /> : null}
+                        </TableExpandedRow>
+                      </React.Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            ) : (
               <div className={styles.tileContainer}>
                 <Tile className={styles.tile}>
                   <div className={styles.tileContent}>
                     <p className={styles.content}>
                       {t('noStockUserRoleScopesToDisplay', 'No stock user role scopes to display')}
                     </p>
-                    <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
                   </div>
                 </Tile>
               </div>
-            ) : null}
+            )}
           </TableContainer>
         )}
       </DataTable>
-      <Pagination
-        page={currentPage}
-        pageSize={currentPageSize}
-        pageSizes={pageSizes}
-        totalItems={totalItems}
-        onChange={({ pageSize, page }) => {
-          if (pageSize !== currentPageSize) {
-            setPageSize(pageSize);
-          }
-          if (page !== currentPage) {
-            goTo(page);
-          }
-        }}
-        className={styles.paginationOverride}
-      />
+      {totalItems > 0 && (
+        <Pagination
+          page={currentPage}
+          pageSize={currentPageSize}
+          pageSizes={pageSizes}
+          totalItems={totalItems}
+          onChange={({ pageSize, page }) => {
+            if (pageSize !== currentPageSize) {
+              setPageSize(pageSize);
+            }
+            if (page !== currentPage) {
+              goTo(page);
+            }
+          }}
+          className={styles.paginationOverride}
+        />
+      )}
     </div>
   );
 }

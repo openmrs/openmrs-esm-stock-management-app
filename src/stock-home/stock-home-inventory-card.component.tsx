@@ -1,7 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionableNotification, Button } from '@carbon/react';
-import { WarningHex } from '@carbon/react/icons';
 import { restBaseUrl, showModal } from '@openmrs/esm-framework';
 import { useHandleMutate } from '../utils';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
@@ -57,10 +56,6 @@ const StockHomeInventoryCard = () => {
     <>
       {itemsToDisplay.map((item, index) => (
         <div className={styles.card} key={`${item.stockItemUuid}-${item.stockBatchUuid}-${index}`}>
-          <div className={styles.colorLineRed} />
-          <div className={styles.icon}>
-            <WarningHex size={40} color={'#DA1E28'} />
-          </div>
           <div className={styles.cardText}>
             <p>{t('expiringStock', 'Expiring stock')}</p>
             <p>
