@@ -82,6 +82,8 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
               uuid:
                 item.uuid.startsWith('new-item-') || (!stockOperation && isStockIssueOperation) ? undefined : item.uuid, // Remove uuid for newly inserted items and stock issue items derived from requisition to avoid foreign key constraint lookup error
             })),
+            // Keep removed lines in the update payload so StockOperationDTOValidator accepts the update before deleteStockOperationItem voids them.
+            ...itemsToDelete.map(({ uuid }) => ({ uuid })),
           ],
         };
         // Save the update first so replacement lines are persisted before deleting old lines (the backend rejects deleting the last remaining line).

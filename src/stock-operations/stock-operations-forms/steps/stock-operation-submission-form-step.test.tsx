@@ -278,6 +278,12 @@ describe('deleting lines on save', () => {
 
     await waitFor(() => expect(deleteStockOperationItem).toHaveBeenCalledWith('only-saved-line'));
     expect(callOrder).toEqual(['update', 'delete']);
+    expect(updateStockOperation).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        stockOperationItems: [expect.objectContaining({ uuid: undefined }), { uuid: 'only-saved-line' }],
+      }),
+    );
   });
 
   it('dismisses the stale form and stops before completing when a line delete fails', async () => {

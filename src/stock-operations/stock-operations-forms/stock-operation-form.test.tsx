@@ -559,7 +559,10 @@ describe('StockOperationForm editing a saved receipt', () => {
       expect(updateStockOperation).toHaveBeenCalledWith(
         receipt,
         expect.objectContaining({
-          stockOperationItems: [expect.objectContaining({ uuid: 'receipt-line-2', batchNo: 'BATCH-002' })],
+          stockOperationItems: [
+            expect.objectContaining({ uuid: 'receipt-line-2', batchNo: 'BATCH-002' }),
+            { uuid: 'receipt-line-1' },
+          ],
         }),
       ),
     );
