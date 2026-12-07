@@ -547,7 +547,7 @@ describe('StockOperationForm editing a saved receipt', () => {
     const firstLine = screen.getByRole('row', { name: /BATCH-001/ });
     await user.click(within(firstLine).getByRole('button', { name: 'Delete' }));
 
-    expect(screen.queryByRole('row', { name: /BATCH-001/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('row', { name: /BATCH-001/ })).not.toBeInTheDocument());
     expect(screen.getByRole('row', { name: /BATCH-002/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save line' })).not.toBeInTheDocument();
 
