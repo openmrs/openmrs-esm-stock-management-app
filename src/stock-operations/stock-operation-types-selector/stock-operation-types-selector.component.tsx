@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 import useSWRImmutable from 'swr/immutable';
-import { ButtonSkeleton, OverflowMenu, OverflowMenuItem } from '@carbon/react';
-import { OverflowMenuVertical } from '@carbon/react/icons';
+import { ButtonSkeleton, MenuButton, MenuItem } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
 import { openmrsFetch, restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
 import { TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE } from '../../constants';
@@ -59,35 +58,11 @@ const StockOperationTypesSelector = () => {
   if (error) return null;
 
   return visibleOperationTypes.length ? (
-    <OverflowMenu
-      renderIcon={() => (
-        <>
-          Start New&nbsp;&nbsp;
-          <OverflowMenuVertical size={16} />
-        </>
-      )}
-      menuOffset={{ top: 0, left: -100 }}
-      style={{
-        backgroundColor: '#007d79',
-        backgroundImage: 'none',
-        color: '#fff',
-        minHeight: '1rem',
-        padding: '.95rem !important',
-        width: '8rem',
-        marginRight: '0.5rem',
-        whiteSpace: 'nowrap',
-      }}
-    >
+    <MenuButton kind="primary" label={t('startNew', 'Start new')} menuAlignment="bottom-end" size="lg">
       {visibleOperationTypes.map((operation) => (
-        <OverflowMenuItem
-          key={operation.operationType}
-          itemText={operation.name}
-          onClick={() => {
-            handleSelect(operation);
-          }}
-        />
+        <MenuItem key={operation.operationType} label={operation.name} onClick={() => handleSelect(operation)} />
       ))}
-    </OverflowMenu>
+    </MenuButton>
   ) : null;
 };
 
