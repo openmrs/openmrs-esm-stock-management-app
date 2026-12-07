@@ -116,7 +116,6 @@
   "errorPrintingStockOperation": "Error printing stock operation",
   "errorSavingForm": "Error al guardar el formulario",
   "errorSavingUserRoleScope": "Error Saving user role scope",
-  "errorStockMetric": "Error de métrica de inventario",
   "errorUploadingItems": "Se produjo un error al cargar artículos en stock.",
   "evaluationFrequency": "Frecuencia de Evaluación (Minutos)",
   "executionState": "Execution State",

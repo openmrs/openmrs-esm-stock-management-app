@@ -116,7 +116,6 @@
   "errorPrintingStockOperation": "Fehler beim Drucken eines Bestandsvorgangs",
   "errorSavingForm": "Fehler beim Speichern des Formulars",
   "errorSavingUserRoleScope": "Fehler beim Speichern des Benutzerrollenbereichs",
-  "errorStockMetric": "Fehler beim Abrufen der Lagerkennzahlen",
   "errorUploadingItems": "Beim Hochladen der Lagerartikel ist ein Fehler aufgetreten",
   "evaluationFrequency": "Häufigkeitsprüfung (Minuten)",
   "executionState": "Ausführungsstatus",
