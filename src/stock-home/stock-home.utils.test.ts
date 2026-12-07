@@ -12,6 +12,9 @@ import { type StockItemInventory } from '../core/api/types/stockItem/StockItemIn
 
 const now = new Date('2026-01-01T00:00:00.000Z');
 
+// The REST API sends batch expiry dates as ISO strings at midnight in the server's timezone
+const apiExpiryDate = (isoString: string) => isoString as unknown as Date;
+
 function makeStockItem(overrides: Partial<StockItemDTO> = {}) {
   return {
     uuid: 'stock-item',
@@ -148,8 +151,8 @@ describe('expiry helpers', () => {
   });
 
   it('treats a batch expiring today as expired in both the expiry alerts and the stock levels', () => {
-    const noon = new Date('2026-01-01T12:00:00.000Z');
-    const row = makeInventoryRow({ quantity: 5, expiration: new Date('2026-01-01T00:00:00.000Z') });
+    const noon = new Date(2026, 0, 1, 12);
+    const row = makeInventoryRow({ quantity: 5, expiration: apiExpiryDate('2026-01-01T00:00:00.000+0000') });
 
     expect(isExpiringStock(row, noon)).toBe(false);
     expect(isExpiringWithinSixMonths(row, noon)).toBe(false);
@@ -157,8 +160,8 @@ describe('expiry helpers', () => {
   });
 
   it('includes a batch expiring tomorrow in the expiry alerts and the stock levels', () => {
-    const noon = new Date('2026-01-01T12:00:00.000Z');
-    const row = makeInventoryRow({ quantity: 5, expiration: new Date('2026-01-02T00:00:00.000Z') });
+    const noon = new Date(2026, 0, 1, 12);
+    const row = makeInventoryRow({ quantity: 5, expiration: apiExpiryDate('2026-01-02T00:00:00.000+0000') });
 
     expect(isExpiringStock(row, noon)).toBe(true);
     expect(getStockLevels([makeStockItem({ reorderLevel: null })], [row], noon).outOfStock).toHaveLength(0);

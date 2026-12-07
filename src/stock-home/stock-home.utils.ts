@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import { type ConfigObject } from '../config-schema';
 import { type StockItemDTO } from '../core/api/types/stockItem/StockItem';
 import { type StockItemInventory } from '../core/api/types/stockItem/StockItemInventory';
+import { parseStockExpiryDate } from '../stock-operations/expiry-date.utils';
 
 const SIX_MONTHS_IN_DAYS = 180;
 
@@ -47,7 +48,7 @@ export function daysUntil(date: Date | string | null | undefined, now = new Date
     return null;
   }
 
-  return dayjs(date).startOf('day').diff(dayjs(now).startOf('day'), 'day');
+  return dayjs(parseStockExpiryDate(date)).startOf('day').diff(dayjs(now).startOf('day'), 'day');
 }
 
 // Like the backend, treats a batch as expired from the start of its expiry date
