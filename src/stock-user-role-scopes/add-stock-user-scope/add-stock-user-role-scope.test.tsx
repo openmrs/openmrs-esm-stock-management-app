@@ -452,6 +452,7 @@ describe('AddStockUserRoleScope group selection', () => {
   it('preserves existing descendant settings when selecting all in the edit flow', async () => {
     const user = userEvent.setup();
     const model = {
+      uuid: 'scope-uuid',
       userUuid: 'user-uuid',
       role: 'Inventory Clerk',
       enabled: true,
@@ -459,7 +460,7 @@ describe('AddStockUserRoleScope group selection', () => {
       operationTypes: [{ operationType: 'receive', operationTypeName: 'Receive' }],
       locations: [{ locationUuid: 'store', locationName: 'Store', enableDescendants: true }],
     };
-    render(<AddStockUserRoleScope {...mockWorkspace2Props({ model: model as any, editMode: true })} />);
+    renderForm(model as unknown as UserRoleScope);
 
     const allLocations = screen.getByRole('checkbox', { name: 'Select all locations' });
     expect((allLocations as HTMLInputElement).indeterminate).toBe(true);
@@ -479,6 +480,7 @@ describe('AddStockUserRoleScope group selection', () => {
     const user = userEvent.setup();
     const unlistedLocation = { locationUuid: 'unlisted', locationName: 'Unlisted', enableDescendants: true };
     const model = {
+      uuid: 'scope-uuid',
       userUuid: 'user-uuid',
       role: 'Inventory Clerk',
       enabled: true,
@@ -486,7 +488,7 @@ describe('AddStockUserRoleScope group selection', () => {
       operationTypes: [{ operationType: 'receive', operationTypeName: 'Receive' }],
       locations: [{ locationUuid: 'store', locationName: 'Store', enableDescendants: true }, unlistedLocation],
     };
-    render(<AddStockUserRoleScope {...mockWorkspace2Props({ model: model as any, editMode: true })} />);
+    renderForm(model as unknown as UserRoleScope);
 
     const allLocations = screen.getByRole('checkbox', { name: 'Select all locations' });
     await user.click(allLocations);
