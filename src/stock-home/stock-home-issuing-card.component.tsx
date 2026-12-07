@@ -4,6 +4,7 @@ import { ActionableNotification, Button } from '@carbon/react';
 import { ResourceRepresentation } from '../core/api/api';
 import { DocumentExport } from '@carbon/react/icons';
 import { restBaseUrl, showModal } from '@openmrs/esm-framework';
+import EditStockOperationActionMenu from '../stock-operations/edit-stock-operation/edit-stock-operation-action-menu.component';
 import { useStockIssuing } from './stock-home-issuing.resource';
 import StockOperationStatusTag from '../stock-operations/stock-operation-status-tag/stock-operation-status-tag.component';
 import styles from './stock-home-detail-card.scss';
@@ -51,6 +52,7 @@ const StockHomeIssuingCard = () => {
 
     // Assuming you are using some properties from 'stock' in your code
     const formattedStockItems = stockItems.map((stock, stockIndex) => ({
+      operation: item,
       status: item?.status,
       sourceName: item?.sourceName,
       destinationName: item?.destinationName,
@@ -81,6 +83,14 @@ const StockHomeIssuingCard = () => {
             <DocumentExport size={40} color={'#198038'} />
           </div>
           <div className={styles.cardText}>
+            {/* Opens the operation */}
+            <EditStockOperationActionMenu
+              className={styles.operationNumberButton}
+              stockOperation={item.operation}
+              showIcon={false}
+              showprops
+              skipFetch
+            />
             <div className={styles.statusLine}>
               <StockOperationStatusTag status={item?.status} />
               <span>

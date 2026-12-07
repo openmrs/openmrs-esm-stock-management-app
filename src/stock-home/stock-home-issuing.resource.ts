@@ -15,6 +15,10 @@ const OPEN_STOCK_OPERATION_STATUSES = [
   StockOperationStatusReturned,
 ].join(',');
 
+// A stock issue is still in progress until it's completed, cancelled or rejected. A dispatched issue
+// hasn't been received yet.
+const IN_PROGRESS_STATUSES = ['NEW', 'SUBMITTED', 'RETURNED', 'DISPATCHED'];
+
 export function useStockIssuing(filter: StockOperationFilter) {
   return useStockOperationsByType(filter, OperationType.STOCK_ISSUE_OPERATION_TYPE, OPEN_STOCK_OPERATION_STATUSES);
 }

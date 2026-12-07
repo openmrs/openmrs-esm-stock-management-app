@@ -15,6 +15,9 @@ const OPEN_STOCK_OPERATION_STATUSES = [
   StockOperationStatusReturned,
 ].join(',');
 
+// A receipt is still in progress until it's completed, cancelled or rejected
+const IN_PROGRESS_STATUSES = ['NEW', 'SUBMITTED', 'RETURNED'];
+
 export function useStockReceiving(filter: StockOperationFilter) {
   return useStockOperationsByType(filter, OperationType.RECEIPT_OPERATION_TYPE, OPEN_STOCK_OPERATION_STATUSES);
 }
