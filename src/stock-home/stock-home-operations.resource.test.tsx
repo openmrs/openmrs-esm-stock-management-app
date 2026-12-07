@@ -51,11 +51,10 @@ describe('useStockOperationsByType', () => {
   it('uses an all-pages request for disposal counts', () => {
     renderHook(() => useStockOperationsByType({}, OperationType.DISPOSED_OPERATION_TYPE, 'COMPLETED', true));
 
-    const [requestUrl, marker] = mockedUseSWR.mock.calls.at(-1)?.[0] as [string, string];
+    const swrKey = mockedUseSWR.mock.calls.at(-1)?.[0] as [string, string];
 
-    expect(marker).toBe('all');
-    expect(requestUrl).toContain('/stockmanagement/stockoperation?');
-    expect(requestUrl).toContain('operationTypeUuid=disposed-uuid');
-    expect(requestUrl).toContain('status=COMPLETED');
+    expect(swrKey).toEqual([expect.stringContaining('/stockmanagement/stockoperation?'), 'all']);
+    expect(swrKey[0]).toContain('operationTypeUuid=disposed-uuid');
+    expect(swrKey[0]).toContain('status=COMPLETED');
   });
 });

@@ -53,9 +53,7 @@ describe('ExpiredStockModal', () => {
     render(
       <ExpiredStockModal
         closeModal={vi.fn()}
-        expiredStock={[
-          { drugName: 'Paracetamol', batchNo: 'B1', quantity: 5, expiration: '2026-01-15T00:00:00.000+0000' },
-        ]}
+        expiredStock={[{ ...expiredStock[0], expiration: '2026-01-15T00:00:00.000+0000' as unknown as Date }]}
       />,
     );
 

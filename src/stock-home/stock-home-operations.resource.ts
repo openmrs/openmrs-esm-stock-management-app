@@ -44,7 +44,7 @@ export function useStockOperationsByType(
 ) {
   const { types, isLoading: operationTypesLoading, error: operationTypesError } = useStockOperationTypes();
   const operationTypeUuid = types.results?.find((type) => type.operationType === operationType)?.uuid;
-  const effectiveFilter: StockOperationFilter = {
+  const effectiveFilter: StockOperationFilter & { operationTypeUuid?: string } = {
     ...filter,
     v: filter.v ?? ResourceRepresentation.Full,
     totalCount: true,
