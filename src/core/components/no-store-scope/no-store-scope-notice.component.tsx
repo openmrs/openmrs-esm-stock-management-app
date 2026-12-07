@@ -5,6 +5,7 @@ import { navigate, useSession, userHasAccess } from '@openmrs/esm-framework';
 import {
   APP_STOCKMANAGEMENT_STOCKOPERATIONS,
   APP_STOCKMANAGEMENT_USERROLESCOPES,
+  TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE,
   TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE,
 } from '../../../constants';
 import { useStockManagementSession } from '../../../stock-lookups/stock-lookups.resource';
@@ -26,7 +27,11 @@ export function useLacksStockOperationsScope() {
     !isLoading &&
     !error &&
     Array.isArray(privilegeScopes) &&
-    !privilegeScopes.some((scope) => scope.privilege === APP_STOCKMANAGEMENT_STOCKOPERATIONS);
+    !privilegeScopes.some(
+      (scope) =>
+        scope.privilege === APP_STOCKMANAGEMENT_STOCKOPERATIONS ||
+        scope.privilege === TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE,
+    );
 
   return {
     canViewOperations,

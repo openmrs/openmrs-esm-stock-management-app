@@ -2,7 +2,11 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { type Session, useSession, userHasAccess } from '@openmrs/esm-framework';
-import { APP_STOCKMANAGEMENT_STOCKITEMS, APP_STOCKMANAGEMENT_STOCKOPERATIONS } from '../constants';
+import {
+  APP_STOCKMANAGEMENT_STOCKITEMS,
+  APP_STOCKMANAGEMENT_STOCKOPERATIONS,
+  TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE,
+} from '../constants';
 import { type PrivilegeScope } from '../core/api/types/identity/PriviledgeScope';
 import { useStockManagementSession } from '../stock-lookups/stock-lookups.resource';
 import StockOperationsComponent from './stock-operations.component';
@@ -69,6 +73,19 @@ describe('StockOperationsComponent', () => {
   it('preserves the operations table for a scoped read-only user', () => {
     mockUseStockManagementSession.mockReturnValue({
       privilegeScopes: [{ privilege: APP_STOCKMANAGEMENT_STOCKOPERATIONS } as PrivilegeScope],
+      isLoading: false,
+      error: undefined,
+    });
+
+    render(<StockOperationsComponent />);
+
+    expect(screen.getByTestId('stock-operations-table')).toBeInTheDocument();
+    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+  });
+
+  it('preserves the operations table for a user whose only operations scope grants mutate', () => {
+    mockUseStockManagementSession.mockReturnValue({
+      privilegeScopes: [{ privilege: TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE } as PrivilegeScope],
       isLoading: false,
       error: undefined,
     });
