@@ -8,6 +8,7 @@ import {
   openingStockOperationTypeMock,
   receiptOperationTypeMock,
   stockIssueOperationtypeMock,
+  tranferOutOperationTypeMock,
 } from '@mocks';
 import { type Party } from '../../core/api/types/Party';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
@@ -474,5 +475,67 @@ describe('StockOperationForm editing a saved receipt', () => {
     await user.click(screen.getByText(/stock items/i));
 
     expect(screen.getByRole('row', { name: /BATCH-001/ })).toHaveTextContent('31/12/2027');
+  });
+});
+
+describe('StockOperationForm with more than one main store', () => {
+  const mainStores = [
+    { uuid: 'main-store-uuid', name: 'Main Store' },
+    { uuid: 'second-main-store-uuid', name: 'Second Main Store' },
+  ] as Party[];
+  const otherParties = [{ uuid: 'other-party-uuid', name: 'Other Party' }] as Party[];
+
+  beforeEach(() => {
+    mockUseStockOperationAndItems.mockReturnValue({ items: undefined, isLoading: false, error: null });
+    mockUseConfig.mockReturnValue({ autoPopulateResponsiblePerson: true, mainStoreLocationTag: 'Main Store' });
+    mockUseSession.mockReturnValue({
+      authenticated: true,
+      sessionId: 'test-session-id',
+      user: { uuid: 'test-user-uuid' },
+    } as ReturnType<typeof useSession>);
+  });
+
+  it.each([
+    [
+      'To',
+      'From',
+      receiptOperationTypeMock,
+      { destinationParties: mainStores, destinationTags: ['Main Store'], sourceParties: otherParties },
+    ],
+    [
+      'From',
+      'To',
+      tranferOutOperationTypeMock,
+      { sourceParties: mainStores, sourceTags: ['Main Store'], destinationParties: otherParties },
+    ],
+  ])('keeps the main store chosen as %s', async (label, otherLabel, stockOperationType, partiesBySide) => {
+    const user = userEvent.setup();
+    mockUseParties.mockReturnValue({
+      destinationPartiesFilter: () => true,
+      destinationTags: [],
+      error: undefined,
+      isLoading: false,
+      mutate: vi.fn(),
+      parties: [...mainStores, ...otherParties],
+      sourcePartiesFilter: () => true,
+      sourceTags: [],
+      ...partiesBySide,
+    });
+    render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType })} />);
+
+    expect(screen.getByRole('combobox', { name: label })).toHaveValue('Main Store');
+
+    await user.click(screen.getByRole('combobox', { name: label }));
+    await user.click(screen.getByRole('option', { name: 'Second Main Store' }));
+    // The other location is still empty, so Next shows an error
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    expect(screen.getByRole('combobox', { name: label })).toHaveValue('Second Main Store');
+
+    await user.click(screen.getByRole('combobox', { name: otherLabel }));
+    await user.click(screen.getByRole('option', { name: 'Other Party' }));
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    // Going back mounts the details step again
+    await user.click(await screen.findByRole('button', { name: /previous/i }));
+    expect(screen.getByRole('combobox', { name: label })).toHaveValue('Second Main Store');
   });
 });

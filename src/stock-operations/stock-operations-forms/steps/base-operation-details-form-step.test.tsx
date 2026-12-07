@@ -1,7 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render } from '@testing-library/react';
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
 import { useConfig } from '@openmrs/esm-framework';
 import { requisitionOperationTypeMock } from '@mocks';
@@ -61,46 +60,5 @@ describe('BaseOperationDetailsFormStep', () => {
 
     expect(form.getValues('sourceUuid')).toBeUndefined();
     expect(form.getValues('destinationUuid')).toBeUndefined();
-  });
-
-  it.each([
-    ['sourceUuid', 'From'],
-    ['destinationUuid', 'To'],
-  ] as const)("keeps the user's choice of main store in %s when the form re-renders", async (fieldName, label) => {
-    const user = userEvent.setup();
-    const mainStores = [
-      { uuid: 'main-store-uuid', name: 'Main Store' },
-      { uuid: 'second-main-store-uuid', name: 'Second Main Store' },
-    ];
-    vi.mocked(useParties).mockReturnValue({
-      sourceTags: ['Central Store'],
-      destinationTags: ['Central Store'],
-      sourceParties: mainStores,
-      destinationParties: mainStores,
-      isLoading: false,
-      error: undefined,
-    } as never);
-
-    let form: UseFormReturn<StockOperationItemDtoSchema>;
-    const Wrapper = () => {
-      form = useForm<StockOperationItemDtoSchema>({ defaultValues: { sourceUuid: '', destinationUuid: '' } });
-      return (
-        <FormProvider {...form}>
-          <BaseOperationDetailsFormStep stockOperationType={stockOperationType} />
-        </FormProvider>
-      );
-    };
-    const { rerender } = render(<Wrapper />);
-    expect(form.getValues(fieldName)).toBe('main-store-uuid');
-
-    await user.click(screen.getByRole('combobox', { name: label }));
-    await user.click(screen.getByRole('option', { name: 'Second Main Store' }));
-    expect(form.getValues(fieldName)).toBe('second-main-store-uuid');
-
-    // A parent re-render, such as when a field's validation error changes, gives useFormContext a new object
-    rerender(<Wrapper />);
-
-    expect(form.getValues(fieldName)).toBe('second-main-store-uuid');
-    expect(screen.getByRole('combobox', { name: label })).toHaveValue('Second Main Store');
   });
 });
