@@ -116,7 +116,6 @@
   "errorPrintingStockOperation": "Error printing stock operation",
   "errorSavingForm": "ቅጽ መቆርጣት ስህተት",
   "errorSavingUserRoleScope": "የተጠቃሚ ሚና ድርጊት መቆርጣት ስህተት",
-  "errorStockMetric": "Error fetching stock metrics",
   "errorUploadingItems": "የአክሲዮን ንጥሎችን በመስቀል ላይ ስህተት ተፈጥሯል።",
   "evaluationFrequency": "የእንቅስቃሴ እንደምን ተግባር (ደቂቀ ደቂቀ)",
   "executionState": "Execution State",
