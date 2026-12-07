@@ -1,7 +1,8 @@
-import React, { useId, useMemo } from 'react';
-import { ArrowLeft, ArrowRight, Edit, TrashCan } from '@carbon/react/icons';
+import React, { useCallback, useId, useMemo } from 'react';
+import { Edit, TrashCan } from '@carbon/react/icons';
 import {
   Button,
+  ButtonSet,
   DataTable,
   InlineNotification,
   Table,
@@ -29,6 +30,7 @@ import StockOperationItemBatchNoCell from './stock-operation-item-batch-no-cell.
 import StockOperationItemCell from './stock-operation-item-cell.component';
 import StockoperationItemExpiryCell from './stock-operation-item-expiry-cell.component';
 import { type CustomTableHeader } from '../../../core/components/table/types';
+import formStyles from '../stock-operation-form.scss';
 import styles from './stock-operation-items-form-step.scc.scss';
 
 type StockOperationItemsFormStepProps = {
@@ -52,6 +54,19 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
   const form = useFormContext<StockOperationItemDtoSchema>();
   const observableOperationItems = form.watch('stockOperationItems');
   const itemsError = form.formState.errors.stockOperationItems;
+
+  const handleRemoveItem = useCallback(
+    (indexToRemove: number) => {
+      const items = (form.getValues('stockOperationItems') ?? []) as BaseStockOperationItemFormData[];
+      const remainingItems = items.filter((_, itemIndex) => itemIndex !== indexToRemove);
+      form.setValue(
+        'stockOperationItems',
+        remainingItems as [BaseStockOperationItemFormData, ...BaseStockOperationItemFormData[]],
+        { shouldValidate: true, shouldDirty: true },
+      );
+    },
+    [form],
+  );
   const detailLabels: Record<string, string> = {
     batchNo: t('batchNo', 'Batch number'),
     stockBatchUuid: t('batchNo', 'Batch number'),
@@ -183,11 +198,12 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
         ),
         purchasePrice: purchasePrice,
         actions: (
-          <>
+          <div className={styles.actions}>
             <Button
               type="button"
               size="sm"
               className="submitButton clear-padding-margin"
+              hasIconOnly
               iconDescription={t('edit', 'Edit')}
               kind="ghost"
               renderIcon={Edit}
@@ -199,18 +215,28 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
               type="button"
               size="sm"
               className="submitButton clear-padding-margin"
+              hasIconOnly
               iconDescription={t('delete', 'Delete')}
               kind="ghost"
               renderIcon={TrashCan}
+              tooltipAlignment="end"
               onClick={() => {
-                onLaunchItemsForm?.(item);
+                handleRemoveItem(index);
               }}
             />
-          </>
+          </div>
         ),
       };
     });
-  }, [availabilityPartyUuid, observableOperationItems, onLaunchItemsForm, stockOperationType, t, uniqueId]);
+  }, [
+    availabilityPartyUuid,
+    handleRemoveItem,
+    observableOperationItems,
+    onLaunchItemsForm,
+    stockOperationType,
+    t,
+    uniqueId,
+  ]);
 
   // An invalid step shows its errors above the table and on the lines
   const handleNext = async () => {
@@ -223,8 +249,8 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
   const headerTitle = t('stockOperationItems', 'Stock operation items');
 
   return (
-    <div style={{ margin: '10px' }}>
-      <div className={styles.tableContainer}>
+    <div className={formStyles.step}>
+      <div className={formStyles.grid}>
         <div className={styles.heading}>
           <h4>{headerTitle}</h4>
         </div>
@@ -302,24 +328,19 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
             </TableContainer>
           )}
         </DataTable>
-        <div className={styles.btnSet}>
-          {typeof onNext === 'function' && (
-            <Button kind="primary" onClick={handleNext} renderIcon={ArrowRight}>
-              {t('nextButton', 'Next')}
-            </Button>
-          )}
-          {typeof onPrevious === 'function' && (
-            <Button
-              kind="secondary"
-              onClick={onPrevious}
-              renderIcon={ArrowLeft}
-              hasIconOnly
-              data-testid="previous-btn"
-              iconDescription={t('previousButton', 'Previous')}
-            />
-          )}
-        </div>
       </div>
+      <ButtonSet className={formStyles.buttonSet}>
+        {typeof onPrevious === 'function' && (
+          <Button className={formStyles.button} kind="secondary" onClick={onPrevious} data-testid="previous-btn">
+            {t('previousButton', 'Previous')}
+          </Button>
+        )}
+        {typeof onNext === 'function' && (
+          <Button className={formStyles.button} kind="primary" onClick={handleNext}>
+            {t('nextButton', 'Next')}
+          </Button>
+        )}
+      </ButtonSet>
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import React, { type ChangeEvent, type FC, useEffect, useMemo } from 'react';
 import {
   Button,
+  ButtonSet,
   Column,
   ComboBox,
   DatePicker,
@@ -10,7 +11,6 @@ import {
   TextArea,
   TextInput,
 } from '@carbon/react';
-import { ArrowRight } from '@carbon/react/icons';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ErrorState, useConfig, useSession } from '@openmrs/esm-framework';
@@ -70,13 +70,12 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
     }
   };
 
-  // initialize location fields
+  // Prefill a new operation's location with the first main store, unless one has been chosen
   useEffect(() => {
-    // Prefill default locaton with current location if is a new operation
     if (!stockOperation && stockOperationType.operationType !== OperationType.STOCK_ISSUE_OPERATION_TYPE) {
       if (stockOperationType?.hasSource) {
         const shouldLockSource = sourceTags.length === 1 && sourceTags[0] === mainStoreLocationTag;
-        if (shouldLockSource && sourceParties?.length) {
+        if (shouldLockSource && sourceParties?.length && !form.getValues('sourceUuid')) {
           const party = sourceParties[0];
           form.setValue('sourceUuid', party.uuid);
         }
@@ -84,7 +83,7 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
 
       if (stockOperationType?.hasDestination) {
         const shouldLockDestination = destinationTags.length === 1 && destinationTags[0] === mainStoreLocationTag;
-        if (shouldLockDestination && destinationParties?.length) {
+        if (shouldLockDestination && destinationParties?.length && !form.getValues('destinationUuid')) {
           const party = destinationParties[0];
           form.setValue('destinationUuid', party.uuid);
         }
@@ -117,112 +116,74 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
     );
 
   return (
-    <Stack gap={4} className={styles.grid}>
-      <div className={styles.heading}>
-        <h4>{`${stockOperationType.name} ${t('details', 'Details')}`}</h4>
-      </div>
-      <Column>
-        <Controller
-          control={form.control}
-          name="operationDate"
-          render={({ field, fieldState: { error } }) => (
-            <DatePicker
-              readOnly={field.disabled}
-              datePickerType="single"
-              locale={getDatePickerLocale(session?.locale)}
-              className={styles.datePickerInput}
-              {...field}
-              value={field.value}
-              dateFormat={DATE_PICKER_CONTROL_FORMAT}
-              onChange={([newDate]) => {
-                field.onChange(newDate);
-              }}
-            >
-              <DatePickerInput
-                id={`operationDate-input`}
-                placeholder={DATE_PICKER_FORMAT}
-                labelText={`${t('operationDate', 'Operation Date')} (${DATE_PICKER_FORMAT})`}
-                invalid={!!error?.message}
-                invalidText={error?.message}
-                size="lg"
-              />
-            </DatePicker>
-          )}
-        />
-      </Column>
-      {stockOperation?.operationNumber && (
-        <TextInput
-          id="operationNoLbl"
-          value={stockOperation?.operationNumber}
-          readOnly={true}
-          labelText={t('operationNumber', 'Operation Number')}
-        />
-      )}
-      <Column>
-        <Controller
-          control={form.control}
-          name="sourceUuid"
-          render={({ field, fieldState: { error } }) => (
-            <ComboBox
-              titleText={
-                isStockIssueOperation
-                  ? t('source', 'Source')
-                  : stockOperationType?.hasDestination || stockOperation?.destinationUuid
-                  ? t('from', 'From')
-                  : t('location', 'Location')
-              }
-              readOnly={field.disabled}
-              name={'sourceUuid'}
-              id={'sourceUuid'}
-              size="lg"
-              items={sourceParties}
-              onChange={(data: { selectedItem: Party }) => {
-                field.onChange(data.selectedItem?.uuid);
-              }}
-              selectedItem={sourceParties.find((p) => p.uuid === field.value)}
-              itemToString={(item?: Party) => (item && item?.name ? `${item?.name}` : '')}
-              shouldFilterItem={() => true}
-              placeholder={
-                stockOperationType.hasDestination || stockOperation?.destinationUuid
-                  ? t('chooseASource', 'Choose a source')
-                  : t('chooseALocation', 'Choose a location')
-              }
-              ref={field.ref}
-              invalid={!!error?.message}
-              invalidText={error?.message}
-            />
-          )}
-        />
-      </Column>
-      {(stockOperationType.hasDestination || stockOperation?.destinationUuid) && (
+    <div className={styles.step}>
+      <Stack gap={4} className={styles.grid}>
+        <div className={styles.heading}>
+          <h4>{`${stockOperationType.name} ${t('details', 'Details')}`}</h4>
+        </div>
         <Column>
           <Controller
             control={form.control}
-            name="destinationUuid"
+            name="operationDate"
+            render={({ field, fieldState: { error } }) => (
+              <DatePicker
+                readOnly={field.disabled}
+                datePickerType="single"
+                locale={getDatePickerLocale(session?.locale)}
+                className={styles.datePickerInput}
+                {...field}
+                value={field.value}
+                dateFormat={DATE_PICKER_CONTROL_FORMAT}
+                onChange={([newDate]) => {
+                  field.onChange(newDate);
+                }}
+              >
+                <DatePickerInput
+                  id={`operationDate-input`}
+                  placeholder={DATE_PICKER_FORMAT}
+                  labelText={`${t('operationDate', 'Operation Date')} (${DATE_PICKER_FORMAT})`}
+                  invalid={!!error?.message}
+                  invalidText={error?.message}
+                />
+              </DatePicker>
+            )}
+          />
+        </Column>
+        {stockOperation?.operationNumber && (
+          <TextInput
+            id="operationNoLbl"
+            value={stockOperation?.operationNumber}
+            readOnly={true}
+            labelText={t('operationNumber', 'Operation Number')}
+          />
+        )}
+        <Column>
+          <Controller
+            control={form.control}
+            name="sourceUuid"
             render={({ field, fieldState: { error } }) => (
               <ComboBox
-                readOnly={field.disabled}
                 titleText={
                   isStockIssueOperation
-                    ? t('destination', 'Destination')
-                    : stockOperationType?.hasSource || stockOperation?.atLocationUuid
-                    ? t('to', 'To')
+                    ? t('source', 'Source')
+                    : stockOperationType?.hasDestination || stockOperation?.destinationUuid
+                    ? t('from', 'From')
                     : t('location', 'Location')
                 }
-                name={'destinationUuid'}
-                id={'destinationUuid'}
-                size="lg"
-                items={destinationParties}
+                readOnly={field.disabled}
+                name={'sourceUuid'}
+                id={'sourceUuid'}
+                items={sourceParties}
                 onChange={(data: { selectedItem: Party }) => {
                   field.onChange(data.selectedItem?.uuid);
                 }}
-                selectedItem={destinationParties.find((p) => p.uuid === field.value)}
+                selectedItem={sourceParties.find((p) => p.uuid === field.value)}
                 itemToString={(item?: Party) => (item && item?.name ? `${item?.name}` : '')}
                 shouldFilterItem={() => true}
                 placeholder={
-                  stockOperationType?.hasSource || stockOperation?.atLocationUuid
-                    ? t('chooseADestination', 'Choose a destination')
-                    : t('location', 'Location')
+                  stockOperationType.hasDestination || stockOperation?.destinationUuid
+                    ? t('chooseASource', 'Choose a source')
+                    : t('chooseALocation', 'Choose a location')
                 }
                 ref={field.ref}
                 invalid={!!error?.message}
@@ -231,43 +192,80 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
             )}
           />
         </Column>
-      )}
-      <UsersSelector />
-      {operationTypePermision.requiresStockAdjustmentReason && (
-        <Column>
-          <StockOperationReasonSelector stockOperationType={stockOperationType?.operationType} />
-        </Column>
-      )}
-      <Column>
-        <Controller
-          control={form.control}
-          name="remarks"
-          render={({ field, fieldState: { error } }) => (
-            <TextArea
-              {...field}
-              readOnly={field.disabled}
-              disabled={false}
-              maxCount={250}
-              onChange={(e: ChangeEvent<HTMLTextAreaElement>) => {
-                field.onChange(e.target.value);
-              }}
-              placeholder={t('enterRemarksPlaceholder', 'Enter remarks...')}
-              id={'remarks'}
-              labelText={t('remarks', 'Remarks')}
-              invalid={!!error?.message}
-              invalidText={error?.message}
+        {(stockOperationType.hasDestination || stockOperation?.destinationUuid) && (
+          <Column>
+            <Controller
+              control={form.control}
+              name="destinationUuid"
+              render={({ field, fieldState: { error } }) => (
+                <ComboBox
+                  readOnly={field.disabled}
+                  titleText={
+                    isStockIssueOperation
+                      ? t('destination', 'Destination')
+                      : stockOperationType?.hasSource || stockOperation?.atLocationUuid
+                      ? t('to', 'To')
+                      : t('location', 'Location')
+                  }
+                  name={'destinationUuid'}
+                  id={'destinationUuid'}
+                  items={destinationParties}
+                  onChange={(data: { selectedItem: Party }) => {
+                    field.onChange(data.selectedItem?.uuid);
+                  }}
+                  selectedItem={destinationParties.find((p) => p.uuid === field.value)}
+                  itemToString={(item?: Party) => (item && item?.name ? `${item?.name}` : '')}
+                  shouldFilterItem={() => true}
+                  placeholder={
+                    stockOperationType?.hasSource || stockOperation?.atLocationUuid
+                      ? t('chooseADestination', 'Choose a destination')
+                      : t('location', 'Location')
+                  }
+                  ref={field.ref}
+                  invalid={!!error?.message}
+                  invalidText={error?.message}
+                />
+              )}
             />
-          )}
-        />
-      </Column>
-      <div className={styles.btnSet}>
-        {typeof onNext === 'function' && (
-          <Button kind="primary" onClick={handleNext} role="button" renderIcon={ArrowRight}>
+          </Column>
+        )}
+        <UsersSelector />
+        {operationTypePermision.requiresStockAdjustmentReason && (
+          <Column>
+            <StockOperationReasonSelector stockOperationType={stockOperationType?.operationType} />
+          </Column>
+        )}
+        <Column>
+          <Controller
+            control={form.control}
+            name="remarks"
+            render={({ field, fieldState: { error } }) => (
+              <TextArea
+                {...field}
+                readOnly={field.disabled}
+                disabled={false}
+                maxCount={250}
+                onChange={(e: ChangeEvent<HTMLTextAreaElement>) => {
+                  field.onChange(e.target.value);
+                }}
+                placeholder={t('enterRemarksPlaceholder', 'Enter remarks...')}
+                id={'remarks'}
+                labelText={t('remarks', 'Remarks')}
+                invalid={!!error?.message}
+                invalidText={error?.message}
+              />
+            )}
+          />
+        </Column>
+      </Stack>
+      {typeof onNext === 'function' && (
+        <ButtonSet className={styles.buttonSet}>
+          <Button className={styles.button} kind="primary" onClick={handleNext}>
             {t('nextButton', 'Next')}
           </Button>
-        )}
-      </div>
-    </Stack>
+        </ButtonSet>
+      )}
+    </div>
   );
 };
 

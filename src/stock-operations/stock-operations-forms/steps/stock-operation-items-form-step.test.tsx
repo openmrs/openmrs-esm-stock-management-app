@@ -1,6 +1,7 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { FormProvider, useForm } from 'react-hook-form';
 import {
   disposalOperationTypeMock,
@@ -37,18 +38,26 @@ function mockStockScopes(scopes: Array<Pick<PrivilegeScope, 'partyUuid' | 'privi
   });
 }
 
-const ItemsStepWithForm = ({ stockOperationType }: { stockOperationType: StockOperationType }) => {
+const ItemsStepWithForm = ({
+  stockOperationType,
+  items = [{ uuid: 'line-uuid', stockItemUuid: 'item-uuid', quantity: 1 }],
+  onLaunchItemsForm,
+}: {
+  stockOperationType: StockOperationType;
+  items?: StockOperationItemDtoSchema['stockOperationItems'];
+  onLaunchItemsForm?: React.ComponentProps<typeof StockOperationItemsFormStep>['onLaunchItemsForm'];
+}) => {
   const form = useForm<StockOperationItemDtoSchema>({
     defaultValues: {
       sourceUuid: 'source-party-uuid',
       destinationUuid: 'destination-party-uuid',
-      stockOperationItems: [{ uuid: 'line-uuid', stockItemUuid: 'item-uuid', quantity: 1 }],
+      stockOperationItems: items,
     } as StockOperationItemDtoSchema,
   });
 
   return (
     <FormProvider {...form}>
-      <StockOperationItemsFormStep stockOperationType={stockOperationType} />
+      <StockOperationItemsFormStep stockOperationType={stockOperationType} onLaunchItemsForm={onLaunchItemsForm} />
     </FormProvider>
   );
 };
@@ -74,9 +83,9 @@ describe('StockOperationItemsFormStep', () => {
     // A receipt's source is a supplier.
     { name: 'receipt', type: receiptOperationTypeMock, party: 'destination-party-uuid' },
   ])('shows stock availability for a $name at the party it draws from', ({ type, party }) => {
-    render(<ItemsStepWithForm stockOperationType={type as unknown as StockOperationType} />);
+    render(<ItemsStepWithForm stockOperationType={type} />);
 
-    expect(screen.getByText('Out of Stock')).toBeInTheDocument();
+    expect(screen.getByText('Out of stock')).toBeInTheDocument();
     expect(mockUseStockItemInventory).toHaveBeenLastCalledWith(
       expect.objectContaining({ stockItemUuid: 'item-uuid', partyUuid: party, groupBy: 'LocationStockItem' }),
     );
@@ -105,11 +114,11 @@ describe('StockOperationItemsFormStep', () => {
       };
     });
 
-    const disposalType = disposalOperationTypeMock as unknown as StockOperationType;
+    const disposalType = disposalOperationTypeMock;
     const { rerender } = render(<ItemsStepWithForm stockOperationType={disposalType} />);
 
     expect(screen.getByText('Available: 796 Tablet')).toBeInTheDocument();
-    expect(screen.queryByText('Out of Stock')).not.toBeInTheDocument();
+    expect(screen.queryByText('Out of stock')).not.toBeInTheDocument();
     expect(mockUseStockItemInventory).toHaveBeenLastCalledWith(
       expect.objectContaining({
         stockItemUuid: 'item-uuid',
@@ -121,7 +130,7 @@ describe('StockOperationItemsFormStep', () => {
 
     rerender(<ItemsStepWithForm stockOperationType={{ ...disposalType, allowExpiredBatchNumbers: false }} />);
 
-    expect(screen.getByText('Out of Stock')).toBeInTheDocument();
+    expect(screen.getByText('Out of stock')).toBeInTheDocument();
     expect(screen.queryByText(/Available:/)).not.toBeInTheDocument();
     expect(mockUseStockItemInventory.mock.lastCall[0].excludeExpired).toBeUndefined();
   });
@@ -132,8 +141,40 @@ describe('StockOperationItemsFormStep', () => {
       { partyUuid: 'destination-party-uuid', privilege: APP_STOCKMANAGEMENT_STOCKITEMS },
     ]);
 
-    render(<ItemsStepWithForm stockOperationType={stockIssueOperationtypeMock as unknown as StockOperationType} />);
+    render(<ItemsStepWithForm stockOperationType={stockIssueOperationtypeMock} />);
 
     expect(mockUseStockItemInventory).not.toHaveBeenCalled();
+  });
+
+  it('removes an item line when clicking Delete without launching the edit form', async () => {
+    const user = userEvent.setup();
+    const onLaunchItemsForm = vi.fn();
+    render(
+      <ItemsStepWithForm
+        stockOperationType={requisitionOperationTypeMock}
+        items={[
+          { uuid: 'line-1', stockItemUuid: 'item-1', quantity: 10 },
+          { uuid: 'line-2', stockItemUuid: 'item-2', quantity: 25 },
+        ]}
+        onLaunchItemsForm={onLaunchItemsForm}
+      />,
+    );
+
+    expect(screen.getAllByRole('row').slice(1)).toHaveLength(2);
+    expect(screen.getByRole('cell', { name: '10' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '25' })).toBeInTheDocument();
+
+    const firstRow = screen.getAllByRole('row')[1];
+    await user.click(within(firstRow).getByRole('button', { name: 'Delete' }));
+
+    expect(onLaunchItemsForm).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('row').slice(1)).toHaveLength(1);
+    expect(screen.queryByRole('cell', { name: '10' })).not.toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '25' })).toBeInTheDocument();
+
+    const remainingRow = screen.getAllByRole('row')[1];
+    await user.click(within(remainingRow).getByRole('button', { name: 'Edit' }));
+
+    expect(onLaunchItemsForm).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'line-2', quantity: 25 }));
   });
 });

@@ -3,6 +3,7 @@ import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
 import { type PageableResult } from '../core/api/types/PageableResult';
 import { type UserRoleScope } from '../core/api/types/identity/UserRoleScope';
 import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { parseStockExpiryDate, stockExpiryDateForApi } from '../stock-operations/expiry-date.utils';
 
 export type UserRoleScopeFilter = ResourceFilterCriteria;
 
@@ -11,7 +12,7 @@ export function useUserRoleScopes(filter: UserRoleScopeFilter) {
   const apiUrl = `${restBaseUrl}/stockmanagement/userrolescope${toQueryParams(filter)}`;
   const { data, error, isLoading } = useSWR<{ data: PageableResult<UserRoleScope> }, Error>(apiUrl, openmrsFetch);
   return {
-    items: data?.data || <PageableResult<UserRoleScope>>{},
+    items: data?.data || <PageableResult<UserRoleScope>>{ results: [], totalCount: 0, links: null },
     isLoading,
     error,
   };
@@ -61,6 +62,16 @@ export function createOrUpdateUserRoleScope(item: UserRoleScope) {
       'Content-Type': 'application/json',
     },
     signal: abortController.signal,
-    body: item,
+    body: {
+      ...item,
+      activeFrom: toApiDate(item.activeFrom),
+      activeTo: toApiDate(item.activeTo),
+    },
   });
+}
+
+// The active dates are calendar days. A Date would go out as a UTC instant and land on the previous
+// or next day on a server in another timezone.
+function toApiDate(date: UserRoleScope['activeFrom']) {
+  return date ? stockExpiryDateForApi(parseStockExpiryDate(date)) : date;
 }
