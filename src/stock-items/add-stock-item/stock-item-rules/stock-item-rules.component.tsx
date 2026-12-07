@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DataTable,
@@ -18,17 +18,16 @@ import {
   TableToolbarSearch,
   Tile,
 } from '@carbon/react';
-import { isDesktop, restBaseUrl } from '@openmrs/esm-framework';
+import { isDesktop } from '@openmrs/esm-framework';
 import { formatDisplayDate } from '../../../core/utils/datetimeUtils';
 import { ResourceRepresentation } from '../../../core/api/api';
-import { useHandleMutate } from '../../../utils';
 import { type StockRule } from '../../../core/api/types/stockItem/StockRule';
 import { useStockItemRules } from './stock-item-rules.resource';
 import AddStockRuleActionButton from './add-stock-rule-button.component';
-import EditStockRuleActionsMenu from './edit-stock-rule.component';
-import StockRulesDeleteActionMenu from './stock-rules-delete.component';
-import StockRulesFilter from './stock-rules-filter.component';
+import StockRuleActionsMenu from './stock-rule-actions-menu.component';
+import StockRulesFilter, { type StockRuleStatusFilter } from './stock-rules-filter.component';
 import styles from '../../stock-items-table.scss';
+import rulesStyles from './stock-item-rules.scss';
 
 interface StockItemRulesProps {
   onSubmit?: () => void;
@@ -39,16 +38,31 @@ interface StockItemRulesProps {
 
 const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, canEdit = true }) => {
   const { t } = useTranslation();
-  const handleMutate = useHandleMutate();
-  const { isLoading, items, tableHeaders, currentPage, currentPageSize, pageSizes, totalItems, setPageSize, goTo } =
-    useStockItemRules({
+  const [selectedLocationUuid, setSelectedLocationUuid] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState<StockRuleStatusFilter>('all');
+  const {
+    isLoading,
+    items,
+    tableHeaders,
+    currentPage,
+    currentPageSize,
+    pageSizes,
+    totalItems,
+    mutate,
+    setPageSize,
+    goTo,
+  } = useStockItemRules(
+    {
       v: ResourceRepresentation.Default,
       totalCount: true,
       stockItemUuid: stockItemUuid,
-    });
+      locationUuid: selectedLocationUuid || undefined,
+    },
+    selectedStatus,
+  );
 
   const handleRefresh = () => {
-    handleMutate(`${restBaseUrl}/stockmanagement/stockrule`);
+    void mutate();
   };
 
   const tableRows = useMemo(() => {
@@ -68,21 +82,19 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
       nextActionDate: formatDisplayDate(stockRule?.nextActionDate),
       enabled: stockRule.enabled ? 'Yes' : 'No',
       actions: (
-        <>
-          <EditStockRuleActionsMenu data={items[index]} stockItemUuid={items[index].stockItemUuid} />
-          <StockRulesDeleteActionMenu uuid={items[index].uuid} />
-        </>
+        <StockRuleActionsMenu data={stockRule} stockItemUuid={stockRule.stockItemUuid} onDeleteSuccess={mutate} />
       ),
     }));
-  }, [items]);
+  }, [items, mutate]);
 
-  if (isLoading) {
+  // Keep the table mounted while a location filter loads, so the filters keep their values
+  if (isLoading && !selectedLocationUuid) {
     return <DataTableSkeleton role="progressbar" />;
   }
 
   return (
-    <div className={styles.tableOverride}>
-      <DataTable rows={tableRows} headers={tableHeaders} isSortable useZebraStyles>
+    <div className={rulesStyles.tableOverride}>
+      <DataTable rows={tableRows ?? []} headers={tableHeaders} isSortable useZebraStyles>
         {({ rows, headers, getHeaderProps, getTableProps, getRowProps, onInputChange }) => (
           <TableContainer>
             <TableToolbar
@@ -100,52 +112,77 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
                     alignItems: 'center',
                   }}
                 >
-                  <StockRulesFilter stockItemUuid={stockItemUuid} />
+                  <StockRulesFilter
+                    stockItemUuid={stockItemUuid}
+                    selectedLocationUuid={selectedLocationUuid}
+                    selectedStatus={selectedStatus}
+                    onLocationChange={(locationUuid) => {
+                      setSelectedLocationUuid(locationUuid);
+                      goTo(1);
+                    }}
+                    onStatusChange={(status) => {
+                      setSelectedStatus(status);
+                      goTo(1);
+                    }}
+                  />
                 </div>
                 <TableToolbarMenu>
-                  <TableToolbarAction className={styles.toolbarMenuAction} onClick={handleRefresh}>
+                  <TableToolbarAction className={rulesStyles.toolbarMenuAction} onClick={handleRefresh}>
                     {t('refresh', 'Refresh')}
                   </TableToolbarAction>
                 </TableToolbarMenu>
                 <AddStockRuleActionButton stockItemUuid={stockItemUuid} />
               </TableToolbarContent>
             </TableToolbar>
-            <Table {...getTableProps()}>
-              <TableHead>
-                <TableRow>
-                  {headers.map(
-                    (header: any) =>
-                      header.key !== 'details' && (
-                        <TableHeader
-                          {...getHeaderProps({
-                            header,
-                            isSortable: header.isSortable,
-                          })}
-                          className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
-                          key={`${header.key}`}
+            <div className={rulesStyles.tableScrollContainer}>
+              <Table {...getTableProps()}>
+                <TableHead>
+                  <TableRow>
+                    {headers.map(
+                      (header: any) =>
+                        header.key !== 'details' &&
+                        header.key !== 'actions' && (
+                          <TableHeader
+                            {...getHeaderProps({
+                              header,
+                              isSortable: header.isSortable,
+                            })}
+                            className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
+                            key={`${header.key}`}
+                          >
+                            {header.header?.content ?? header.header}
+                          </TableHeader>
+                        ),
+                    )}
+                    <TableHeader className={rulesStyles.actionsCell}></TableHeader>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {rows.map((row: any) => {
+                    return (
+                      <React.Fragment key={row.id}>
+                        <TableRow
+                          className={isDesktop ? styles.desktopRow : styles.tabletRow}
+                          {...getRowProps({ row })}
                         >
-                          {header.header?.content ?? header.header}
-                        </TableHeader>
-                      ),
-                  )}
-                  <TableHeader></TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map((row: any) => {
-                  return (
-                    <React.Fragment key={row.id}>
-                      <TableRow className={isDesktop ? styles.desktopRow : styles.tabletRow} {...getRowProps({ row })}>
-                        {row.cells.map(
-                          (cell: any) =>
-                            cell?.info?.header !== 'details' && <TableCell key={cell.id}>{cell.value}</TableCell>,
-                        )}
-                      </TableRow>
-                    </React.Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                          {row.cells.map(
+                            (cell: any) =>
+                              cell?.info?.header !== 'details' &&
+                              (cell?.info?.header === 'actions' ? (
+                                <TableCell className={rulesStyles.actionsCell} key={cell.id}>
+                                  {cell.value}
+                                </TableCell>
+                              ) : (
+                                <TableCell key={cell.id}>{cell.value}</TableCell>
+                              )),
+                          )}
+                        </TableRow>
+                      </React.Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
             {rows.length === 0 ? (
               <div className={styles.tileContainer}>
                 <Tile className={styles.tile}>

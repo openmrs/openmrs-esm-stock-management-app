@@ -10,8 +10,13 @@
   height: 100%;
 }
 
+// Scroll the fields, so Cancel and Save stay pinned to the bottom of the workspace
 .form {
-  margin: layout.$spacing-05;
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  align-content: start;
+  padding: layout.$spacing-05;
 }
 
 .button {
@@ -32,7 +37,21 @@
   padding: 1rem;
 }
 
-.flexRow {
-  display: flex;
-  align-items: center;
+// Start and end dates share a row, half its width each
+.dateRange {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: layout.$spacing-05;
+}
+
+// Stretch the date inputs to the width of the form, like the other fields
+.dateRange,
+.datePicker {
+  :global(.cds--date-picker),
+  :global(.cds--date-picker .cds--date-picker-container),
+  :global(.cds--date-picker-input__wrapper),
+  :global(.cds--date-picker-input__wrapper > span),
+  :global(.cds--date-picker .cds--date-picker__input) {
+    inline-size: 100%;
+  }
 }

@@ -25,6 +25,7 @@ import {
 } from '@carbon/react';
 import { ErrorState, isDesktop, restBaseUrl, userHasAccess, useLayoutType, useSession } from '@openmrs/esm-framework';
 import { formatDisplayDate } from '../core/utils/datetimeUtils';
+import { parseStockExpiryDate } from '../stock-operations/expiry-date.utils';
 import { useHandleMutate } from '../utils';
 import { ResourceRepresentation } from '../core/api/api';
 import { TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE } from '../constants';
@@ -132,7 +133,7 @@ interface ScopeDetailsProps {
 }
 
 function displayDate(date: UserRoleScope['activeFrom']) {
-  return formatDisplayDate(date) || undefined;
+  return (date && formatDisplayDate(parseStockExpiryDate(date))) || undefined;
 }
 
 function ScopeDetails({ scope }: ScopeDetailsProps) {

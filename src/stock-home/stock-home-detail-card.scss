@@ -203,3 +203,21 @@
   font-size: layout.$spacing-05;
   color: colors.$gray-70;
 }
+
+.statusLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-03;
+  font-size: layout.$spacing-05;
+  color: colors.$gray-70;
+}
+
+.cardText .operationNumberButton {
+  // Cancels .editStockButton's 0.5rem margin and padding so the label lines up with the card text.
+  margin-left: -0.5rem;
+
+  span {
+    color: var(--cds-link-primary, #{colors.$blue-60});
+  }
+}

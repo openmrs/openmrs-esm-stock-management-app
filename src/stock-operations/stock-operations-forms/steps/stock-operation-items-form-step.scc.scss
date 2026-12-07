@@ -11,7 +11,7 @@
   font-size: 0.875rem;
 
   .outOfStock {
-    color: #da1e28;
+    color: $danger;
   }
 }
 
@@ -39,12 +39,13 @@
   }
 }
 
-.btnSet {
-  width: 100%;
-  flex: 1;
+.itemError {
+  @include type.type-style('helper-text-01');
+  color: $danger;
+  margin-top: layout.$spacing-02;
+}
+
+.actions {
   display: flex;
-  flex-direction: row-reverse;
-  gap: layout.$spacing-03;
   align-items: center;
-  margin-top: layout.$spacing-03;
 }

@@ -1,22 +1,45 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@carbon/react';
+import { ActionableNotification, Button } from '@carbon/react';
 import { ResourceRepresentation } from '../core/api/api';
 import { DocumentExport } from '@carbon/react/icons';
-import { showModal } from '@openmrs/esm-framework';
+import { restBaseUrl, showModal } from '@openmrs/esm-framework';
+import EditStockOperationActionMenu from '../stock-operations/edit-stock-operation/edit-stock-operation-action-menu.component';
 import { useStockIssuing } from './stock-home-issuing.resource';
+import StockOperationStatusTag from '../stock-operations/stock-operation-status-tag/stock-operation-status-tag.component';
 import styles from './stock-home-detail-card.scss';
+import { useHandleMutate } from '../utils';
 
 const StockHomeIssuingCard = () => {
   const { t } = useTranslation();
 
-  const { items, isLoading } = useStockIssuing({
+  const handleMutate = useHandleMutate();
+  const { items, isLoading, error } = useStockIssuing({
     v: ResourceRepresentation.Full,
     totalCount: true,
   });
 
   if (isLoading) {
     return null;
+  }
+
+  // Checked before the data, which SWR keeps from an earlier load when a reload fails.
+  if (error) {
+    return (
+      <ActionableNotification
+        actionButtonLabel={t('tryAgain', 'Try again')}
+        closeOnEscape={false}
+        hasFocus={false}
+        hideCloseButton
+        inline
+        kind="error"
+        lowContrast
+        // The trailing "?" keeps the retry to the operations list
+        onActionButtonClick={() => handleMutate(`${restBaseUrl}/stockmanagement/stockoperation?`)}
+        role="alert"
+        title={t('issuedStockLoadError', "Couldn't load issued stock")}
+      />
+    );
   }
 
   if (items?.length === 0) {
@@ -29,6 +52,7 @@ const StockHomeIssuingCard = () => {
 
     // Assuming you are using some properties from 'stock' in your code
     const formattedStockItems = stockItems.map((stock, stockIndex) => ({
+      operation: item,
       status: item?.status,
       sourceName: item?.sourceName,
       destinationName: item?.destinationName,
@@ -59,9 +83,20 @@ const StockHomeIssuingCard = () => {
             <DocumentExport size={40} color={'#198038'} />
           </div>
           <div className={styles.cardText}>
-            <p>
-              {item?.status} · {item?.sourceName} · {item?.destinationName}
-            </p>
+            {/* Opens the operation */}
+            <EditStockOperationActionMenu
+              className={styles.operationNumberButton}
+              stockOperation={item.operation}
+              showIcon={false}
+              showprops
+              skipFetch
+            />
+            <div className={styles.statusLine}>
+              <StockOperationStatusTag status={item?.status} />
+              <span>
+                {item?.sourceName} · {item?.destinationName}
+              </span>
+            </div>
             <p>
               <strong>{item?.stockItemName}</strong> {item?.stockItemPackagingUOMName}, {item?.quantity}
             </p>

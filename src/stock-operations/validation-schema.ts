@@ -1,3 +1,5 @@
+import dayjs from 'dayjs';
+import { type TFunction } from 'i18next';
 import { z } from 'zod';
 import { StockOperationStatusTypes } from '../core/api/types/stockOperation/StockOperationStatus';
 import { OperationType } from '../core/api/types/stockOperation/StockOperationType';
@@ -86,7 +88,6 @@ export const stockOperationSchema = z.object({
   status: z.enum(StockOperationStatusTypes),
   returnReason: z.string().nullish(),
   rejectionReason: z.string().nullish(),
-  operationTypeUuid: z.string().nullish(),
   operationType: z.string().nullish(),
   operationTypeName: z.string().nullish(),
   responsiblePerson: z.coerce.number(),
@@ -116,6 +117,10 @@ export const stockOperationSchema = z.object({
   dispatchedDate: z.coerce.date(),
   requisitionStockOperationUuid: z.string().uuid().nullish(),
 });
+// A cleared number input gives an empty string, which would coerce to 0 instead of failing as missing.
+// Not z.preprocess: in zod 3.22 it skips its schema once an earlier field in the object has failed.
+const emptyAsMissing = z.any().transform((value) => (value === '' || value === null ? undefined : value));
+
 export const baseStockOperationItemSchema = z.object({
   uuid: z.string().min(1, 'Required'),
   stockItemUuid: z.string().min(1, { message: 'Required' }),
@@ -123,18 +128,24 @@ export const baseStockOperationItemSchema = z.object({
   batchNo: z.string().min(1, { message: 'Required' }),
   stockBatchUuid: z.string().optional(),
   expiration: z.coerce.date({ required_error: 'Required' }),
-  quantity: z.coerce.number().min(1, { message: 'Required' }),
+  quantity: emptyAsMissing.pipe(z.coerce.number({ invalid_type_error: 'Required' }).min(1, { message: 'Required' })),
   purchasePrice: z.coerce.number().nullish(),
   hasExpiration: z.boolean().nullish(),
 });
 
 export type BaseStockOperationItemFormData = z.infer<typeof baseStockOperationItemSchema>;
 
-export const getStockOperationItemFormSchema = (operationType: OperationType) => {
+export const getStockOperationItemFormSchema = (operationType: OperationType, t: TFunction) => {
   switch (operationType) {
     case OperationType.RECEIPT_OPERATION_TYPE:
     case OperationType.OPENING_STOCK_OPERATION_TYPE:
-      return baseStockOperationItemSchema.omit({ stockBatchUuid: true });
+      return baseStockOperationItemSchema.omit({ stockBatchUuid: true }).extend({
+        // The backend rejects a new batch that doesn't expire after today
+        expiration: baseStockOperationItemSchema.shape.expiration.refine(
+          (date) => !date || dayjs(date).isAfter(dayjs(), 'day'),
+          { message: t('expirationDateMustBeAfterToday', 'Expiration date must be after today') },
+        ),
+      });
     case OperationType.REQUISITION_OPERATION_TYPE:
       return baseStockOperationItemSchema.omit({
         batchNo: true,
@@ -151,9 +162,11 @@ export const getStockOperationItemFormSchema = (operationType: OperationType) =>
         })
         .extend({
           // Override quantity to allow negative values for negative adjustment operation
-          quantity: z.coerce.number().refine((value) => value !== 0, {
-            message: 'Quantity cannot be zero.',
-          }),
+          quantity: emptyAsMissing.pipe(
+            z.coerce.number({ invalid_type_error: 'Required' }).refine((value) => value !== 0, {
+              message: 'Quantity cannot be zero.',
+            }),
+          ),
         });
     case OperationType.DISPOSED_OPERATION_TYPE:
     case OperationType.RETURN_OPERATION_TYPE:
@@ -189,7 +202,7 @@ export const stockOperationItemDtoSchema = z.object({
     }),
   responsiblePersonOther: z.string().nullish(),
   remarks: z.string().nullish(),
-  operationTypeUuid: z.string().min(1, 'Operation type required').uuid('Invalid operation type'),
+  operationType: z.string().min(1, 'Operation type required'),
   stockOperationItems: baseStockOperationItemSchema.array().nonempty('You must add atleast one stock item'),
   requisitionStockOperationUuid: z.string().uuid().optional(), // Suplied only for stock issue operation
 });
@@ -198,7 +211,7 @@ export type StockOperationItemDtoSchema = z.infer<typeof stockOperationItemDtoSc
 
 export type StockOperationFormData = z.infer<typeof stockOperationSchema>;
 
-export const getStockOperationFormSchema = (operation: OperationType): z.Schema => {
+export const getStockOperationFormSchema = (operation: OperationType, t: TFunction): z.Schema => {
   switch (operation) {
     case OperationType.OPENING_STOCK_OPERATION_TYPE:
       return stockOperationItemDtoSchema
@@ -208,7 +221,7 @@ export const getStockOperationFormSchema = (operation: OperationType): z.Schema 
         })
         .merge(
           z.object({
-            stockOperationItems: getStockOperationItemFormSchema(operation)
+            stockOperationItems: getStockOperationItemFormSchema(operation, t)
               .array()
               .nonempty('You must add atleast one stock item'),
           }),
@@ -218,7 +231,7 @@ export const getStockOperationFormSchema = (operation: OperationType): z.Schema 
     case OperationType.DISPOSED_OPERATION_TYPE:
       return stockOperationItemDtoSchema.omit({ destinationUuid: true }).merge(
         z.object({
-          stockOperationItems: getStockOperationItemFormSchema(operation)
+          stockOperationItems: getStockOperationItemFormSchema(operation, t)
             .array()
             .nonempty('You must add atleast one stock item'),
         }),
@@ -231,7 +244,7 @@ export const getStockOperationFormSchema = (operation: OperationType): z.Schema 
           destinationUuid: z.string({ required_error: 'Destination Required' }).min(1, {
             message: 'Destination Required',
           }),
-          stockOperationItems: getStockOperationItemFormSchema(operation)
+          stockOperationItems: getStockOperationItemFormSchema(operation, t)
             .array()
             .nonempty('You must add atleast one stock item'),
         }),
@@ -245,7 +258,7 @@ export const getStockOperationFormSchema = (operation: OperationType): z.Schema 
           sourceUuid: z.string({ required_error: 'Source Required' }).min(1, {
             message: 'Source Required',
           }),
-          stockOperationItems: getStockOperationItemFormSchema(operation)
+          stockOperationItems: getStockOperationItemFormSchema(operation, t)
             .array()
             .nonempty('You must add atleast one stock item'),
         }),

@@ -1,9 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DataTable,
   DataTableSkeleton,
-  DatePicker,
-  DatePickerInput,
   InlineLoading,
   InlineNotification,
   Link,
@@ -27,10 +25,10 @@ import {
 } from '@carbon/react';
 import { ArrowRight } from '@carbon/react/icons';
 import { useTranslation } from 'react-i18next';
-import { isDesktop, restBaseUrl, useConfig, useSession } from '@openmrs/esm-framework';
+import { isDesktop, OpenmrsDatePicker, restBaseUrl, useConfig } from '@openmrs/esm-framework';
 import { type ConfigObject } from '../config-schema';
-import { DATE_PICKER_CONTROL_FORMAT, DATE_PICKER_FORMAT, StockFilters } from '../constants';
-import { formatDisplayDate, getDatePickerLocale } from '../core/utils/datetimeUtils';
+import { StockFilters } from '../constants';
+import { formatDisplayDate } from '../core/utils/datetimeUtils';
 import { useHandleMutate } from '../utils';
 import { ResourceRepresentation } from '../core/api/api';
 import { useDebounce } from '../core/hooks/debounce-hook';
@@ -39,15 +37,26 @@ import EditStockOperationActionMenu from './edit-stock-operation/edit-stock-oper
 import StockOperationTypesSelector from './stock-operation-types-selector/stock-operation-types-selector.component';
 import StockOperationsFilters from './stock-operations-filters.component';
 import StockOperationExpandedRow from './add-stock-operation/stock-operations-expanded-row/stock-operation-expanded-row.component';
+import StockOperationStatusTag from './stock-operation-status-tag/stock-operation-status-tag.component';
 import styles from './stock-operations-table.scss';
 
 interface StockOperationsTableProps {
   status?: string;
 }
 
+type DateRange = [Date | null, Date | null];
+
+// While a year is typed or deleted, the date pickers report each partial year (2, 20, 202) as a date
+const hasFullYear = (date: Date | null) => !!date && date.getFullYear() >= 1000;
+
+const hasIncompleteDate = (input: HTMLDivElement | null) => {
+  const segments = Array.from(input?.querySelectorAll('[data-type]:not([data-readonly])') ?? []);
+  const emptySegments = segments.filter((segment) => segment.hasAttribute('data-placeholder')).length;
+  return emptySegments > 0 && emptySegments < segments.length;
+};
+
 const StockOperations: React.FC<StockOperationsTableProps> = () => {
   const { t } = useTranslation();
-  const session = useSession();
   const handleMutate = useHandleMutate();
   const { stockSourceTypeUUID } = useConfig<ConfigObject>();
 
@@ -55,8 +64,11 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
     handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
   };
 
-  const [selectedFromDate, setSelectedFromDate] = useState(null);
-  const [selectedToDate, setSelectedToDate] = useState(null);
+  const [dateRange, setDateRange] = useState<DateRange>([null, null]);
+  const dateRangeRef = useRef<DateRange>([null, null]);
+  const [[selectedFromDate, selectedToDate], setDateFilter] = useState<DateRange>([null, null]);
+  const startDateInputRef = useRef<HTMLDivElement>(null);
+  const endDateInputRef = useRef<HTMLDivElement>(null);
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
   const [selectedOperations, setSelectedOperations] = useState<string[]>([]);
@@ -70,6 +82,44 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
   useEffect(() => {
     debouncedSearch(searchInput);
   }, [searchInput, debouncedSearch]);
+
+  // The date pickers report a date whenever every segment has a value, so changing the day from 23 to 25 reports
+  // day 2 first. The range is checked once the typing stops: a partial year or an end date before the start date is
+  // still being typed or deleted, so the last valid filter stays.
+  const debouncedDateFilter = useDebounce(() => {
+    const [startDate, endDate] = dateRangeRef.current;
+    // A picker with an empty segment reports no date, the same as a cleared one. Check the displayed inputs when
+    // the timer fires, so a date that's being edited keeps the last applied filter instead of removing that bound.
+    // Once the picker reports no date, clearing its other segments doesn't report anything, so edits in the fields
+    // restart the timer too.
+    if (hasIncompleteDate(startDateInputRef.current) || hasIncompleteDate(endDateInputRef.current)) {
+      return;
+    }
+    const isPartialYear = [startDate, endDate].some((date) => date && !hasFullYear(date));
+    if (!isPartialYear && !(startDate && endDate && startDate > endDate)) {
+      setDateFilter([startDate, endDate]);
+    }
+  }, 500);
+  const restartDateFilterRef = useRef(debouncedDateFilter);
+  restartDateFilterRef.current = debouncedDateFilter;
+
+  // The date segments stop key events from propagating, and some input methods clear a segment with a beforeinput
+  // event that React's onBeforeInput doesn't report, so listen for both in the capture phase. The listeners are on
+  // the document because the date fields aren't rendered while the first page loads.
+  useEffect(() => {
+    const restartOnDateEdit = (event: Event) => {
+      const target = event.target as Node;
+      if (startDateInputRef.current?.contains(target) || endDateInputRef.current?.contains(target)) {
+        restartDateFilterRef.current();
+      }
+    };
+    document.addEventListener('keydown', restartOnDateEdit, true);
+    document.addEventListener('beforeinput', restartOnDateEdit, true);
+    return () => {
+      document.removeEventListener('keydown', restartOnDateEdit, true);
+      document.removeEventListener('beforeinput', restartOnDateEdit, true);
+    };
+  }, []);
 
   const {
     items,
@@ -89,7 +139,7 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
     operationDateMax: selectedToDate?.toISOString(),
     status: selectedStatus.join(','),
     sourceTypeUuid: selectedSources.join(','),
-    operationTypeUuid: selectedOperations.join(','),
+    operationType: selectedOperations.join(','),
     q: searchString || undefined,
   });
 
@@ -111,19 +161,10 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
     }
   }, []);
 
-  const handleDateFilterChange = ([startDate, endDate]) => {
-    if (startDate) {
-      setSelectedFromDate(startDate);
-      if (selectedToDate && startDate && selectedToDate < startDate) {
-        setSelectedToDate(startDate);
-      }
-    }
-    if (endDate) {
-      setSelectedToDate(endDate);
-      if (selectedFromDate && endDate && selectedFromDate > endDate) {
-        setSelectedFromDate(endDate);
-      }
-    }
+  const handleDateRangeChange = (range: DateRange) => {
+    dateRangeRef.current = range;
+    setDateRange(range);
+    debouncedDateFilter();
   };
 
   const tableRows = useMemo(
@@ -134,7 +175,7 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
         const commonNames =
           stockOperation?.stockOperationItems
             ?.slice(0, itemCountGreaterThanThreshhold ? threshHold : undefined)
-            .map((item) => item.commonName)
+            .map((item) => item.commonName || item.stockItemName)
             .join(', ') ?? '';
 
         return {
@@ -149,7 +190,7 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
             commonNames,
             more: itemCountGreaterThanThreshhold ? stockOperation?.stockOperationItems?.length - threshHold : 0,
           },
-          status: `${stockOperation?.status}`,
+          status: stockOperation?.status ?? '',
           source: `${stockOperation?.sourceName ?? ''}`,
           destination: `${stockOperation?.destinationName ?? ''}`,
           location: (
@@ -212,25 +253,24 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
                   placeholder={t('searchStockOperations', 'Search stock operations')}
                 />
                 <div className={styles.container}>
-                  <DatePicker
-                    datePickerType="range"
-                    dateFormat={DATE_PICKER_CONTROL_FORMAT}
-                    locale={getDatePickerLocale(session?.locale)}
-                    onChange={([startDate, endDate]) => handleDateFilterChange([startDate, endDate])}
-                    value={[selectedFromDate, selectedToDate]}
-                  >
-                    <DatePickerInput
-                      id="stock-operations-start-date"
-                      labelText={`${t('startDate', 'Start date')} (${DATE_PICKER_FORMAT})`}
-                      placeholder={DATE_PICKER_FORMAT}
+                  <div ref={startDateInputRef}>
+                    <OpenmrsDatePicker
+                      className={styles.datePicker}
+                      labelText={t('startDate', 'Start date')}
+                      maxDate={hasFullYear(dateRange[1]) ? dateRange[1] : undefined}
+                      onChange={(date) => handleDateRangeChange([date ?? null, dateRange[1]])}
+                      value={dateRange[0]}
                     />
-
-                    <DatePickerInput
-                      id="stock-operations-end-date"
-                      labelText={`${t('endDate', 'End date')} (${DATE_PICKER_FORMAT})`}
-                      placeholder={DATE_PICKER_FORMAT}
+                  </div>
+                  <div ref={endDateInputRef}>
+                    <OpenmrsDatePicker
+                      className={styles.datePicker}
+                      labelText={t('endDate', 'End date')}
+                      minDate={hasFullYear(dateRange[0]) ? dateRange[0] : undefined}
+                      onChange={(date) => handleDateRangeChange([dateRange[0], date ?? null])}
+                      value={dateRange[1]}
                     />
-                  </DatePicker>
+                  </div>
 
                   <StockOperationsFilters
                     conceptUuid={stockSourceTypeUUID}
@@ -288,6 +328,8 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
                                   <Link onClick={() => expandRow(row.id)}>{`...(${cell.value.more} more)`}</Link>
                                 )}
                               </span>
+                            ) : cell?.info?.header === 'status' ? (
+                              <StockOperationStatusTag status={cell.value} />
                             ) : (
                               cell.value
                             )}

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Button,
+  ButtonSet,
   DataTable,
   DataTableSkeleton,
   Table,
@@ -25,7 +26,7 @@ import ControlledNumberInput from '../../../core/components/carbon/controlled-nu
 import DeletePackagingUnitActionButton from './delete-packaging-unit-action-button.component';
 import PackagingUnitsConceptSelector from '../packaging-units-concept-selector/packaging-units-concept-selector.component';
 import { type CustomTableHeader, type CustomTableRow } from '../../../core/components/table/types';
-import styles from './packaging-units.scss';
+import styles from '../add-stock-item.scss';
 
 interface PackagingUnitsProps {
   isEditing?: boolean;
@@ -40,12 +41,12 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid, handleTa
   const [packagingUnits, setPackagingUnits] = useState<StockItemPackagingUOMDTO[]>(items);
 
   const [newUnit, setNewUnit] = useState<{
-    factor: number;
+    factor?: number;
     packagingUomUuid: string;
     packagingUomName: string;
   }>({
     packagingUomUuid: undefined,
-    factor: 0,
+    factor: undefined,
     packagingUomName: '',
   });
 
@@ -64,17 +65,14 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid, handleTa
       {
         key: 'packaging',
         header: t('packagingUnit', 'Packaging Unit'),
-        styles: { width: '50%' },
       },
       {
         key: 'quantity',
         header: t('packSize', 'Pack Size'),
-        styles: { width: '50%' },
       },
       {
         key: 'action',
         header: t('action', 'Actions'),
-        styles: { width: '50%' },
       },
     ],
     [t],
@@ -113,7 +111,7 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid, handleTa
               kind: 'success',
             });
             setNewUnit({
-              factor: 0,
+              factor: undefined,
               packagingUomUuid: undefined,
               packagingUomName: '',
             }); // Reset new unit
@@ -166,7 +164,7 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid, handleTa
   const handleNewUnitFactorChange = (value: string | number) => {
     setNewUnit({
       ...newUnit,
-      factor: Number(value),
+      factor: value === '' ? undefined : Number(value),
     });
   };
 
@@ -190,78 +188,82 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid, handleTa
 
   return (
     <FormProvider {...packageUnitForm}>
-      <DataTable
-        rows={
-          [
-            ...items.map((item, idx) => ({ ...item, id: item.uuid || `item-${idx}` })),
-            { id: 'new-row' },
-          ] as CustomTableRow[]
-        }
-        headers={tableHeaders as any}
-        isSortable={false}
-        useZebraStyles
-      >
-        {({ headers, getHeaderProps, getTableProps }) => (
-          <TableContainer className={styles.packagingTableContainer}>
-            <Table {...getTableProps()} className={styles.packingTable}>
-              <TableHead>
-                <TableRow>
-                  {headers.map((header) => {
-                    const customHeader = header as CustomTableHeader;
-                    return (
-                      <TableHeader
-                        {...getHeaderProps({
-                          header,
-                          isSortable: false,
-                        })}
-                        style={customHeader.styles}
-                        key={header.key}
-                      >
-                        {typeof customHeader.header === 'object' &&
-                        customHeader.header !== null &&
-                        'content' in customHeader.header
-                          ? (customHeader.header.content as React.ReactNode)
-                          : (customHeader.header as React.ReactNode)}
-                      </TableHeader>
-                    );
-                  })}
-                  <TableHeader style={{ width: '70%' }} />
-                </TableRow>
-              </TableHead>
-              <TableBody className={styles.packingTableBody}>
-                {items?.map((row: StockItemPackagingUOMDTO, index) => (
-                  <PackagingUnitRow
-                    row={row}
-                    id={`${index}-${row?.uuid}`}
-                    onChange={(value) => onFactorFieldUpdate(row, value)}
-                  />
-                ))}
-                <PackagingUnitRow
-                  row={newUnit || {}}
-                  id="new-package-unit"
-                  isEditing
-                  onChangePackageUnit={(value) => handleNewUnitPackageUnitChange(value)}
-                  onChange={(value) => handleNewUnitFactorChange(value)}
-                />
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </DataTable>
-      <div className={styles.packageUnitsBtn}>
-        <Button kind="secondary" onClick={handleCancelPackagingUnits}>
-          {getCoreTranslation('cancel')}
-        </Button>
-        <Button
-          name="save"
-          type="submit"
-          className="submitButton"
-          onClick={handleSavePackageUnits}
-          kind="primary"
-          renderIcon={Save}
-        >
-          {getCoreTranslation('save')}
-        </Button>
+      <div className={styles.formContainer}>
+        <div className={styles.formContent}>
+          <DataTable
+            rows={
+              [
+                ...items.map((item, idx) => ({ ...item, id: item.uuid || `item-${idx}` })),
+                { id: 'new-row' },
+              ] as CustomTableRow[]
+            }
+            headers={tableHeaders as any}
+            isSortable={false}
+            useZebraStyles
+          >
+            {({ headers, getHeaderProps, getTableProps }) => (
+              <TableContainer>
+                <Table {...getTableProps()}>
+                  <TableHead>
+                    <TableRow>
+                      {headers.map((header) => {
+                        const customHeader = header as CustomTableHeader;
+                        return (
+                          <TableHeader
+                            {...getHeaderProps({
+                              header,
+                              isSortable: false,
+                            })}
+                            style={customHeader.styles}
+                            key={header.key}
+                          >
+                            {typeof customHeader.header === 'object' &&
+                            customHeader.header !== null &&
+                            'content' in customHeader.header
+                              ? (customHeader.header.content as React.ReactNode)
+                              : (customHeader.header as React.ReactNode)}
+                          </TableHeader>
+                        );
+                      })}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {items?.map((row: StockItemPackagingUOMDTO, index) => (
+                      <PackagingUnitRow
+                        key={row.uuid}
+                        row={row}
+                        id={`${index}-${row?.uuid}`}
+                        onChange={(value) => onFactorFieldUpdate(row, value)}
+                      />
+                    ))}
+                    <PackagingUnitRow
+                      row={newUnit || {}}
+                      id="new-package-unit"
+                      isEditing
+                      onChangePackageUnit={(value) => handleNewUnitPackageUnitChange(value)}
+                      onChange={(value) => handleNewUnitFactorChange(value)}
+                    />
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </DataTable>
+        </div>
+        <ButtonSet className={styles.buttonSet}>
+          <Button kind="secondary" onClick={handleCancelPackagingUnits} className={styles.button}>
+            {getCoreTranslation('cancel')}
+          </Button>
+          <Button
+            name="save"
+            type="submit"
+            className={styles.button}
+            onClick={handleSavePackageUnits}
+            kind="primary"
+            renderIcon={Save}
+          >
+            {getCoreTranslation('save')}
+          </Button>
+        </ButtonSet>
       </div>
     </FormProvider>
   );
@@ -309,13 +311,12 @@ const PackagingUnitRow: React.FC<{
             control={control}
             id={id}
             invalid={!!errors.factor}
+            allowEmpty
             hideSteppers={true}
             onChange={(e, state) => onChange(state.value)}
           />
         </TableCell>
-        <TableCell>
-          <DeletePackagingUnitActionButton row={row} />
-        </TableCell>
+        <TableCell>{row?.uuid ? <DeletePackagingUnitActionButton row={row} /> : null}</TableCell>
       </TableRow>
     </>
   );

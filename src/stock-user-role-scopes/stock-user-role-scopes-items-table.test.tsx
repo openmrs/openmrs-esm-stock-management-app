@@ -240,6 +240,37 @@ describe('StockUserRoleScopesItems', () => {
     },
   );
 
+  it('shows the saved active dates on the same calendar days in a timezone behind the server', async () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      // The server sends UTC midnight, which is the evening before in New York
+      expect(new Date(2020, 0, 15).getTimezoneOffset()).toBe(300);
+      const user = userEvent.setup();
+      mockScopes([
+        {
+          ...largeScope,
+          activeFrom: '2020-01-15T00:00:00.000+0000',
+          activeTo: '2020-02-20T00:00:00.000+0000',
+        } as unknown as UserRoleScope,
+      ]);
+      render(<StockUserRoleScopesItems />);
+
+      const row = within(screen.getByRole('row', { name: /Doe Jane/ }));
+      await user.click(row.getByRole('button', { name: 'Expand current row' }));
+
+      const details = within(screen.getByRole('row', { name: /^Stock operations / }));
+      expect(details.getByText('15-Jan-2020')).toBeVisible();
+      expect(details.getByText('20-Feb-2020')).toBeVisible();
+    } finally {
+      if (originalTimeZone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = originalTimeZone;
+      }
+    }
+  });
+
   it.each(['Community Outreach Supply Store', 'Receipt'])(
     'finds and expands the correct scope when searching for hidden "%s"',
     async (searchTerm) => {

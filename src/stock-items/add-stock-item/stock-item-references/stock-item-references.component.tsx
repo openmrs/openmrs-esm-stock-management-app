@@ -2,6 +2,7 @@ import React, { useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
+  ButtonSet,
   DataTable,
   DataTableSkeleton,
   Table,
@@ -20,21 +21,22 @@ import { type StockItemReferenceData } from './validation-schema';
 import { createStockItemDetailsSchema } from '../../validationSchema';
 import { type StockItemReferenceDTO } from '../../../core/api/types/stockItem/StockItemReference';
 import { createStockItemReference, deleteStockItemReference } from '../../stock-items.resource';
-import { restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
+import { getCoreTranslation, restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
 import { extractErrorMessagesFromResponse } from '../../../constants';
 import { useHandleMutate } from '../../../utils';
 import ControlledTextInput from '../../../core/components/carbon/controlled-text-input.component';
 import StockSourceSelector from './stock-references-selector.component';
 import { type CustomTableHeader, type CustomTableRow } from '../../../core/components/table/types';
-import styles from './stock-item-references.scss';
+import styles from '../add-stock-item.scss';
 
 interface StockReferencesProps {
   isEditing?: boolean;
   onSubmit?: () => void;
   stockItemUuid: string;
+  handleTabChange: (index: number) => void;
 }
 
-const StockReferences: React.FC<StockReferencesProps> = ({ stockItemUuid }) => {
+const StockReferences: React.FC<StockReferencesProps> = ({ stockItemUuid, handleTabChange }) => {
   const { t } = useTranslation();
   const handleMutate = useHandleMutate();
 
@@ -49,17 +51,14 @@ const StockReferences: React.FC<StockReferencesProps> = ({ stockItemUuid }) => {
       {
         key: 'source',
         header: t('source', 'Source'),
-        styles: { width: '50%' },
       },
       {
         key: 'code',
         header: t('code', 'Code'),
-        styles: { width: '50%' },
       },
       {
         key: 'action',
         header: t('action', 'Actions'),
-        styles: { width: '50%' },
       },
     ],
     [t],
@@ -108,60 +107,67 @@ const StockReferences: React.FC<StockReferencesProps> = ({ stockItemUuid }) => {
 
   return (
     <FormProvider {...stockReferenceForm}>
-      <DataTable
-        rows={(items ?? []).map((item, idx) => ({ ...item, id: item.uuid || `ref-${idx}` })) as CustomTableRow[]}
-        headers={tableHeaders as any}
-        isSortable={false}
-        useZebraStyles
-      >
-        {({ headers, getHeaderProps, getTableProps }) => (
-          <TableContainer className={styles.referencesTableContainer}>
-            <Table {...getTableProps()} className={styles.referencesTable}>
-              <TableHead>
-                <TableRow>
-                  {headers.map((header) => {
-                    const customHeader = header as CustomTableHeader;
-                    return (
-                      <TableHeader
-                        {...getHeaderProps({
-                          header,
-                          isSortable: false,
-                        })}
-                        style={customHeader.styles}
-                        key={header.key}
-                      >
-                        {typeof customHeader.header === 'object' &&
-                        customHeader.header !== null &&
-                        'content' in customHeader.header
-                          ? (customHeader.header.content as React.ReactNode)
-                          : (customHeader.header as React.ReactNode)}
-                      </TableHeader>
-                    );
-                  })}
-                  <TableHeader style={{ width: '70%' }} />
-                </TableRow>
-              </TableHead>
-              <TableBody className={styles.referencesTableBody}>
-                {items?.map((row: StockItemReferenceDTO, index) => (
-                  <StockReferencesRow row={row} key={`${index}-${row?.uuid}`} />
-                ))}
-                <StockReferencesRow row={{}} key="bottom-row" isEditing />
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </DataTable>
-
-      <Button
-        name="save"
-        type="submit"
-        className="submitButton"
-        onClick={handleSaveStockItemReference}
-        kind="primary"
-        renderIcon={Save}
-      >
-        {t('save', 'Save')}
-      </Button>
+      <div className={styles.formContainer}>
+        <div className={styles.formContent}>
+          <DataTable
+            rows={(items ?? []).map((item, idx) => ({ ...item, id: item.uuid || `ref-${idx}` })) as CustomTableRow[]}
+            headers={tableHeaders as any}
+            isSortable={false}
+            useZebraStyles
+          >
+            {({ headers, getHeaderProps, getTableProps }) => (
+              <TableContainer>
+                <Table {...getTableProps()}>
+                  <TableHead>
+                    <TableRow>
+                      {headers.map((header) => {
+                        const customHeader = header as CustomTableHeader;
+                        return (
+                          <TableHeader
+                            {...getHeaderProps({
+                              header,
+                              isSortable: false,
+                            })}
+                            style={customHeader.styles}
+                            key={header.key}
+                          >
+                            {typeof customHeader.header === 'object' &&
+                            customHeader.header !== null &&
+                            'content' in customHeader.header
+                              ? (customHeader.header.content as React.ReactNode)
+                              : (customHeader.header as React.ReactNode)}
+                          </TableHeader>
+                        );
+                      })}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {items?.map((row: StockItemReferenceDTO, index) => (
+                      <StockReferencesRow row={row} key={`${index}-${row?.uuid}`} />
+                    ))}
+                    <StockReferencesRow row={{}} key="bottom-row" isEditing />
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </DataTable>
+        </div>
+        <ButtonSet className={styles.buttonSet}>
+          <Button kind="secondary" onClick={() => handleTabChange(0)} className={styles.button}>
+            {getCoreTranslation('cancel')}
+          </Button>
+          <Button
+            name="save"
+            type="submit"
+            className={styles.button}
+            onClick={handleSaveStockItemReference}
+            kind="primary"
+            renderIcon={Save}
+          >
+            {getCoreTranslation('save')}
+          </Button>
+        </ButtonSet>
+      </div>
     </FormProvider>
   );
 };
@@ -170,8 +176,7 @@ export default StockReferences;
 const StockReferencesRow: React.FC<{
   isEditing?: boolean;
   row: StockItemReferenceDTO;
-  key?: string;
-}> = ({ isEditing, row, key }) => {
+}> = ({ isEditing, row }) => {
   const { t } = useTranslation();
 
   const { control } = useFormContext();
@@ -213,26 +218,29 @@ const StockReferencesRow: React.FC<{
         )}
       </TableCell>
       <TableCell>
-        <div className={styles.referencesTableCell}>
-          <ControlledTextInput
-            id={`${row.uuid}-${key}`}
-            name="code"
-            control={control}
-            size={'md'}
-            value={row?.referenceCode ?? ''}
-            controllerName="code"
-            labelText={''}
-          />
+        <ControlledTextInput
+          id={`code-${row.uuid ?? 'new'}`}
+          name="code"
+          control={control}
+          size={'md'}
+          value={row?.referenceCode ?? ''}
+          controllerName="code"
+          labelText={t('code', 'Code')}
+          hideLabel
+        />
+      </TableCell>
+      <TableCell>
+        {row.uuid ? (
           <Button
             type="button"
             size="sm"
-            className="submitButton clear-padding-margin"
+            hasIconOnly
             iconDescription={t('delete', 'Delete')}
             kind="ghost"
             renderIcon={TrashCan}
             onClick={(e) => handleDelete(e)}
           />
-        </div>
+        ) : null}
       </TableCell>
     </TableRow>
   );

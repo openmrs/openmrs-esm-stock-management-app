@@ -12,13 +12,15 @@ import {
   TableCell,
   DataTableSkeleton,
   Button,
+  ButtonSet,
 } from '@carbon/react';
+import formStyles from '../stock-operation-form.scss';
 import styles from './stock-operation-items-form-step.scc.scss';
-import { ArrowLeft } from '@carbon/react/icons';
+import { parseStockExpiryDate } from '../../expiry-date.utils';
 
-const formatDate = (date: Date | string | null) => {
+const formatDate = (date: Date | string | null | undefined) => {
   if (!date) return ' ';
-  const d = new Date(date);
+  const d = parseStockExpiryDate(date);
   const day = String(d.getDate()).padStart(2, '0');
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const year = d.getFullYear();
@@ -65,8 +67,8 @@ const ReceivedItems: React.FC<ReceivedItemsProps> = ({ stockOperation, onPreviou
   const headerTitle = t('receivedItems', 'Received Items');
 
   return (
-    <div style={{ margin: '10px' }}>
-      <div className={styles.tableContainer}>
+    <div className={formStyles.step}>
+      <div className={formStyles.grid}>
         <div className={styles.heading}>
           <h4>{headerTitle}</h4>
         </div>
@@ -96,19 +98,14 @@ const ReceivedItems: React.FC<ReceivedItemsProps> = ({ stockOperation, onPreviou
             </TableContainer>
           )}
         </DataTable>
-        <div className={styles.btnSet}>
-          {typeof onPrevious === 'function' && (
-            <Button
-              data-testid="previous-btn"
-              hasIconOnly
-              iconDescription={t('previousButton', 'Previous')}
-              kind="secondary"
-              onClick={onPrevious}
-              renderIcon={ArrowLeft}
-            />
-          )}
-        </div>
       </div>
+      {typeof onPrevious === 'function' && (
+        <ButtonSet className={formStyles.buttonSet}>
+          <Button className={formStyles.button} data-testid="previous-btn" kind="secondary" onClick={onPrevious}>
+            {t('previousButton', 'Previous')}
+          </Button>
+        </ButtonSet>
+      )}
     </div>
   );
 };
