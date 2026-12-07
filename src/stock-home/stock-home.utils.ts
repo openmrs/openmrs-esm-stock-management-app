@@ -1,8 +1,8 @@
+import dayjs from 'dayjs';
 import { type ConfigObject } from '../config-schema';
 import { type StockItemDTO } from '../core/api/types/stockItem/StockItem';
 import { type StockItemInventory } from '../core/api/types/stockItem/StockItemInventory';
 
-const MILLISECONDS_PER_DAY = 1000 * 60 * 60 * 24;
 const SIX_MONTHS_IN_DAYS = 180;
 
 export interface StockInventoryRow extends Omit<StockItemInventory, 'quantity' | 'quantityFactor'> {
@@ -47,15 +47,13 @@ export function daysUntil(date: Date | string | null | undefined, now = new Date
     return null;
   }
 
-  return Math.ceil((new Date(date).getTime() - now.getTime()) / MILLISECONDS_PER_DAY);
+  return dayjs(date).startOf('day').diff(dayjs(now).startOf('day'), 'day');
 }
 
+// Like the backend, treats a batch as expired from the start of its expiry date
 export function isExpired(date: Date | string | null | undefined, now = new Date()) {
-  if (!date) {
-    return false;
-  }
-
-  return new Date(date).getTime() < now.getTime();
+  const days = daysUntil(date, now);
+  return days !== null && days <= 0;
 }
 
 export function isExpiringStock(row: StockInventoryRow, now = new Date()) {
@@ -64,7 +62,7 @@ export function isExpiringStock(row: StockInventoryRow, now = new Date()) {
   }
 
   const days = daysUntil(row.expiration, now);
-  return days !== null && days >= 0 && days <= (Number(row.expiryNotice) || 0);
+  return days !== null && days > 0 && days <= (Number(row.expiryNotice) || 0);
 }
 
 export function isExpiringWithinSixMonths(row: StockInventoryRow, now = new Date()) {
@@ -73,7 +71,7 @@ export function isExpiringWithinSixMonths(row: StockInventoryRow, now = new Date
   }
 
   const days = daysUntil(row.expiration, now);
-  return days !== null && days >= 0 && days <= SIX_MONTHS_IN_DAYS;
+  return days !== null && days > 0 && days <= SIX_MONTHS_IN_DAYS;
 }
 
 function getAvailableQuantity(row: StockInventoryRow, now: Date) {

@@ -147,6 +147,23 @@ describe('expiry helpers', () => {
     ).toBe(true);
   });
 
+  it('treats a batch expiring today as expired in both the expiry alerts and the stock levels', () => {
+    const noon = new Date('2026-01-01T12:00:00.000Z');
+    const row = makeInventoryRow({ quantity: 5, expiration: new Date('2026-01-01T00:00:00.000Z') });
+
+    expect(isExpiringStock(row, noon)).toBe(false);
+    expect(isExpiringWithinSixMonths(row, noon)).toBe(false);
+    expect(getStockLevels([makeStockItem({ reorderLevel: null })], [row], noon).outOfStock).toHaveLength(1);
+  });
+
+  it('includes a batch expiring tomorrow in the expiry alerts and the stock levels', () => {
+    const noon = new Date('2026-01-01T12:00:00.000Z');
+    const row = makeInventoryRow({ quantity: 5, expiration: new Date('2026-01-02T00:00:00.000Z') });
+
+    expect(isExpiringStock(row, noon)).toBe(true);
+    expect(getStockLevels([makeStockItem({ reorderLevel: null })], [row], noon).outOfStock).toHaveLength(0);
+  });
+
   it('excludes already-expired stock from the six-month count', () => {
     expect(
       isExpiringWithinSixMonths(
