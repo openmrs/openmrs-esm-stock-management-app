@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
 import { useTranslation } from 'react-i18next';
 import { isEmpty } from 'lodash-es';
-import { ActionableNotification, Tile } from '@carbon/react';
+import { ActionableNotification, InlineLoading, Tile } from '@carbon/react';
 import styles from './metrics-card.scss';
 
 dayjs.extend(isSameOrBefore);
@@ -18,6 +18,8 @@ interface MetricsCardProps {
   disposedCount?: { expired: Array<any>; poorQuality: Array<any> };
   /** Set when the data behind this tile failed to load. The tile then shows the error instead of its counts. */
   error?: unknown;
+  /** Set while the data behind this tile is loading. The tile then shows a loading indicator instead of its counts. */
+  isLoading?: boolean;
   onRetry?: () => void;
 }
 const MetricsCard: React.FC<MetricsCardProps> = ({
@@ -29,6 +31,7 @@ const MetricsCard: React.FC<MetricsCardProps> = ({
   outOfStockCount,
   disposedCount,
   error,
+  isLoading,
   onRetry,
 }) => {
   const { t } = useTranslation();
@@ -54,6 +57,8 @@ const MetricsCard: React.FC<MetricsCardProps> = ({
           role="alert"
           title={t('couldNotLoad', "Couldn't load")}
         />
+      ) : isLoading ? (
+        <InlineLoading description={t('loading', 'Loading')} />
       ) : (
         <div className={styles.metricsGrid}>
           <div>

@@ -31,16 +31,17 @@ const expiringRow = {
 };
 
 type Errors = { inventory?: Error; items?: Error; disposals?: Error };
+type Loading = { inventory?: boolean; disposals?: boolean };
 
-const setup = (errors: Errors = {}) => {
+const setup = (errors: Errors = {}, loading: Loading = {}) => {
   vi.mocked(useConfig).mockReturnValue({
     disposalExpiredReasonUuid: 'expired-reason-uuid',
     disposalPoorQualityReasonUuid: 'poor-quality-reason-uuid',
   });
   vi.mocked(useHandleMutate).mockReturnValue(mutate);
   vi.mocked(useStockInventory).mockReturnValue({
-    items: [expiringRow],
-    isLoading: false,
+    items: loading.inventory ? [] : [expiringRow],
+    isLoading: Boolean(loading.inventory),
     error: errors.inventory,
   } as unknown as ReturnType<typeof useStockInventory>);
   vi.mocked(useStockInventoryItems).mockReturnValue({
@@ -50,7 +51,7 @@ const setup = (errors: Errors = {}) => {
   } as unknown as ReturnType<typeof useStockInventoryItems>);
   vi.mocked(useDisposalList).mockReturnValue({
     items: [],
-    isLoading: false,
+    isLoading: Boolean(loading.disposals),
     error: errors.disposals,
   } as unknown as ReturnType<typeof useDisposalList>);
   render(<StockManagementMetrics />);
@@ -112,6 +113,20 @@ describe('StockManagementMetrics', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockoperation`);
+  });
+
+  it('shows Expiring stock and Out of stock as loading until the inventory balances arrive', () => {
+    setup({}, { inventory: true });
+
+    expect(screen.getAllByText('Loading')).toHaveLength(2);
+    expectTiles({ expiring: false, outOfStock: false, disposed: true });
+  });
+
+  it('shows Disposed stock as loading until the operations arrive', () => {
+    setup({}, { disposals: true });
+
+    expect(screen.getAllByText('Loading')).toHaveLength(1);
+    expectTiles({ expiring: true, outOfStock: true, disposed: false });
   });
 
   it('keeps the error and Try again on a tile when Escape is pressed', async () => {

@@ -20,9 +20,13 @@ const StockManagementMetrics: React.FC = () => {
   const { t } = useTranslation();
   const config = useConfig<ConfigObject>();
   const handleMutate = useHandleMutate();
-  const { items: inventoryItems, error: inventoryError } = useStockInventory();
+  const { items: inventoryItems, isLoading: inventoryLoading, error: inventoryError } = useStockInventory();
   const { items: stockItems, error: stockItemsError } = useStockInventoryItems();
-  const { items: disposedItems, error: disposedError } = useDisposalList({
+  const {
+    items: disposedItems,
+    isLoading: disposedLoading,
+    error: disposedError,
+  } = useDisposalList({
     v: ResourceRepresentation.Full,
     totalCount: true,
   });
@@ -44,12 +48,14 @@ const StockManagementMetrics: React.FC = () => {
         }}
         error={inventoryError || stockItemsError}
         headerLabel={t('expiringStock', 'Expiring stock')}
+        isLoading={inventoryLoading}
         label={t('expiringStock', 'Expiring stock')}
         onRetry={retryInventory}
         value={expiringItems.length}
       />
       <MetricsCard
         error={inventoryError || stockItemsError}
+        isLoading={inventoryLoading}
         onRetry={retryInventory}
         label={t('outOfStock', 'Out of stock')}
         headerLabel={t('outOfStock', 'Out of stock')}
@@ -65,6 +71,7 @@ const StockManagementMetrics: React.FC = () => {
         }}
         error={disposedError}
         headerLabel={t('disposedStock', 'Disposed stock')}
+        isLoading={disposedLoading}
         label={t('disposedStock', 'Disposed stock')}
         onRetry={retryDisposals}
         value={disposedItems.length}
