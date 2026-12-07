@@ -180,6 +180,7 @@
 }
 
 .cardText .operationNumberButton {
+  align-self: flex-start;
   // Cancels .editStockButton's 0.5rem margin and padding so the label lines up with the card text.
   margin-left: -0.5rem;
 
