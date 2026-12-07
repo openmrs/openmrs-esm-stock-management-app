@@ -165,8 +165,8 @@
   "expirationDateMustBeAfterToday": "Expiration date must be after today",
   "expirationNotice": "Expiration Notice (days)",
   "expired": "Expired",
-  "expiredStock": "Expired stock",
   "expires": "Expires",
+  "expiresOn": "Expires {{date}}",
   "expiringStock": "Expiring stock",
   "expiry": "Expiry",
   "expiryNoticeRequired": "Expiry notice required",
@@ -192,7 +192,6 @@
   "historicalStartDate": "Historical start date",
   "import": "Import",
   "importStockItems": "Import stock items",
-  "in6Months": "In 6 months",
   "includeChildLocations": "Include Child Locations",
   "indicateWhetherItemExpires": "Please indicate whether the item expires",
   "inventoryAlerts": "Inventory alerts",
@@ -292,7 +291,6 @@
   "orderLevel": "Reorder level",
   "other": "Other",
   "outOfStock": "Out of stock",
-  "overstockedItems": "Overstocked items",
   "overview": "Overview",
   "packagingUnit": "Packaging Unit",
   "packagingUnits": "Packaging Units",
@@ -482,5 +480,7 @@
   "useScopes": "User role scopes",
   "viewAll": "View All",
   "whoIsThePreferredVendor": "Who is the preferred vendor?",
+  "within180Days": "Within 180 days",
+  "withinNoticePeriod": "Within notice period",
   "yes": "Yes"
 }
