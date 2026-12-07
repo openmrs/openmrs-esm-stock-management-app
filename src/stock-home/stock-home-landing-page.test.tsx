@@ -1,6 +1,8 @@
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { type Session, useSession, userHasAccess } from '@openmrs/esm-framework';
+import { APP_STOCKMANAGEMENT_STOCKITEMS, APP_STOCKMANAGEMENT_STOCKOPERATIONS } from '../constants';
 import { type PrivilegeScope } from '../core/api/types/identity/PriviledgeScope';
 import { useStockManagementSession } from '../stock-lookups/stock-lookups.resource';
 import StockHomeLandingPage from './stock-home-landing-page-component';
@@ -18,8 +20,15 @@ vi.mock('./stock-home-detail-cards.component', () => ({
 }));
 
 const mockUseStockManagementSession = vi.mocked(useStockManagementSession);
+const mockUseSession = vi.mocked(useSession);
+const mockUserHasAccess = vi.mocked(userHasAccess);
 
 describe('StockHomeLandingPage', () => {
+  beforeEach(() => {
+    mockUseSession.mockReturnValue({ user: { uuid: 'user-1' } } as Session);
+    mockUserHasAccess.mockImplementation((privilege) => privilege === APP_STOCKMANAGEMENT_STOCKOPERATIONS);
+  });
+
   it('shows the no-store-scope banner alongside overview metrics and cards when privilegeScopes is empty', () => {
     mockUseStockManagementSession.mockReturnValue({
       privilegeScopes: [],
@@ -34,9 +43,21 @@ describe('StockHomeLandingPage', () => {
     expect(screen.getByTestId('stock-home-detail-cards')).toBeInTheDocument();
   });
 
-  it('hides the banner when the user has at least one privilege scope', () => {
+  it('shows the banner when the user only has inventory scopes', () => {
     mockUseStockManagementSession.mockReturnValue({
-      privilegeScopes: [{ privilege: 'Task: stockmanagement.stockoperations.mutate' } as PrivilegeScope],
+      privilegeScopes: [{ privilege: APP_STOCKMANAGEMENT_STOCKITEMS } as PrivilegeScope],
+      isLoading: false,
+      error: undefined,
+    });
+
+    render(<StockHomeLandingPage />);
+
+    expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
+  });
+
+  it('hides the banner when the user has a read-only operations scope', () => {
+    mockUseStockManagementSession.mockReturnValue({
+      privilegeScopes: [{ privilege: APP_STOCKMANAGEMENT_STOCKOPERATIONS } as PrivilegeScope],
       isLoading: false,
       error: undefined,
     });
@@ -46,6 +67,19 @@ describe('StockHomeLandingPage', () => {
     expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
     expect(screen.getByTestId('stock-home-metrics')).toBeInTheDocument();
     expect(screen.getByTestId('stock-home-detail-cards')).toBeInTheDocument();
+  });
+
+  it('hides the banner when the user lacks the global operations view privilege', () => {
+    mockUserHasAccess.mockReturnValue(false);
+    mockUseStockManagementSession.mockReturnValue({
+      privilegeScopes: [],
+      isLoading: false,
+      error: undefined,
+    });
+
+    render(<StockHomeLandingPage />);
+
+    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
   });
 
   it('does not show the banner while loading or when the session request fails', () => {

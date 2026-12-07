@@ -1,19 +1,27 @@
 import React from 'react';
 import { DataTableSkeleton } from '@carbon/react';
-import NoStoreScopeNotice from '../core/components/no-store-scope/no-store-scope-notice.component';
-import { useStockManagementSession } from '../stock-lookups/stock-lookups.resource';
+import { useTranslation } from 'react-i18next';
+import NoStoreScopeNotice, {
+  useLacksStockOperationsScope,
+} from '../core/components/no-store-scope/no-store-scope-notice.component';
 import StockOperations from './stock-operations-table.component';
+import styles from './stock-operations-table.scss';
 
 function StockOperationsComponent() {
-  const { privilegeScopes, isLoading, error } = useStockManagementSession();
-  const hasNoStoreScope = !isLoading && !error && Array.isArray(privilegeScopes) && privilegeScopes.length === 0;
+  const { t } = useTranslation();
+  const { canViewOperations, isLoading, lacksOperationsScope } = useLacksStockOperationsScope();
 
   return (
     <div style={{ margin: '1rem' }}>
-      {isLoading ? (
+      {canViewOperations && isLoading ? (
         <DataTableSkeleton role="progressbar" />
-      ) : hasNoStoreScope ? (
-        <NoStoreScopeNotice variant="empty-state" />
+      ) : lacksOperationsScope ? (
+        <>
+          <h2 className={styles.tableHeader}>
+            {t('stockOperationsTableHeader', 'Stock operations to track movement of stock.')}
+          </h2>
+          <NoStoreScopeNotice variant="empty-state" />
+        </>
       ) : (
         <StockOperations />
       )}

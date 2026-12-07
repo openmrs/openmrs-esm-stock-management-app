@@ -16,7 +16,7 @@ describe('NoStoreScopeNotice', () => {
     mockUserHasAccess.mockReturnValue(false);
   });
 
-  it('shows admin guidance and navigates to User Role Scopes in empty-state variant', async () => {
+  it('shows recovery guidance and navigates to User Role Scopes for admins in empty-state variant', async () => {
     const user = userEvent.setup();
     mockUserHasAccess.mockImplementation(
       (privilege) =>
@@ -26,7 +26,7 @@ describe('NoStoreScopeNotice', () => {
     render(<NoStoreScopeNotice variant="empty-state" />);
 
     expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
-    expect(screen.getByText(/assign yourself a store scope/i)).toBeInTheDocument();
+    expect(screen.getByText(/ask another stock administrator to grant you access/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Manage user role scopes' }));
 
@@ -35,13 +35,13 @@ describe('NoStoreScopeNotice', () => {
     });
   });
 
-  it('shows standard user guidance without an action button when lacking mutate privilege', () => {
+  it('shows recovery guidance without an action button when lacking mutate privilege', () => {
     mockUserHasAccess.mockImplementation((privilege) => privilege === APP_STOCKMANAGEMENT_USERROLESCOPES);
 
     render(<NoStoreScopeNotice variant="empty-state" />);
 
     expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
-    expect(screen.getByText(/ask a stock administrator/i)).toBeInTheDocument();
+    expect(screen.getByText(/ask another stock administrator to grant you access/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manage user role scopes' })).not.toBeInTheDocument();
   });
 
@@ -66,7 +66,7 @@ describe('NoStoreScopeNotice', () => {
     render(<NoStoreScopeNotice variant="banner" />);
 
     expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
-    expect(screen.getByText(/ask a stock administrator/i)).toBeInTheDocument();
+    expect(screen.getByText(/ask another stock administrator to grant you access/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manage user role scopes' })).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,8 @@
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { type Session, useSession, userHasAccess } from '@openmrs/esm-framework';
+import { APP_STOCKMANAGEMENT_STOCKITEMS, APP_STOCKMANAGEMENT_STOCKOPERATIONS } from '../constants';
 import { type PrivilegeScope } from '../core/api/types/identity/PriviledgeScope';
 import { useStockManagementSession } from '../stock-lookups/stock-lookups.resource';
 import StockOperationsComponent from './stock-operations.component';
@@ -14,8 +16,15 @@ vi.mock('./stock-operations-table.component', () => ({
 }));
 
 const mockUseStockManagementSession = vi.mocked(useStockManagementSession);
+const mockUseSession = vi.mocked(useSession);
+const mockUserHasAccess = vi.mocked(userHasAccess);
 
 describe('StockOperationsComponent', () => {
+  beforeEach(() => {
+    mockUseSession.mockReturnValue({ user: { uuid: 'user-1' } } as Session);
+    mockUserHasAccess.mockImplementation((privilege) => privilege === APP_STOCKMANAGEMENT_STOCKOPERATIONS);
+  });
+
   it('renders a loading skeleton while the stock management session is loading', () => {
     mockUseStockManagementSession.mockReturnValue({
       privilegeScopes: undefined,
@@ -30,9 +39,23 @@ describe('StockOperationsComponent', () => {
     expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
   });
 
-  it('renders the no-store-scope empty state instead of the table when privilegeScopes is empty', () => {
+  it('renders the operations heading and no-store-scope empty state when privilegeScopes is empty', () => {
     mockUseStockManagementSession.mockReturnValue({
       privilegeScopes: [],
+      isLoading: false,
+      error: undefined,
+    });
+
+    render(<StockOperationsComponent />);
+
+    expect(screen.getByRole('heading', { name: 'Stock operations to track movement of stock.' })).toBeInTheDocument();
+    expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
+    expect(screen.queryByTestId('stock-operations-table')).not.toBeInTheDocument();
+  });
+
+  it('renders the no-store-scope empty state when the user only has inventory scopes', () => {
+    mockUseStockManagementSession.mockReturnValue({
+      privilegeScopes: [{ privilege: APP_STOCKMANAGEMENT_STOCKITEMS } as PrivilegeScope],
       isLoading: false,
       error: undefined,
     });
@@ -43,9 +66,23 @@ describe('StockOperationsComponent', () => {
     expect(screen.queryByTestId('stock-operations-table')).not.toBeInTheDocument();
   });
 
-  it('renders the operations table when the user has at least one privilege scope', () => {
+  it('preserves the operations table for a scoped read-only user', () => {
     mockUseStockManagementSession.mockReturnValue({
-      privilegeScopes: [{ privilege: 'Task: stockmanagement.stockoperations.mutate' } as PrivilegeScope],
+      privilegeScopes: [{ privilege: APP_STOCKMANAGEMENT_STOCKOPERATIONS } as PrivilegeScope],
+      isLoading: false,
+      error: undefined,
+    });
+
+    render(<StockOperationsComponent />);
+
+    expect(screen.getByTestId('stock-operations-table')).toBeInTheDocument();
+    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+  });
+
+  it('preserves the operations table error path when the user lacks the global operations view privilege', () => {
+    mockUserHasAccess.mockReturnValue(false);
+    mockUseStockManagementSession.mockReturnValue({
+      privilegeScopes: [],
       isLoading: false,
       error: undefined,
     });

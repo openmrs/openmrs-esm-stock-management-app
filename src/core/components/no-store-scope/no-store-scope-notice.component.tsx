@@ -2,7 +2,12 @@ import React from 'react';
 import { ActionableNotification, Button, InlineNotification, Tile } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
 import { navigate, useSession, userHasAccess } from '@openmrs/esm-framework';
-import { APP_STOCKMANAGEMENT_USERROLESCOPES, TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE } from '../../../constants';
+import {
+  APP_STOCKMANAGEMENT_STOCKOPERATIONS,
+  APP_STOCKMANAGEMENT_USERROLESCOPES,
+  TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE,
+} from '../../../constants';
+import { useStockManagementSession } from '../../../stock-lookups/stock-lookups.resource';
 import styles from './no-store-scope-notice.scss';
 
 interface NoStoreScopeNoticeProps {
@@ -10,6 +15,25 @@ interface NoStoreScopeNoticeProps {
 }
 
 const USER_ROLE_SCOPES_PATH = '${openmrsSpaBase}/stock-management/configuration/user-scopes';
+
+export function useLacksStockOperationsScope() {
+  const session = useSession();
+  const canViewOperations = userHasAccess(APP_STOCKMANAGEMENT_STOCKOPERATIONS, session?.user);
+  const { privilegeScopes, isLoading, error } = useStockManagementSession();
+
+  const lacksOperationsScope =
+    canViewOperations &&
+    !isLoading &&
+    !error &&
+    Array.isArray(privilegeScopes) &&
+    !privilegeScopes.some((scope) => scope.privilege === APP_STOCKMANAGEMENT_STOCKOPERATIONS);
+
+  return {
+    canViewOperations,
+    isLoading,
+    lacksOperationsScope,
+  };
+}
 
 const NoStoreScopeNotice: React.FC<NoStoreScopeNoticeProps> = ({ variant = 'empty-state' }) => {
   const { t } = useTranslation();
@@ -20,15 +44,10 @@ const NoStoreScopeNotice: React.FC<NoStoreScopeNoticeProps> = ({ variant = 'empt
     userHasAccess(TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE, session?.user);
 
   const title = t('noStoreScopeTitle', 'No store scope assigned');
-  const description = canManageUserRoleScopes
-    ? t(
-        'noStoreScopeAdminDescription',
-        'Your account does not have an active User Role Scope yet. Assign yourself a store scope to view or create stock operations.',
-      )
-    : t(
-        'noStoreScopeUserDescription',
-        'Your account does not have an active User Role Scope for any stock location. Ask a stock administrator to assign you a store scope before viewing or creating stock operations.',
-      );
+  const description = t(
+    'noStoreScopeDescription',
+    'Your account does not have an active User Role Scope for stock operations. Ask another stock administrator to grant you access to stock operations.',
+  );
   const actionLabel = t('manageUserRoleScopes', 'Manage user role scopes');
 
   const handleManageScopes = () => {
