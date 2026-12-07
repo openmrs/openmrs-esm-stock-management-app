@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
-import { type FetchResponse, openmrsFetch } from '@openmrs/esm-framework';
+import { type FetchResponse, launchWorkspace2, openmrsFetch } from '@openmrs/esm-framework';
 import {
   TASK_STOCKMANAGEMENT_STOCKOPERATIONS_APPROVE,
   TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE,
@@ -38,10 +38,34 @@ describe('StockOperationTypesSelector', () => {
         <StockOperationTypesSelector />
       </SWRConfig>,
     );
-    await user.click(await screen.findByText(/Start New/));
+    await user.click(await screen.findByRole('button', { name: 'Start new' }));
 
-    expect(screen.getByText('Receipt')).toBeInTheDocument();
-    expect(screen.queryByText('Disposal')).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Receipt' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Disposal' })).not.toBeInTheDocument();
+  });
+
+  it('opens the form for the operation type picked from Start new', async () => {
+    const user = userEvent.setup();
+    mockOpenmrsFetch.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.includes('/stockmanagement/session')
+          ? { privileges: [{ privilege: TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE, operationType: 'receipt' }] }
+          : { results: [{ operationType: 'receipt', name: 'Receipt' }] },
+      } as FetchResponse),
+    );
+
+    render(
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <StockOperationTypesSelector />
+      </SWRConfig>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Start new' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Receipt' }));
+
+    expect(launchWorkspace2).toHaveBeenCalledWith(
+      'stock-operation-form-workspace',
+      expect.objectContaining({ stockOperationType: expect.objectContaining({ operationType: 'receipt' }) }),
+    );
   });
 
   it('excludes Stock Issue when allowStockIssueWithoutRequisition is false', async () => {
@@ -79,10 +103,10 @@ describe('StockOperationTypesSelector', () => {
         <StockOperationTypesSelector />
       </SWRConfig>,
     );
-    await user.click(await screen.findByText(/Start New/));
+    await user.click(await screen.findByRole('button', { name: 'Start new' }));
 
-    expect(screen.getByText('Receipt')).toBeInTheDocument();
-    expect(screen.queryByText('Stock Issue')).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Receipt' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Stock Issue' })).not.toBeInTheDocument();
   });
 
   it('includes Stock Issue when allowStockIssueWithoutRequisition is true', async () => {
@@ -120,10 +144,10 @@ describe('StockOperationTypesSelector', () => {
         <StockOperationTypesSelector />
       </SWRConfig>,
     );
-    await user.click(await screen.findByText(/Start New/));
+    await user.click(await screen.findByRole('button', { name: 'Start new' }));
 
-    expect(screen.getByText('Receipt')).toBeInTheDocument();
-    expect(screen.getByText('Stock Issue')).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Receipt' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Stock Issue' })).toBeInTheDocument();
   });
 
   it('fails safe by hiding Stock Issue when the system setting request fails', async () => {
@@ -157,9 +181,9 @@ describe('StockOperationTypesSelector', () => {
         <StockOperationTypesSelector />
       </SWRConfig>,
     );
-    await user.click(await screen.findByText(/Start New/));
+    await user.click(await screen.findByRole('button', { name: 'Start new' }));
 
-    expect(screen.getByText('Receipt')).toBeInTheDocument();
-    expect(screen.queryByText('Stock Issue')).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Receipt' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Stock Issue' })).not.toBeInTheDocument();
   });
 });
