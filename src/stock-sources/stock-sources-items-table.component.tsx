@@ -18,7 +18,8 @@ import {
   Tile,
 } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
-import { ErrorState, isDesktop, restBaseUrl } from '@openmrs/esm-framework';
+import { ErrorState, isDesktop, restBaseUrl, userHasAccess, useSession } from '@openmrs/esm-framework';
+import { TASK_STOCKMANAGEMENT_STOCKSOURCES_MUTATE } from '../constants';
 import { useHandleMutate } from '../utils';
 import { ResourceRepresentation } from '../core/api/api';
 import { type CustomTableHeader } from '../core/components/table/types';
@@ -32,6 +33,8 @@ import styles from './stock-sources.scss';
 const StockSourcesItems: React.FC = () => {
   const { t } = useTranslation();
   const handleMutate = useHandleMutate();
+  const { user } = useSession();
+  const canMutateStockSources = userHasAccess(TASK_STOCKMANAGEMENT_STOCKSOURCES_MUTATE, user);
   const [selectedSourceType, setSelectedSourceType] = React.useState('');
 
   const handleRefresh = () => {
@@ -55,6 +58,11 @@ const StockSourcesItems: React.FC = () => {
     totalCount: true,
   });
 
+  const visibleTableHeaders = useMemo(
+    () => (canMutateStockSources ? tableHeaders : tableHeaders.filter((header) => header.key !== 'actions')),
+    [tableHeaders, canMutateStockSources],
+  );
+
   const tableRows = useMemo(() => {
     return items?.map((entry, index) => {
       return {
@@ -65,15 +73,15 @@ const StockSourcesItems: React.FC = () => {
         name: entry?.name,
         acronym: entry?.acronym,
         sourceType: entry?.sourceType?.display,
-        actions: (
+        actions: canMutateStockSources ? (
           <>
             <EditStockSourceActionsMenu data={items[index]} />
             <StockSourcesDeleteActionMenu uuid={items[index].uuid} />
           </>
-        ),
+        ) : null,
       };
     });
-  }, [items]);
+  }, [items, canMutateStockSources]);
 
   const handleFilterChange = (selectedSourceType: string) => {
     setSelectedSourceType(selectedSourceType);
@@ -99,7 +107,7 @@ const StockSourcesItems: React.FC = () => {
       <h2 className={styles.tableHeader}>
         {t('stockSourcesTableHeader', 'List of partners who provide stock to the facility.')}
       </h2>
-      <DataTable rows={filteredTableRows} headers={tableHeaders} isSortable useZebraStyles>
+      <DataTable rows={filteredTableRows} headers={visibleTableHeaders} isSortable useZebraStyles>
         {({ rows, headers, getHeaderProps, getTableProps, getRowProps, onInputChange }) => (
           <TableContainer>
             <TableToolbar
@@ -125,7 +133,7 @@ const StockSourcesItems: React.FC = () => {
                   </TableToolbarAction>
                 </TableToolbarMenu>
 
-                <AddStockSourceActionButton />
+                {canMutateStockSources && <AddStockSourceActionButton />}
               </TableToolbarContent>
             </TableToolbar>
             <Table {...getTableProps()}>

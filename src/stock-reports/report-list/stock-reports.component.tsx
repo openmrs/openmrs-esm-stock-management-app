@@ -32,7 +32,7 @@ import {
   View,
   WarningAltFilled,
 } from '@carbon/react/icons';
-import { isDesktop, restBaseUrl, userHasAccess, useSession } from '@openmrs/esm-framework';
+import { ErrorState, isDesktop, restBaseUrl, userHasAccess, useSession } from '@openmrs/esm-framework';
 import { useGetReports } from '../stock-reports.resource';
 import {
   URL_BATCH_JOB_ARTIFACT,
@@ -66,7 +66,7 @@ const StockReports: React.FC = () => {
   const { user } = useSession();
   const canViewReports = userHasAccess(APP_STOCKMANAGEMENT_REPORTS_VIEW, user);
   const canCreateReport = userHasAccess(TASK_STOCKMANAGEMENT_REPORTS_MUTATE, user);
-  const { reports, isLoading, currentPage, pageSizes, totalItems, goTo, currentPageSize, setPageSize } =
+  const { reports, isLoading, error, currentPage, pageSizes, totalItems, goTo, currentPageSize, setPageSize } =
     useGetReports(canViewReports);
   const [now, setNow] = useState(() => Date.now());
 
@@ -235,6 +235,10 @@ const StockReports: React.FC = () => {
 
   if (isLoading) {
     return <DataTableSkeleton role="progressbar" />;
+  }
+
+  if (error) {
+    return <ErrorState headerTitle={t('errorLoadingStockReports', 'Error loading stock reports')} error={error} />;
   }
 
   return (

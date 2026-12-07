@@ -2,12 +2,15 @@ import React from 'react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { type Session, userHasAccess, useSession } from '@openmrs/esm-framework';
 import { type StockItemDTO } from '../core/api/types/stockItem/StockItem';
 import { launchAddOrEditStockItemWorkspace } from './stock-item.utils';
 import { useStockItemsPages } from './stock-items-table.resource';
 import StockItemsTableComponent from './stock-items-table.component';
 
 const mockUseStockItemsPages = vi.mocked(useStockItemsPages);
+const mockUseSession = vi.mocked(useSession);
+const mockUserHasAccess = vi.mocked(userHasAccess);
 const mockHandleMutate = vi.fn();
 
 vi.mock('./stock-items-table.resource', () => ({
@@ -25,6 +28,8 @@ vi.mock('./stock-item.utils', async (importOriginal) => ({
 
 describe('StockItemsTableComponent', () => {
   beforeEach(() => {
+    mockUseSession.mockReturnValue({ user: { uuid: 'current-user' } } as Session);
+    mockUserHasAccess.mockReturnValue(true);
     mockUseStockItemsPages.mockReturnValue({
       isLoading: false,
       items: Array(25)
@@ -261,5 +266,30 @@ describe('StockItemsTableComponent', () => {
     await user.click(editButtons[0]);
 
     expect(launchAddOrEditStockItemWorkspace).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'item-0' }));
+  });
+
+  it('renders an error state instead of the empty list when loading fails', () => {
+    mockUseStockItemsPages.mockReturnValue({
+      ...mockUseStockItemsPages(),
+      items: [],
+      totalCount: 0,
+      error: new Error('Failed to load stock items'),
+    });
+
+    render(<StockItemsTableComponent />);
+
+    expect(screen.getByText(/error state/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no stock items to display/i)).not.toBeInTheDocument();
+  });
+
+  it('hides add, import, and edit controls when the user lacks the mutate privilege', () => {
+    mockUserHasAccess.mockReturnValue(false);
+
+    render(<StockItemsTableComponent />);
+
+    expect(screen.queryByRole('button', { name: /import/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /add stock item/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /actions/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/edit stock item/i)).not.toBeInTheDocument();
   });
 });
