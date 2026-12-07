@@ -1,12 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  Button,
-  DataTableSkeleton,
-  TableToolbarAction,
-  TableToolbarMenu,
-  TableToolbarSearch,
-  Tile,
-} from '@carbon/react';
+import { Button, DataTableSkeleton, TableToolbarSearch, Tile } from '@carbon/react';
 import { Add } from '@carbon/react/icons';
 import { useTranslation } from 'react-i18next';
 import { showModal } from '@openmrs/esm-framework';
@@ -28,10 +21,6 @@ const StockLocationsItems: React.FC<StockLocationsTableProps> = () => {
     v: ResourceRepresentation.Full,
   });
 
-  const handleRefresh = () => {
-    mutate();
-  };
-
   if (isLoading) {
     return <DataTableSkeleton role="progressbar" />;
   }
@@ -42,11 +31,6 @@ const StockLocationsItems: React.FC<StockLocationsTableProps> = () => {
         {({ onInputChange }) => (
           <>
             <TableToolbarSearch persistent onChange={onInputChange} />
-            <TableToolbarMenu>
-              <TableToolbarAction className={styles.toolbarMenuAction} onClick={handleRefresh}>
-                {t('refresh', 'Refresh')}
-              </TableToolbarAction>
-            </TableToolbarMenu>
             <Button
               kind="ghost"
               renderIcon={(props) => <Add size={16} {...props} />}
