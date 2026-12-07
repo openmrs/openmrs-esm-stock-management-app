@@ -116,7 +116,6 @@
   "errorPrintingStockOperation": "Gagal mencetak operasi stok",
   "errorSavingForm": "Gagal menyimpan formulir",
   "errorSavingUserRoleScope": "Gagal menyimpan ruang lingkup peran pengguna",
-  "errorStockMetric": "Gagal mengambil metrik stok",
   "errorUploadingItems": "Terjadi kesalahan saat mengunggah item stok",
   "evaluationFrequency": "Frekuensi Pemeriksaan (Menit)",
   "executionState": "Status Eksekusi",
