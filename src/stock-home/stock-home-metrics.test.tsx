@@ -111,7 +111,7 @@ describe('StockManagementMetrics', () => {
     expectTiles({ expiring: true, outOfStock: true, disposed: false });
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockoperation?`);
+    expect(mutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockoperation`);
   });
 
   it('keeps the error and Try again on a tile when Escape is pressed', async () => {

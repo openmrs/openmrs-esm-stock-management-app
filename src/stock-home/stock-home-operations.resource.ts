@@ -54,7 +54,7 @@ export function useStockOperationsByType(
   const url = operationTypeUuid
     ? `${restBaseUrl}/stockmanagement/stockoperation${toQueryParams(effectiveFilter)}`
     : null;
-  const swrKey = url ? (fetchAll ? `all:${url}` : url) : null;
+  const swrKey = url ? (fetchAll ? [url, 'all'] : url) : null;
   const fetcher = url
     ? () => (fetchAll ? fetchAllStockOperations(effectiveFilter) : openmrsFetch<PageableResult<StockOperationDTO>>(url))
     : null;

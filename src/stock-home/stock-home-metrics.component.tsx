@@ -34,7 +34,7 @@ const StockManagementMetrics: React.FC = () => {
   const poorQualityItems = disposedItems.filter((item) => getDisposalReasonCategory(item, config) === 'poorQuality');
 
   const retryInventory = () => handleMutate(`${restBaseUrl}/stockmanagement/stockitem`);
-  const retryDisposals = () => handleMutate(`${restBaseUrl}/stockmanagement/stockoperation?`);
+  const retryDisposals = () => handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
 
   return (
     <div className={styles.cardContainer}>
