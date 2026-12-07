@@ -12,9 +12,7 @@ import {
   TableHeader,
   TableRow,
   TableToolbar,
-  TableToolbarAction,
   TableToolbarContent,
-  TableToolbarMenu,
   TableToolbarSearch,
   Tile,
 } from '@carbon/react';
@@ -60,10 +58,6 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
     },
     selectedStatus,
   );
-
-  const handleRefresh = () => {
-    void mutate();
-  };
 
   const tableRows = useMemo(() => {
     return items?.map((stockRule, index) => ({
@@ -126,91 +120,88 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
                     }}
                   />
                 </div>
-                <TableToolbarMenu>
-                  <TableToolbarAction className={rulesStyles.toolbarMenuAction} onClick={handleRefresh}>
-                    {t('refresh', 'Refresh')}
-                  </TableToolbarAction>
-                </TableToolbarMenu>
                 <AddStockRuleActionButton stockItemUuid={stockItemUuid} />
               </TableToolbarContent>
             </TableToolbar>
-            <div className={rulesStyles.tableScrollContainer}>
-              <Table {...getTableProps()}>
-                <TableHead>
-                  <TableRow>
-                    {headers.map(
-                      (header: any) =>
-                        header.key !== 'details' &&
-                        header.key !== 'actions' && (
-                          <TableHeader
-                            {...getHeaderProps({
-                              header,
-                              isSortable: header.isSortable,
-                            })}
-                            className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
-                            key={`${header.key}`}
+            {rows.length > 0 ? (
+              <div className={rulesStyles.tableScrollContainer}>
+                <Table {...getTableProps()}>
+                  <TableHead>
+                    <TableRow>
+                      {headers.map(
+                        (header: any) =>
+                          header.key !== 'details' &&
+                          header.key !== 'actions' && (
+                            <TableHeader
+                              {...getHeaderProps({
+                                header,
+                                isSortable: header.isSortable,
+                              })}
+                              className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
+                              key={`${header.key}`}
+                            >
+                              {header.header?.content ?? header.header}
+                            </TableHeader>
+                          ),
+                      )}
+                      <TableHeader className={rulesStyles.actionsCell}></TableHeader>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {rows.map((row: any) => {
+                      return (
+                        <React.Fragment key={row.id}>
+                          <TableRow
+                            className={isDesktop ? styles.desktopRow : styles.tabletRow}
+                            {...getRowProps({ row })}
                           >
-                            {header.header?.content ?? header.header}
-                          </TableHeader>
-                        ),
-                    )}
-                    <TableHeader className={rulesStyles.actionsCell}></TableHeader>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.map((row: any) => {
-                    return (
-                      <React.Fragment key={row.id}>
-                        <TableRow
-                          className={isDesktop ? styles.desktopRow : styles.tabletRow}
-                          {...getRowProps({ row })}
-                        >
-                          {row.cells.map(
-                            (cell: any) =>
-                              cell?.info?.header !== 'details' &&
-                              (cell?.info?.header === 'actions' ? (
-                                <TableCell className={rulesStyles.actionsCell} key={cell.id}>
-                                  {cell.value}
-                                </TableCell>
-                              ) : (
-                                <TableCell key={cell.id}>{cell.value}</TableCell>
-                              )),
-                          )}
-                        </TableRow>
-                      </React.Fragment>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-            {rows.length === 0 ? (
+                            {row.cells.map(
+                              (cell: any) =>
+                                cell?.info?.header !== 'details' &&
+                                (cell?.info?.header === 'actions' ? (
+                                  <TableCell className={rulesStyles.actionsCell} key={cell.id}>
+                                    {cell.value}
+                                  </TableCell>
+                                ) : (
+                                  <TableCell key={cell.id}>{cell.value}</TableCell>
+                                )),
+                            )}
+                          </TableRow>
+                        </React.Fragment>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
               <div className={styles.tileContainer}>
                 <Tile className={styles.tile}>
                   <div className={styles.tileContent}>
                     <p className={styles.content}>{t('noRulesToDisplay', 'No Stock rules to display')}</p>
-                    <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
                   </div>
                 </Tile>
               </div>
-            ) : null}
+            )}
           </TableContainer>
         )}
       </DataTable>
-      <Pagination
-        page={currentPage}
-        pageSize={currentPageSize}
-        pageSizes={pageSizes}
-        totalItems={totalItems}
-        onChange={({ pageSize, page }) => {
-          if (pageSize !== currentPageSize) {
-            setPageSize(pageSize);
-          }
-          if (page !== currentPage) {
-            goTo(page);
-          }
-        }}
-        className={styles.paginationOverride}
-      />
+      {totalItems > 0 && (
+        <Pagination
+          page={currentPage}
+          pageSize={currentPageSize}
+          pageSizes={pageSizes}
+          totalItems={totalItems}
+          onChange={({ pageSize, page }) => {
+            if (pageSize !== currentPageSize) {
+              setPageSize(pageSize);
+            }
+            if (page !== currentPage) {
+              goTo(page);
+            }
+          }}
+          className={styles.paginationOverride}
+        />
+      )}
     </div>
   );
 };
