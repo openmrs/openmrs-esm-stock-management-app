@@ -49,10 +49,15 @@ const NoStoreScopeNotice: React.FC<NoStoreScopeNoticeProps> = ({ variant = 'empt
     userHasAccess(TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE, session?.user);
 
   const title = t('noStoreScopeTitle', 'No store scope assigned');
-  const description = t(
-    'noStoreScopeDescription',
-    'Your account does not have an active User Role Scope for stock operations. Ask another stock administrator to grant you access to stock operations.',
-  );
+  const description = canManageUserRoleScopes
+    ? t(
+        'noStoreScopeAdminDescription',
+        "Your account does not have an active User Role Scope for stock operations. You can't assign a scope to your own account, so ask another stock administrator to grant you access.",
+      )
+    : t(
+        'noStoreScopeDescription',
+        'Your account does not have an active User Role Scope for stock operations. Ask a stock administrator to grant you access.',
+      );
   const actionLabel = t('manageUserRoleScopes', 'Manage user role scopes');
 
   const handleManageScopes = () => {
