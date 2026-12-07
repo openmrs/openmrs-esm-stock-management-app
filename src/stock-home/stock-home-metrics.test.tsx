@@ -57,7 +57,7 @@ const setup = (errors: Errors = {}, loading: Loading = {}) => {
   render(<StockManagementMetrics />);
 };
 
-// Each tile has labels of its own: "In 6 months" (Expiring), "Understocked items" (Out of stock) and "Expired" (Disposed).
+// Each tile has labels of its own: "Within 180 days" (Expiring), "Understocked items" (Out of stock) and "Expired" (Disposed).
 const expectTiles = ({
   expiring,
   outOfStock,
@@ -71,7 +71,7 @@ const expectTiles = ({
     visible
       ? expect(screen.getByText(label)).toBeInTheDocument()
       : expect(screen.queryByText(label)).not.toBeInTheDocument();
-  shown(expiring, 'In 6 months');
+  shown(expiring, 'Within 180 days');
   shown(outOfStock, 'Understocked items');
   shown(disposed, 'Expired');
 };

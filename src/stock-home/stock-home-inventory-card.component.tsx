@@ -1,7 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionableNotification, Button } from '@carbon/react';
-import { restBaseUrl, showModal } from '@openmrs/esm-framework';
+import { formatDate, restBaseUrl, showModal } from '@openmrs/esm-framework';
+import { parseStockExpiryDate } from '../stock-operations/expiry-date.utils';
 import { useHandleMutate } from '../utils';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
 import { daysUntil, isExpiringStock } from './stock-home.utils';
@@ -57,7 +58,11 @@ const StockHomeInventoryCard = () => {
       {itemsToDisplay.map((item, index) => (
         <div className={styles.card} key={`${item.stockItemUuid}-${item.stockBatchUuid}-${index}`}>
           <div className={styles.cardText}>
-            <p>{t('expiringStock', 'Expiring stock')}</p>
+            <p>
+              {t('expiresOn', 'Expires {{date}}', {
+                date: formatDate(parseStockExpiryDate(item.expiration), { time: false, noToday: true }),
+              })}
+            </p>
             <p>
               <strong>{item.itemName}</strong> {t('batchNumberLabel', 'Batch number:')} {item.batchNumber}{' '}
               {t('quantityLabel', 'Quantity:')} {item.quantity} {item.quantityUoM || item.dispensingUnitName}

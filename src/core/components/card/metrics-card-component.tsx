@@ -13,9 +13,14 @@ interface MetricsCardProps {
   value: number;
   headerLabel: string;
   children?: React.ReactNode;
-  count?: { expiry6months: Array<any> };
-  outOfStockCount?: { itemsBelowMin?: Array<any>; itemsAboveMax?: Array<any> };
-  disposedCount?: { expired: Array<any>; poorQuality: Array<any> };
+  count?: { expiry6monthsLabel: string; expiry6months: Array<any> };
+  outOfStockCount?: {
+    itemsBelowMinLabel: string;
+    itemsBelowMin?: Array<any>;
+    itemsAboveMaxLabel?: string;
+    itemsAboveMax?: Array<any>;
+  };
+  disposedCount?: { expiredLabel: string; expired: Array<any>; poorQualityLabel: string; poorQuality: Array<any> };
   /** Set when the data behind this tile failed to load. The tile then shows the error instead of its counts. */
   error?: unknown;
   /** Set while the data behind this tile is loading. The tile then shows a loading indicator instead of its counts. */
@@ -68,16 +73,16 @@ const MetricsCard: React.FC<MetricsCardProps> = ({
           {!isEmpty(count) && (
             <div className={styles.countGrid}>
               <span />
-              <span className={styles.in6MonthsLabel}>{t('in6Months', 'In 6 months')}</span>
+              <span className={styles.in6MonthsLabel}>{count.expiry6monthsLabel}</span>
               <p />
               <p className={styles.in6MonthsValue}>{count.expiry6months?.length}</p>
             </div>
           )}
           {!isEmpty(outOfStockCount) && (
             <div className={styles.countGrid}>
-              <span className={styles.belowMinLabel}>{t('understockedItems', 'Understocked items')}</span>
+              <span className={styles.belowMinLabel}>{outOfStockCount.itemsBelowMinLabel}</span>
               {outOfStockCount.itemsAboveMax && (
-                <span className={styles.aboveMaxLabel}>{t('overstockedItems', 'Overstocked items')}</span>
+                <span className={styles.aboveMaxLabel}>{outOfStockCount.itemsAboveMaxLabel}</span>
               )}
               <p className={styles.belowMinValue}>{outOfStockCount.itemsBelowMin?.length}</p>
               {outOfStockCount.itemsAboveMax && (
@@ -87,8 +92,8 @@ const MetricsCard: React.FC<MetricsCardProps> = ({
           )}
           {!isEmpty(disposedCount) && (
             <div className={styles.countGrid}>
-              <span className={styles.expiredLabel}>{t('expired', 'Expired')}</span>
-              <span className={styles.poorQualityLabel}>{t('poorQuality', 'Poor Quality')}</span>
+              <span className={styles.expiredLabel}>{disposedCount.expiredLabel}</span>
+              <span className={styles.poorQualityLabel}>{disposedCount.poorQualityLabel}</span>
               <p className={styles.expiredValue}>{disposedCount.expired?.length}</p>
               <p className={styles.poorQualityValue}>{disposedCount.poorQuality?.length}</p>
             </div>

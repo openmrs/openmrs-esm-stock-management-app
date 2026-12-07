@@ -76,6 +76,18 @@ describe('StockHomeInventoryCard', () => {
     expect(screen.getByRole('button', { name: 'View All' })).toBeInTheDocument();
   });
 
+  it("shows each alert's expiry date as the calendar date the API sends", () => {
+    const expiry = dayjs().add(10, 'day');
+    setup([
+      {
+        ...row({ batchNumber: 'SOON', expiresInDays: 10 }),
+        expiration: `${expiry.format('YYYY-MM-DD')}T00:00:00.000+0000`,
+      },
+    ]);
+
+    expect(screen.getByText(`Expires ${expiry.format('DD-MMM-YYYY')}`)).toBeInTheDocument();
+  });
+
   it('excludes a batch that expires within 6 months but outside its notice period', () => {
     setup([row({ batchNumber: 'BEYOND', expiresInDays: 60, expiryNotice: 30 })]);
 

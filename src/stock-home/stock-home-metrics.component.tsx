@@ -44,12 +44,13 @@ const StockManagementMetrics: React.FC = () => {
     <div className={styles.cardContainer}>
       <MetricsCard
         count={{
+          expiry6monthsLabel: t('within180Days', 'Within 180 days'),
           expiry6months: sixMonthsExpiryStocks,
         }}
         error={inventoryError || stockItemsError}
         headerLabel={t('expiringStock', 'Expiring stock')}
         isLoading={inventoryLoading}
-        label={t('expiringStock', 'Expiring stock')}
+        label={t('withinNoticePeriod', 'Within notice period')}
         onRetry={retryInventory}
         value={expiringItems.length}
       />
@@ -60,13 +61,16 @@ const StockManagementMetrics: React.FC = () => {
         label={t('outOfStock', 'Out of stock')}
         headerLabel={t('outOfStock', 'Out of stock')}
         outOfStockCount={{
+          itemsBelowMinLabel: t('understockedItems', 'Understocked items'),
           itemsBelowMin: understocked,
         }}
         value={outOfStock.length}
       />
       <MetricsCard
         disposedCount={{
+          expiredLabel: t('expired', 'Expired'),
           expired: expiredItems,
+          poorQualityLabel: t('poorQuality', 'Poor Quality'),
           poorQuality: poorQualityItems,
         }}
         error={disposedError}
