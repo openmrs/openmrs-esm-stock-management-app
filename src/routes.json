@@ -7,6 +7,14 @@
   },
   "extensions": [
     {
+      "name": "stock-management-dashboard-link",
+      "slot": "homepage-dashboard-slot",
+      "component": "stockManagementDashboardLink",
+      "privileges": "App: stockmanagement.dashboard",
+      "online": true,
+      "offline": true
+    },
+    {
       "name": "stock-nav-menu",
       "slot": "stock-sidebar-slot",
       "component": "stockNavMenu",
@@ -69,7 +77,7 @@
     },
     {
       "name": "user-scopes-db-link",
-      "slot": "stock-page-dashboard-slot",
+      "slot": "stock-configuration-dashboard-slot",
       "component": "stockUserScopesLink",
       "meta": {
         "name": "user-scopes",
@@ -87,7 +95,7 @@
     },
     {
       "name": "sources-db-link",
-      "slot": "stock-page-dashboard-slot",
+      "slot": "stock-configuration-dashboard-slot",
       "component": "stockSourcesLink",
       "meta": {
         "name": "sources",

@@ -116,7 +116,6 @@
   "errorPrintingStockOperation": "Eroare la tipărirea operațiunii de stoc",
   "errorSavingForm": "Eroare la salvarea formularului",
   "errorSavingUserRoleScope": "Eroare la salvarea domeniului rolului utilizator",
-  "errorStockMetric": "Eroare la preluarea metricilor de stoc",
   "errorUploadingItems": "A apărut o eroare la încărcarea articolelor din stoc",
   "evaluationFrequency": "Frecvență verificare (minute)",
   "executionState": "Stare execuție",

@@ -116,7 +116,6 @@
   "errorPrintingStockOperation": "Error printing stock operation",
   "errorSavingForm": "خطأ في حفظ النموذج",
   "errorSavingUserRoleScope": "خطأ في حفظ نطاق دور المستخدم",
-  "errorStockMetric": "حدث خطأ أثناء جلب مقاييس المخزون",
   "errorUploadingItems": "حدث خطأ أثناء تحميل عناصر المخزون",
   "evaluationFrequency": "تردد التقييم (دقائق)",
   "executionState": "Execution State",
