@@ -88,15 +88,19 @@ const NoStoreScopeNotice: React.FC<NoStoreScopeNoticeProps> = ({ variant = 'empt
   }
 
   return (
-    <Tile className={styles.emptyStateTile}>
-      <p className={styles.title}>{title}</p>
-      <p className={styles.description}>{description}</p>
-      {canManageUserRoleScopes && (
-        <Button kind="tertiary" onClick={handleManageScopes} size="sm">
-          {actionLabel}
-        </Button>
-      )}
-    </Tile>
+    <div className={styles.tileContainer}>
+      <Tile className={styles.tile}>
+        <div className={styles.tileContent}>
+          <p className={styles.content}>{title}</p>
+          <p className={styles.helper}>{description}</p>
+          {canManageUserRoleScopes && (
+            <Button className={styles.action} kind="tertiary" onClick={handleManageScopes} size="sm">
+              {actionLabel}
+            </Button>
+          )}
+        </div>
+      </Tile>
+    </div>
   );
 };
 
