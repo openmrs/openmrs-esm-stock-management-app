@@ -4,19 +4,19 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { launchWorkspace2 } from '@openmrs/esm-framework';
 import { type StockOperationDTO } from '../core/api/types/stockOperation/StockOperationDTO';
-import {
-  getStockOperation,
-  useStockOperationAndItems,
-  useStockOperations,
-} from '../stock-operations/stock-operations.resource';
+import { getStockOperation, useStockOperationAndItems } from '../stock-operations/stock-operations.resource';
 import StockHomeIssuingCard from './stock-home-issuing-card.component';
 import StockHomeReceivingCard from './stock-home-receiving-card.component';
+import { useStockIssuing } from './stock-home-issuing.resource';
+import { useStockReceiving } from './stock-home-receiving.resource';
 
 vi.mock('../stock-operations/stock-operations.resource', () => ({
   getStockOperation: vi.fn(),
   useStockOperations: vi.fn(),
   useStockOperationAndItems: vi.fn(),
 }));
+vi.mock('./stock-home-issuing.resource', () => ({ useStockIssuing: vi.fn() }));
+vi.mock('./stock-home-receiving.resource', () => ({ useStockReceiving: vi.fn() }));
 vi.mock('../stock-lookups/stock-lookups.resource', () => ({
   useStockOperationTypes: () => ({
     isLoading: false,
@@ -52,8 +52,20 @@ const operations = [
 
 describe('Overview Receiving and Issuing cards', () => {
   beforeEach(() => {
-    vi.mocked(useStockOperations).mockReturnValue({
-      items: { results: operations },
+    vi.mocked(useStockReceiving).mockReturnValue({
+      items: operations.filter(
+        (operation) =>
+          operation.operationType === 'receipt' && ['NEW', 'SUBMITTED', 'RETURNED'].includes(operation.status),
+      ),
+      isLoading: false,
+      error: null,
+    } as never);
+    vi.mocked(useStockIssuing).mockReturnValue({
+      items: operations.filter(
+        (operation) =>
+          operation.operationType === 'stockissue' &&
+          ['NEW', 'SUBMITTED', 'RETURNED', 'DISPATCHED'].includes(operation.status),
+      ),
       isLoading: false,
       error: null,
     } as never);
