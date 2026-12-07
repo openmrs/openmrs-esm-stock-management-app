@@ -38,7 +38,7 @@ describe('StockHomeLandingPage', () => {
 
     render(<StockHomeLandingPage />);
 
-    expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
+    expect(screen.getByText('No store scope for stock operations')).toBeInTheDocument();
     expect(screen.getByTestId('stock-home-metrics')).toBeInTheDocument();
     expect(screen.getByTestId('stock-home-detail-cards')).toBeInTheDocument();
   });
@@ -52,7 +52,7 @@ describe('StockHomeLandingPage', () => {
 
     render(<StockHomeLandingPage />);
 
-    expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
+    expect(screen.getByText('No store scope for stock operations')).toBeInTheDocument();
   });
 
   it('hides the banner when the user has a read-only operations scope', () => {
@@ -64,7 +64,7 @@ describe('StockHomeLandingPage', () => {
 
     render(<StockHomeLandingPage />);
 
-    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('No store scope for stock operations')).not.toBeInTheDocument();
     expect(screen.getByTestId('stock-home-metrics')).toBeInTheDocument();
     expect(screen.getByTestId('stock-home-detail-cards')).toBeInTheDocument();
   });
@@ -79,7 +79,7 @@ describe('StockHomeLandingPage', () => {
 
     render(<StockHomeLandingPage />);
 
-    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('No store scope for stock operations')).not.toBeInTheDocument();
   });
 
   it('does not show the banner while loading or when the session request fails', () => {
@@ -90,7 +90,7 @@ describe('StockHomeLandingPage', () => {
     });
 
     const { rerender } = render(<StockHomeLandingPage />);
-    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('No store scope for stock operations')).not.toBeInTheDocument();
 
     mockUseStockManagementSession.mockReturnValue({
       privilegeScopes: undefined,
@@ -99,6 +99,6 @@ describe('StockHomeLandingPage', () => {
     });
 
     rerender(<StockHomeLandingPage />);
-    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('No store scope for stock operations')).not.toBeInTheDocument();
   });
 });

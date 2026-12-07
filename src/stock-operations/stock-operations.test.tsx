@@ -40,7 +40,7 @@ describe('StockOperationsComponent', () => {
 
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(screen.queryByTestId('stock-operations-table')).not.toBeInTheDocument();
-    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('No store scope for stock operations')).not.toBeInTheDocument();
   });
 
   it('renders the operations heading and no-store-scope empty state when privilegeScopes is empty', () => {
@@ -53,7 +53,7 @@ describe('StockOperationsComponent', () => {
     render(<StockOperationsComponent />);
 
     expect(screen.getByRole('heading', { name: 'Stock operations to track movement of stock.' })).toBeInTheDocument();
-    expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
+    expect(screen.getByText('No store scope for stock operations')).toBeInTheDocument();
     expect(screen.queryByTestId('stock-operations-table')).not.toBeInTheDocument();
   });
 
@@ -66,7 +66,7 @@ describe('StockOperationsComponent', () => {
 
     render(<StockOperationsComponent />);
 
-    expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
+    expect(screen.getByText('No store scope for stock operations')).toBeInTheDocument();
     expect(screen.queryByTestId('stock-operations-table')).not.toBeInTheDocument();
   });
 
@@ -80,7 +80,7 @@ describe('StockOperationsComponent', () => {
     render(<StockOperationsComponent />);
 
     expect(screen.getByTestId('stock-operations-table')).toBeInTheDocument();
-    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('No store scope for stock operations')).not.toBeInTheDocument();
   });
 
   it('preserves the operations table for a user whose only operations scope grants mutate', () => {
@@ -93,7 +93,7 @@ describe('StockOperationsComponent', () => {
     render(<StockOperationsComponent />);
 
     expect(screen.getByTestId('stock-operations-table')).toBeInTheDocument();
-    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('No store scope for stock operations')).not.toBeInTheDocument();
   });
 
   it('preserves the operations table error path when the user lacks the global operations view privilege', () => {
@@ -107,7 +107,7 @@ describe('StockOperationsComponent', () => {
     render(<StockOperationsComponent />);
 
     expect(screen.getByTestId('stock-operations-table')).toBeInTheDocument();
-    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('No store scope for stock operations')).not.toBeInTheDocument();
   });
 
   it('falls through to the operations table instead of claiming no scope when the session request fails', () => {
@@ -120,6 +120,6 @@ describe('StockOperationsComponent', () => {
     render(<StockOperationsComponent />);
 
     expect(screen.getByTestId('stock-operations-table')).toBeInTheDocument();
-    expect(screen.queryByText('No store scope assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('No store scope for stock operations')).not.toBeInTheDocument();
   });
 });

@@ -25,7 +25,7 @@ describe('NoStoreScopeNotice', () => {
 
     render(<NoStoreScopeNotice variant="empty-state" />);
 
-    expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
+    expect(screen.getByText('No store scope for stock operations')).toBeInTheDocument();
     expect(
       screen.getByText(/can't assign a scope to your own account, so ask another stock administrator/i),
     ).toBeInTheDocument();
@@ -42,7 +42,7 @@ describe('NoStoreScopeNotice', () => {
 
     render(<NoStoreScopeNotice variant="empty-state" />);
 
-    expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
+    expect(screen.getByText('No store scope for stock operations')).toBeInTheDocument();
     expect(screen.getByText(/ask a stock administrator to grant you access/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manage user role scopes' })).not.toBeInTheDocument();
   });
@@ -53,7 +53,8 @@ describe('NoStoreScopeNotice', () => {
 
     render(<NoStoreScopeNotice variant="banner" />);
 
-    expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('No store scope for stock operations');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(
       screen.getByText(/can't assign a scope to your own account, so ask another stock administrator/i),
     ).toBeInTheDocument();
@@ -70,7 +71,7 @@ describe('NoStoreScopeNotice', () => {
 
     render(<NoStoreScopeNotice variant="banner" />);
 
-    expect(screen.getByText('No store scope assigned')).toBeInTheDocument();
+    expect(screen.getByText('No store scope for stock operations')).toBeInTheDocument();
     expect(screen.getByText(/ask a stock administrator to grant you access/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manage user role scopes' })).not.toBeInTheDocument();
   });

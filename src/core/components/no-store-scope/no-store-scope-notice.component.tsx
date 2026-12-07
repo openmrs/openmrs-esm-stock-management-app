@@ -48,7 +48,7 @@ const NoStoreScopeNotice: React.FC<NoStoreScopeNoticeProps> = ({ variant = 'empt
     userHasAccess(APP_STOCKMANAGEMENT_USERROLESCOPES, session?.user) &&
     userHasAccess(TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE, session?.user);
 
-  const title = t('noStoreScopeTitle', 'No store scope assigned');
+  const title = t('noStoreScopeTitle', 'No store scope for stock operations');
   const description = canManageUserRoleScopes
     ? t(
         'noStoreScopeAdminDescription',
@@ -71,12 +71,12 @@ const NoStoreScopeNotice: React.FC<NoStoreScopeNoticeProps> = ({ variant = 'empt
           <ActionableNotification
             actionButtonLabel={actionLabel}
             closeOnEscape={false}
-            hasFocus={false}
             hideCloseButton
             inline
             kind="info"
             lowContrast
             onActionButtonClick={handleManageScopes}
+            role="status"
             subtitle={description}
             title={title}
           />
