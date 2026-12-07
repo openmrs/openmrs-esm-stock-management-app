@@ -5,6 +5,8 @@ import { ResourceRepresentation } from '../core/api/api';
 import { OperationType } from '../core/api/types/stockOperation/StockOperationType';
 import { useStockOperationTypes } from '../stock-lookups/stock-lookups.resource';
 import { useStockOperationsByType } from './stock-home-operations.resource';
+import { useStockIssuing } from './stock-home-issuing.resource';
+import { useStockReceiving } from './stock-home-receiving.resource';
 
 vi.mock('swr', () => ({ default: vi.fn() }));
 vi.mock('../stock-lookups/stock-lookups.resource', () => ({ useStockOperationTypes: vi.fn() }));
@@ -17,6 +19,7 @@ describe('useStockOperationsByType', () => {
     mockedUseStockOperationTypes.mockReturnValue({
       types: {
         results: [
+          { uuid: 'receipt-uuid', operationType: OperationType.RECEIPT_OPERATION_TYPE },
           { uuid: 'stock-issue-uuid', operationType: OperationType.STOCK_ISSUE_OPERATION_TYPE },
           { uuid: 'disposed-uuid', operationType: OperationType.DISPOSED_OPERATION_TYPE },
         ],
@@ -56,5 +59,18 @@ describe('useStockOperationsByType', () => {
     expect(swrKey).toEqual([expect.stringContaining('/stockmanagement/stockoperation?'), 'all']);
     expect(swrKey[0]).toContain('operationTypeUuid=disposed-uuid');
     expect(swrKey[0]).toContain('status=COMPLETED');
+  });
+
+  it.each([
+    ['receipts', () => useStockReceiving({}), 'receipt-uuid', 'NEW,SUBMITTED,RETURNED'],
+    ['stock issues', () => useStockIssuing({}), 'stock-issue-uuid', 'NEW,SUBMITTED,DISPATCHED,RETURNED'],
+  ])('requests only %s that are still in progress', (_, useHook, operationTypeUuid, status) => {
+    renderHook(useHook);
+
+    const requestUrl = mockedUseSWR.mock.calls.at(-1)?.[0] as string;
+    const params = new URL(requestUrl, 'http://localhost').searchParams;
+
+    expect(params.get('operationTypeUuid')).toBe(operationTypeUuid);
+    expect(params.get('status')).toBe(status);
   });
 });

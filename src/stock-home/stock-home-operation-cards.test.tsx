@@ -53,19 +53,12 @@ const operations = [
 describe('Overview Receiving and Issuing cards', () => {
   beforeEach(() => {
     vi.mocked(useStockReceiving).mockReturnValue({
-      items: operations.filter(
-        (operation) =>
-          operation.operationType === 'receipt' && ['NEW', 'SUBMITTED', 'RETURNED'].includes(operation.status),
-      ),
+      items: operations.filter((operation) => operation.operationType === 'receipt'),
       isLoading: false,
       error: null,
     } as never);
     vi.mocked(useStockIssuing).mockReturnValue({
-      items: operations.filter(
-        (operation) =>
-          operation.operationType === 'stockissue' &&
-          ['NEW', 'SUBMITTED', 'RETURNED', 'DISPATCHED'].includes(operation.status),
-      ),
+      items: operations.filter((operation) => operation.operationType === 'stockissue'),
       isLoading: false,
       error: null,
     } as never);
@@ -82,28 +75,6 @@ describe('Overview Receiving and Issuing cards', () => {
             : operation,
       } as never;
     });
-  });
-
-  it('lists only receipts that are still in progress', () => {
-    render(<StockHomeReceivingCard />);
-
-    expect(screen.getByText('Item of NEW')).toBeInTheDocument();
-    expect(screen.getByText('Item of SUBMITTED')).toBeInTheDocument();
-    expect(screen.getByText('Item of RETURNED')).toBeInTheDocument();
-    for (const status of ['DISPATCHED', 'COMPLETED', 'CANCELLED', 'REJECTED']) {
-      expect(screen.queryByText(`Item of ${status}`)).not.toBeInTheDocument();
-    }
-  });
-
-  it('lists only stock issues that are still in progress, dispatched ones included', () => {
-    render(<StockHomeIssuingCard />);
-
-    for (const status of ['NEW', 'SUBMITTED', 'RETURNED', 'DISPATCHED']) {
-      expect(screen.getByText(`Item of ${status}`)).toBeInTheDocument();
-    }
-    for (const status of ['COMPLETED', 'CANCELLED', 'REJECTED']) {
-      expect(screen.queryByText(`Item of ${status}`)).not.toBeInTheDocument();
-    }
   });
 
   it.each([
