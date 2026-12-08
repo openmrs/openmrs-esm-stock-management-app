@@ -91,9 +91,9 @@
   margin-top: layout.$spacing-05;
 }
 
-.unavailableReason {
-  @include type.type-style('body-compact-01');
-  margin-top: layout.$spacing-02;
+// Lines the unavailable state up with the empty state
+.unavailable {
+  margin-top: layout.$spacing-05;
 }
 
 .desktopHeading,

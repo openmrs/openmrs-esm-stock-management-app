@@ -6,7 +6,7 @@ import { parseStockExpiryDate } from '../stock-operations/expiry-date.utils';
 import { useHandleMutate } from '../utils';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
 import { daysUntil, isExpiringStock } from './stock-home.utils';
-import OverviewUnavailable from './overview-unavailable.component';
+import UnavailableState from '../core/components/unavailable-state/unavailable-state.component';
 import { stockManagementSessionUrl, useOverviewReadScopes } from './useOverviewReadScopes';
 import styles from './stock-home-detail-card.scss';
 
@@ -23,7 +23,8 @@ const StockHomeInventoryCard = () => {
   // Without a scope the backend returns no inventory, which would read as no alerts
   if (!scopesError && !canReadInventory) {
     return (
-      <OverviewUnavailable
+      <UnavailableState
+        className={styles.unavailable}
         reason={t('inventoryUnavailable', "You don't have a store scope that lets you view stock items")}
       />
     );

@@ -8,7 +8,7 @@ import { useStockIssuing } from './stock-home-issuing.resource';
 import StockOperationStatusTag from '../stock-operations/stock-operation-status-tag/stock-operation-status-tag.component';
 import styles from './stock-home-detail-card.scss';
 import { useHandleMutate } from '../utils';
-import OverviewUnavailable from './overview-unavailable.component';
+import UnavailableState from '../core/components/unavailable-state/unavailable-state.component';
 import { stockManagementSessionUrl, useOverviewReadScopes } from './useOverviewReadScopes';
 
 const StockHomeIssuingCard = () => {
@@ -28,7 +28,8 @@ const StockHomeIssuingCard = () => {
   // Without a scope for this operation type the backend returns none, which would read as an empty list
   if (!scopesError && !canReadIssues) {
     return (
-      <OverviewUnavailable
+      <UnavailableState
+        className={styles.unavailable}
         reason={t('issuingUnavailable', "You don't have a store scope that lets you view stock issues")}
       />
     );

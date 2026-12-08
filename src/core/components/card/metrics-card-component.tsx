@@ -4,6 +4,7 @@ import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
 import { useTranslation } from 'react-i18next';
 import { isEmpty } from 'lodash-es';
 import { ActionableNotification, InlineLoading, Tile } from '@carbon/react';
+import UnavailableState from '../unavailable-state/unavailable-state.component';
 import styles from './metrics-card.scss';
 
 dayjs.extend(isSameOrBefore);
@@ -68,10 +69,7 @@ const MetricsCard: React.FC<MetricsCardProps> = ({
       ) : isLoading ? (
         <InlineLoading description={t('loading', 'Loading')} />
       ) : unavailableReason ? (
-        <div>
-          <p className={styles.unavailableLabel}>{t('unavailable', 'Unavailable')}</p>
-          <p className={styles.unavailableReason}>{unavailableReason}</p>
-        </div>
+        <UnavailableState reason={unavailableReason} />
       ) : (
         <div className={styles.metricsGrid}>
           <div>
