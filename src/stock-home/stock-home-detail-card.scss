@@ -91,6 +91,11 @@
   margin-top: layout.$spacing-05;
 }
 
+.unavailableReason {
+  @include type.type-style('body-compact-01');
+  margin-top: layout.$spacing-02;
+}
+
 .desktopHeading,
 .tabletHeading {
   text-align: left;

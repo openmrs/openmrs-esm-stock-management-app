@@ -26,6 +26,8 @@ interface MetricsCardProps {
   /** Set while the data behind this tile is loading. The tile then shows a loading indicator instead of its counts. */
   isLoading?: boolean;
   onRetry?: () => void;
+  /** Set when the user can't read the data behind this tile. The tile then shows it as unavailable, with this reason, instead of its counts. */
+  unavailableReason?: string;
 }
 const MetricsCard: React.FC<MetricsCardProps> = ({
   label,
@@ -38,6 +40,7 @@ const MetricsCard: React.FC<MetricsCardProps> = ({
   error,
   isLoading,
   onRetry,
+  unavailableReason,
 }) => {
   const { t } = useTranslation();
 
@@ -64,6 +67,11 @@ const MetricsCard: React.FC<MetricsCardProps> = ({
         />
       ) : isLoading ? (
         <InlineLoading description={t('loading', 'Loading')} />
+      ) : unavailableReason ? (
+        <div>
+          <p className={styles.unavailableLabel}>{t('unavailable', 'Unavailable')}</p>
+          <p className={styles.unavailableReason}>{unavailableReason}</p>
+        </div>
       ) : (
         <div className={styles.metricsGrid}>
           <div>
