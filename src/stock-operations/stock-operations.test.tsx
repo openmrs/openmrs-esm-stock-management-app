@@ -110,6 +110,20 @@ describe('StockOperationsComponent', () => {
     expect(screen.queryByText('No store scope for stock operations')).not.toBeInTheDocument();
   });
 
+  it('renders the operations table instead of the skeleton while loading when the user lacks the global operations view privilege', () => {
+    mockUserHasAccess.mockReturnValue(false);
+    mockUseStockManagementSession.mockReturnValue({
+      privilegeScopes: undefined,
+      isLoading: true,
+      error: undefined,
+    });
+
+    render(<StockOperationsComponent />);
+
+    expect(screen.getByTestId('stock-operations-table')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
   it('falls through to the operations table instead of claiming no scope when the session request fails', () => {
     mockUseStockManagementSession.mockReturnValue({
       privilegeScopes: undefined,
