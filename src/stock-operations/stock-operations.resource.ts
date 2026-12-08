@@ -11,7 +11,7 @@ import { type StockItemInventory } from '../core/api/types/stockItem/StockItemIn
 
 export interface StockOperationFilter extends ResourceFilterCriteria {
   status?: string | null | undefined;
-  operationTypeUuid?: string | null | undefined;
+  operationType?: string | null | undefined;
   locationUuid?: string | null | undefined;
   isLocationOther?: boolean | null | undefined;
   stockItemUuid?: string | null | undefined;
@@ -185,8 +185,8 @@ export function updateStockOperationBatchNumbers(item: StockOperationDTO, uuid: 
 }
 
 // get stock operation itemcosts
-export function getStockOperationItemsCost(filter: StockOperationFilter) {
-  const apiUrl = `${restBaseUrl}/stockmanagement/stockoperationitemcost?v=default&stockOperationUuid=${filter}`;
+export function getStockOperationItemsCost(stockOperationUuid: string) {
+  const apiUrl = `${restBaseUrl}/stockmanagement/stockoperationitemcost?v=default&stockOperationUuid=${stockOperationUuid}`;
   const abortController = new AbortController();
   return openmrsFetch<{ results: Array<StockOperationItemCost> }>(apiUrl, {
     method: 'GET',

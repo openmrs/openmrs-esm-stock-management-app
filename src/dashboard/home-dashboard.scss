@@ -12,7 +12,12 @@
   margin: 0;
   margin-left: 16rem;
   background-color: colors.$gray-10;
+
   min-width: 0;
+
+  > * {
+    min-width: 0;
+  }
 }
 
 .dashboardContainerTablet {

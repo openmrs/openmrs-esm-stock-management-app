@@ -1,6 +1,7 @@
 import { defineConfigSchema, getAsyncLifecycle, getSyncLifecycle } from '@openmrs/esm-framework';
 import { configSchema } from './config-schema';
 import { createDashboardLink } from './createDashboardLink';
+import StockManagementDashboardLink from './dashboard/stock-management-dashboard-link.component';
 import appMenu from './stock-app-menu-item/item.component';
 import deletePackagingUnitModalButtonComponent from './stock-items/add-stock-item/packaging-units/delete-packaging-unit-action-button.component';
 import Root from './root.component';
@@ -12,7 +13,6 @@ import stockManagementAdminCardLinkComponent from './stock-management-admin-card
 import stockManagementComponent from './stock-management.component';
 import StockOperationsComponent from './stock-operations/stock-operations.component';
 import StockReports from './stock-reports/report-list/stock-reports.component';
-import StockSettings from './stock-settings/stock-settings.component';
 import StockSources from './stock-sources/stock-sources.component';
 import StockUserScopes from './stock-user-role-scopes/stock-user-role-scopes.component';
 import TransactionsBincardPrintPreviewModal from './stock-items/add-stock-item/transactions/printout/transactions-print-bincard-preview.modal';
@@ -36,6 +36,14 @@ export const deleteUserScopeModal = getAsyncLifecycle(
   () => import('./stock-user-role-scopes/delete-stock-user-scope.modal'),
   {
     featureName: 'delete-stock-user-scope-modal',
+    moduleName,
+  },
+);
+
+export const deleteStockRuleModal = getAsyncLifecycle(
+  () => import('./stock-items/add-stock-item/stock-item-rules/delete-stock-rule.modal'),
+  {
+    featureName: 'delete-stock-rule-modal',
     moduleName,
   },
 );
@@ -79,13 +87,14 @@ export const receivingStockModal = getAsyncLifecycle(() => import('./stock-home/
 });
 
 export const stockManagementAdminCardLink = getSyncLifecycle(stockManagementAdminCardLinkComponent, options);
+export const stockManagementDashboardLink = getSyncLifecycle(StockManagementDashboardLink, options);
 
 export const stockNavMenu = getSyncLifecycle(SideMenu, options);
 
 // t("overview","Overview")
 export const stockOverview = getSyncLifecycle(StockHomeLandingPage, options);
 export const stockOverviewLink = getSyncLifecycle(
-  createDashboardLink({ title: 'Overview', name: 'stock-management' }),
+  createDashboardLink({ title: 'Overview', name: 'overview' }),
   options,
 );
 
@@ -122,13 +131,6 @@ export const stockLocationsLink = getSyncLifecycle(
 // t("reports","Reports")
 export const stockReports = getSyncLifecycle(StockReports, options);
 export const stockReportsLink = getSyncLifecycle(createDashboardLink({ title: 'Reports', name: 'reports' }), options);
-
-// t("settings","Settings")
-export const stockSettings = getSyncLifecycle(StockSettings, options);
-export const stockSettingsLink = getSyncLifecycle(
-  createDashboardLink({ title: 'Settings', name: 'settings' }),
-  options,
-);
 
 export const stockManagement = getSyncLifecycle(stockManagementComponent, options);
 

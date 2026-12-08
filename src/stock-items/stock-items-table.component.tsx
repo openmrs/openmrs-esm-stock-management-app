@@ -13,15 +13,12 @@ import {
   TableHeader,
   TableRow,
   TableToolbar,
-  TableToolbarAction,
   TableToolbarContent,
-  TableToolbarMenu,
   TableToolbarSearch,
   Tile,
 } from '@carbon/react';
 import { Edit } from '@carbon/react/icons';
-import { isDesktop, restBaseUrl } from '@openmrs/esm-framework';
-import { useHandleMutate } from '../utils';
+import { isDesktop } from '@openmrs/esm-framework';
 import { getStockItemName, launchAddOrEditStockItemWorkspace } from './stock-item.utils';
 import { ResourceRepresentation } from '../core/api/api';
 import { useDebounce } from '../core/hooks/debounce-hook';
@@ -39,12 +36,7 @@ interface StockItemsTableProps {
 
 const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
   const { t } = useTranslation();
-  const handleMutate = useHandleMutate();
   const [searchInput, setSearchInput] = useState('');
-
-  const handleRefresh = () => {
-    handleMutate(`${restBaseUrl}/stockmanagement/stockitem`);
-  };
 
   const {
     currentPage,
@@ -171,10 +163,12 @@ const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
               style={{
                 position: 'static',
                 overflow: 'visible',
+                blockSize: 'auto',
               }}
             >
               <TableToolbarContent className={styles.toolbarContent}>
                 <TableToolbarSearch
+                  className={styles.search}
                   onChange={(e) =>
                     handleSearch(typeof e === 'string' ? e : (e as React.ChangeEvent<HTMLInputElement>).target.value)
                   }
@@ -184,94 +178,94 @@ const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
                 />
                 <FilterStockItems filterType={isDrug} changeFilterType={setDrug} />
                 <AddStockItemsBulkImportActionButton />
-                <TableToolbarMenu data-testid="stock-items-menu">
-                  <TableToolbarAction className={styles.toolbarAction} onClick={handleRefresh}>
-                    {t('refresh', 'Refresh')}
-                  </TableToolbarAction>
-                </TableToolbarMenu>
                 <AddStockItemActionButton />
               </TableToolbarContent>
             </TableToolbar>
-            <Table {...getTableProps()}>
-              <TableHead>
-                <TableRow>
-                  {headers.map(
-                    (header) =>
-                      header.key !== 'details' && (
-                        <TableHeader
-                          {...getHeaderProps({
-                            header,
-                            isSortable: (header as CustomTableHeader).isSortable,
-                          })}
-                          className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
-                          key={`${header.key}`}
-                          isSortable={header.key !== 'actions'}
+            {rows.length > 0 ? (
+              <Table {...getTableProps()}>
+                <TableHead>
+                  <TableRow>
+                    {headers.map(
+                      (header) =>
+                        header.key !== 'details' && (
+                          <TableHeader
+                            {...getHeaderProps({
+                              header,
+                              isSortable: (header as CustomTableHeader).isSortable,
+                            })}
+                            className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
+                            key={`${header.key}`}
+                            isSortable={header.key !== 'actions'}
+                          >
+                            {(() => {
+                              const customHeader = header as CustomTableHeader;
+                              return typeof customHeader.header === 'object' &&
+                                customHeader.header !== null &&
+                                'content' in customHeader.header
+                                ? (customHeader.header.content as React.ReactNode)
+                                : (customHeader.header as React.ReactNode);
+                            })()}
+                          </TableHeader>
+                        ),
+                    )}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {rows.map((row) => {
+                    const stockItem = stockItemsById.get(row.id);
+                    return (
+                      <React.Fragment key={row.id}>
+                        <TableRow
+                          {...getRowProps({ row })}
+                          className={isDesktop ? styles.desktopRow : styles.tabletRow}
+                          key={row.id}
                         >
-                          {(() => {
-                            const customHeader = header as CustomTableHeader;
-                            return typeof customHeader.header === 'object' &&
-                              customHeader.header !== null &&
-                              'content' in customHeader.header
-                              ? (customHeader.header.content as React.ReactNode)
-                              : (customHeader.header as React.ReactNode);
-                          })()}
-                        </TableHeader>
-                      ),
-                  )}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map((row) => {
-                  const stockItem = stockItemsById.get(row.id);
-                  return (
-                    <React.Fragment key={row.id}>
-                      <TableRow
-                        {...getRowProps({ row })}
-                        className={isDesktop ? styles.desktopRow : styles.tabletRow}
-                        key={row.id}
-                      >
-                        {row.cells.map(
-                          (cell) =>
-                            cell?.info?.header !== 'details' && (
-                              <TableCell key={cell.id}>
-                                {cell.info.header === 'name' && stockItem ? (
-                                  <EditStockItemActionsMenu data={stockItem} />
-                                ) : (
-                                  cell.value
-                                )}
-                              </TableCell>
-                            ),
-                        )}
-                      </TableRow>
-                    </React.Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-            {rows.length === 0 ? (
+                          {row.cells.map(
+                            (cell) =>
+                              cell?.info?.header !== 'details' && (
+                                <TableCell key={cell.id}>
+                                  {cell.info.header === 'name' && stockItem ? (
+                                    <EditStockItemActionsMenu data={stockItem} />
+                                  ) : (
+                                    cell.value
+                                  )}
+                                </TableCell>
+                              ),
+                          )}
+                        </TableRow>
+                      </React.Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            ) : (
               <div className={styles.tileContainer}>
                 <Tile className={styles.tile}>
                   <div className={styles.tileContent}>
                     <p className={styles.content}>{t('noStockItemsToDisplay', 'No stock items to display')}</p>
-                    <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
+                    {Boolean(searchInput || isDrug) && (
+                      <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
+                    )}
                   </div>
                 </Tile>
               </div>
-            ) : null}
+            )}
           </TableContainer>
         )}
       </DataTable>
-      <Pagination
-        className={styles.paginationOverride}
-        onChange={({ page, pageSize }) => {
-          setCurrentPage(page);
-          setPageSize(pageSize);
-        }}
-        page={currentPage}
-        pageSize={currentPageSize}
-        pageSizes={pageSizes}
-        totalItems={totalCount}
-      />
+      {totalCount > 0 && (
+        <Pagination
+          className={styles.paginationOverride}
+          onChange={({ page, pageSize }) => {
+            setCurrentPage(page);
+            setPageSize(pageSize);
+          }}
+          page={currentPage}
+          pageSize={currentPageSize}
+          pageSizes={pageSizes}
+          totalItems={totalCount}
+        />
+      )}
     </>
   );
 };

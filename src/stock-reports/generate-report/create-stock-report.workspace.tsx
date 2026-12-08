@@ -6,11 +6,11 @@ import {
   Button,
   ButtonSet,
   Checkbox,
+  CheckboxGroup,
   ComboBox,
   DatePicker,
   DatePickerInput,
   Form,
-  FormGroup,
   InlineLoading,
   NumberInput,
   RadioButton,
@@ -27,16 +27,17 @@ import {
   showSnackbar,
   useConfig,
   useLayoutType,
+  useSession,
   Workspace2,
   type Workspace2DefinitionProps,
 } from '@openmrs/esm-framework';
-import { Controller, type FieldErrors, useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getParamDefaultLimit, isForecastReport, ReportParameter } from '../ReportType';
 import { DATE_PICKER_CONTROL_FORMAT, DATE_PICKER_FORMAT, formatForDatePicker, today } from '../../constants';
 import { BatchJobTypeReport } from '../../core/api/types/BatchJob';
 import { createBatchJob } from '../../stock-batch/stock-batch.resource';
-import { formatDisplayDate } from '../../core/utils/datetimeUtils';
+import { formatDisplayDate, getDatePickerLocale } from '../../core/utils/datetimeUtils';
 import { useHandleMutate } from '../../utils';
 import { type Concept } from '../../core/api/types/concept/Concept';
 import { type Patient } from '../../core/api/types/identity/Patient';
@@ -82,6 +83,7 @@ export interface ReportModel {
 const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ workspaceProps, closeWorkspace }) => {
   const { model } = workspaceProps ?? {};
   const { t } = useTranslation();
+  const session = useSession();
   const handleMutate = useHandleMutate();
   const { stockItemCategoryUUID } = useConfig<ConfigObject>();
   const isTablet = useLayoutType() === 'tablet';
@@ -112,7 +114,9 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
   const handleReportNameChange = (name: string) => {
     setSelectedReportName(name);
   };
-
+  const isExpiryReport =
+    (Array.isArray(reportTypes) ? reportTypes.find((p) => p.name === selectedReportName) : undefined)?.systemName ===
+    'STOCK_EXPIRY_REPORT';
   useEffect(() => {
     let hasResetParameters = false;
     if (selectedReportName) {
@@ -244,6 +248,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
     handleSubmit,
     control,
     formState: { errors, defaultValues, isDirty },
+    reset,
     setValue,
   } = useForm<StockReportSchema>({
     mode: 'all',
@@ -271,12 +276,13 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
     let hideSplash = true;
     try {
       const newLine = '\r\n';
+      const fulfillment = report.fullFillment?.length ? report.fullFillment : ['All'];
       let parameters = `param.report=${reportSystemName}${newLine}`;
       if (displayFulfillment) {
         parameters += getReportParameter(
           ReportParameter.Fullfillment,
-          (report.fullFillment ?? ['All']).join(','),
-          (report.fullFillment ?? ['All']).join(', '),
+          fulfillment.join(','),
+          fulfillment.join(', '),
           t('fulfillment', 'Fulfillment'),
           newLine,
         );
@@ -451,29 +457,6 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
     }
   };
 
-  const handleInvalid = (fieldErrors: FieldErrors<StockReportSchema>) => {
-    const fieldLabels: Partial<Record<keyof StockReportSchema, string>> = {
-      reportName: t('reportName', 'Report name'),
-      date: t('date', 'Date'),
-      startDate: t('startDate', 'Start date'),
-      endDate: t('endDate', 'End date'),
-      inventoryGroupBy: t('inventoryBy', 'Inventory by'),
-      locationUuid: t('location', 'Location'),
-    };
-    const missingFields = Object.keys(fieldErrors)
-      .map((field) => fieldLabels[field])
-      .filter(Boolean);
-
-    showSnackbar({
-      title: t('reportNotSaved', 'Report not saved'),
-      kind: 'error',
-      isLowContrast: true,
-      subtitle: t('completeRequiredFields', 'Complete the required fields: {{fields}}', {
-        fields: missingFields.join(', '),
-      }),
-    });
-  };
-
   // Enter in a date field commits the typed date, it shouldn't also submit the form. This has to run in the
   // capture phase because Carbon's DatePicker stops the keydown from bubbling.
   const handleFormKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
@@ -495,110 +478,108 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
 
   return (
     <Workspace2 title={t('newReport', 'New Report')}>
-      <Form
-        className={styles.container}
-        onKeyDownCapture={handleFormKeyDown}
-        onSubmit={handleSubmit(handleSave, handleInvalid)}
-      >
+      <Form className={styles.container} onKeyDownCapture={handleFormKeyDown} onSubmit={handleSubmit(handleSave)}>
         <Stack className={styles.form} gap={5}>
-          <>
-            <FormGroup legendText={t('reportName', 'Report name')}>
-              <Controller
-                control={control}
-                name="reportName"
-                render={({ field: { onChange } }) => (
-                  <ComboBox
-                    id="report"
-                    invalid={!!errors?.reportName?.message}
-                    invalidText={errors?.reportName?.message}
-                    titleText={t('reportName', 'Report name')}
-                    items={Array.isArray(reportTypes) ? reportTypes : [reportTypes]}
-                    itemToString={(item) => `${item?.name ?? item?.name ?? ''}`}
-                    placeholder={t('filter', 'Filter...')}
-                    onChange={({ selectedItem }) => {
-                      onChange(selectedItem.name);
-                      handleReportNameChange(selectedItem.name);
-                    }}
-                  />
-                )}
+          <Controller
+            control={control}
+            name="reportName"
+            render={({ field: { onChange } }) => (
+              <ComboBox
+                id="report"
+                autoAlign
+                invalid={!!errors?.reportName?.message}
+                invalidText={errors?.reportName?.message}
+                titleText={t('reportName', 'Report name')}
+                items={Array.isArray(reportTypes) ? reportTypes : [reportTypes]}
+                itemToString={(item) => item?.name ?? ''}
+                placeholder={t('filter', 'Filter...')}
+                onChange={({ selectedItem }) => {
+                  // Each report starts with empty fields, so a hidden field can't send an earlier report's value
+                  reset({ reportName: selectedItem?.name ?? '' });
+                  onChange(selectedItem?.name ?? '');
+                  handleReportNameChange(selectedItem?.name ?? '');
+                }}
               />
-            </FormGroup>
-          </>
+            )}
+          />
 
           {displayStockItemCategory && (
-            <>
-              <FormGroup legendText={t('stockItemCategory', 'Stock Item Category')}>
+            <Controller
+              key={`category-${selectedReportName}`}
+              control={control}
+              name="stockItemCategoryConceptUuid"
+              render={({ field: { onChange } }) => (
+                <ComboBox
+                  id="stockReportItem"
+                  autoAlign
+                  size="md"
+                  titleText={t('stockItemCategory', 'Stock Item Category')}
+                  items={stockItemCategories}
+                  onChange={({ selectedItem }) => {
+                    onChange(selectedItem?.uuid ?? '');
+                    setValue('stockItemCategory', selectedItem?.display ?? '');
+                  }}
+                  itemToString={(item) => item?.display ?? ''}
+                  placeholder={t('filter', 'Filter...')}
+                />
+              )}
+            />
+          )}
+          {(displayStartDate || displayEndDate) && (
+            <div className={styles.dateRange}>
+              {displayStartDate && (
                 <Controller
                   control={control}
-                  name="stockItemCategoryConceptUuid"
-                  render={({ field: { onChange } }) => (
-                    <ComboBox
-                      id="stockReportItem"
-                      size="md"
-                      titleText={t('stockItemCategory', 'Stock Item Category')}
-                      items={stockItemCategories}
-                      onChange={({ selectedItem }) => {
-                        onChange(selectedItem?.uuid ?? '');
-                        setValue('stockItemCategory', selectedItem?.display ?? '');
-                      }}
-                      itemToString={(item) => item?.display ?? ''}
-                      placeholder={t('filter', 'Filter...')}
-                    />
+                  name="startDate"
+                  render={({ field: { onChange, value } }) => (
+                    <DatePicker
+                      datePickerType="single"
+                      maxDate={isExpiryReport ? undefined : formatForDatePicker(today())}
+                      locale={getDatePickerLocale(session?.locale)}
+                      dateFormat={DATE_PICKER_CONTROL_FORMAT}
+                      invalid={!!errors?.startDate?.message}
+                      onChange={onChange}
+                      value={value}
+                    >
+                      <DatePickerInput
+                        id="startDate"
+                        placeholder={DATE_PICKER_FORMAT}
+                        labelText={`${t('startDate', 'Start date')} (${DATE_PICKER_FORMAT})`}
+                        invalidText={errors?.startDate?.message}
+                      />
+                    </DatePicker>
                   )}
                 />
-              </FormGroup>
-            </>
-          )}
-          {displayStartDate && (
-            <Controller
-              control={control}
-              name="startDate"
-              render={({ field: { onChange, value } }) => (
-                <DatePicker
-                  datePickerType="single"
-                  maxDate={formatForDatePicker(today())}
-                  locale="en"
-                  dateFormat={DATE_PICKER_CONTROL_FORMAT}
-                  invalid={!!errors?.startDate?.message}
-                  onChange={onChange}
-                  value={value}
-                >
-                  <DatePickerInput
-                    id="startDate"
-                    placeholder={DATE_PICKER_FORMAT}
-                    labelText={t('startDate', 'Start date')}
-                    invalidText={errors?.startDate?.message}
-                  />
-                </DatePicker>
               )}
-            />
-          )}
-          {displayEndDate && (
-            <Controller
-              control={control}
-              name="endDate"
-              render={({ field: { onChange, value } }) => (
-                <DatePicker
-                  datePickerType="single"
-                  maxDate={formatForDatePicker(today())}
-                  locale="en"
-                  dateFormat={DATE_PICKER_CONTROL_FORMAT}
-                  invalid={!!errors?.endDate?.message}
-                  onChange={onChange}
-                  value={value}
-                >
-                  <DatePickerInput
-                    id="endDate"
-                    placeholder={DATE_PICKER_FORMAT}
-                    labelText={t('endDate', 'End date')}
-                    invalidText={errors?.endDate?.message}
-                  />
-                </DatePicker>
+              {displayEndDate && (
+                <Controller
+                  control={control}
+                  name="endDate"
+                  render={({ field: { onChange, value } }) => (
+                    <DatePicker
+                      datePickerType="single"
+                      maxDate={isExpiryReport ? undefined : formatForDatePicker(today())}
+                      locale={getDatePickerLocale(session?.locale)}
+                      dateFormat={DATE_PICKER_CONTROL_FORMAT}
+                      invalid={!!errors?.endDate?.message}
+                      onChange={onChange}
+                      value={value}
+                    >
+                      <DatePickerInput
+                        id="endDate"
+                        placeholder={DATE_PICKER_FORMAT}
+                        labelText={`${t('endDate', 'End date')} (${DATE_PICKER_FORMAT})`}
+                        invalidText={errors?.endDate?.message}
+                      />
+                    </DatePicker>
+                  )}
+                />
               )}
-            />
+            </div>
           )}
           {displayInventoryGroupBy && (
             <Select
+              key={`inventoryGroupBy-${selectedReportName}`}
               id="inventoryGroupBy"
               defaultValue={model?.inventoryGroupBy}
               invalid={!!errors?.inventoryGroupBy?.message}
@@ -618,11 +599,13 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
           )}
           {displayPatient && (
             <Controller
+              key={`patient-${selectedReportName}`}
               control={control}
               name="patientUuid"
               render={({ field: { onChange } }) => (
                 <ComboBox
                   id="patient"
+                  autoAlign
                   titleText={t('patient', 'Patient')}
                   items={patientSearchResults}
                   onChange={(data) => {
@@ -641,11 +624,13 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
           )}
           {displayStockItem && (
             <Controller
+              key={`stockItem-${selectedReportName}`}
               control={control}
               name="stockItemUuid"
               render={({ field: { onChange } }) => (
                 <ComboBox
                   id="stockItem"
+                  autoAlign
                   titleText={t('stockItem', 'Stock Item')}
                   items={stockItemSearchResults}
                   onChange={(data) => {
@@ -679,6 +664,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
           )}
           {displayLocation && (
             <Select
+              key={`location-${selectedReportName}`}
               name="locationUuid"
               className="select-field"
               labelText={t('location', 'Location')}
@@ -745,74 +731,74 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
                   hideSteppers
                   value={value ?? ''}
                   onChange={(_, { value: limit }) => onChange(limit === '' ? undefined : Number(limit))}
+                  invalid={!!errors?.limit?.message}
+                  invalidText={errors?.limit?.message}
                   label={t('limit', 'Limit')}
                 />
               )}
             />
           )}
           {displayFulfillment && (
-            <div className={styles.flexRow}>
-              <Controller
-                control={control}
-                name="fullFillment"
-                render={({ field: { onChange, value } }) => (
-                  <>
-                    <Checkbox
-                      id="allFulfillment"
-                      checked={value?.includes('All')}
-                      onChange={(event) => {
-                        const isChecked = event.target.checked;
-                        if (isChecked) {
-                          onChange(['All']);
-                        } else {
-                          onChange(value.filter((item) => item !== 'All'));
-                        }
-                      }}
-                      labelText={t('all', 'All')}
-                    />
-                    <Checkbox
-                      id="fullFulfillment"
-                      checked={value?.includes('Full')}
-                      onChange={(event) => {
-                        const isChecked = event.target.checked;
-                        onChange(
-                          isChecked
-                            ? [...value.filter((item) => item !== 'All'), 'Full']
-                            : value.filter((item) => item !== 'Full'),
-                        );
-                      }}
-                      labelText={t('fullFulfillment', 'Full Fulfillment')}
-                    />
-                    <Checkbox
-                      id="partialFulfillment"
-                      checked={value?.includes('Partial')}
-                      onChange={(event) => {
-                        const isChecked = event.target.checked;
-                        onChange(
-                          isChecked
-                            ? [...value.filter((item) => item !== 'All'), 'Partial']
-                            : value.filter((item) => item !== 'Partial'),
-                        );
-                      }}
-                      labelText={t('partialFulfillment', 'Partial Fulfillment')}
-                    />
-                    <Checkbox
-                      id="noneFulfillment"
-                      checked={value?.includes('None')}
-                      onChange={(event) => {
-                        const isChecked = event.target.checked;
-                        onChange(
-                          isChecked
-                            ? [...value.filter((item) => item !== 'All'), 'None']
-                            : value.filter((item) => item !== 'None'),
-                        );
-                      }}
-                      labelText={t('noneFulfillment', 'Non Fulfillment')}
-                    />
-                  </>
-                )}
-              />
-            </div>
+            <Controller
+              control={control}
+              name="fullFillment"
+              render={({ field: { onChange, value = [] } }) => (
+                <CheckboxGroup legendText={t('fulfillment', 'Fulfillment')}>
+                  <Checkbox
+                    id="allFulfillment"
+                    checked={value?.includes('All')}
+                    onChange={(event) => {
+                      const isChecked = event.target.checked;
+                      if (isChecked) {
+                        onChange(['All']);
+                      } else {
+                        onChange(value.filter((item) => item !== 'All'));
+                      }
+                    }}
+                    labelText={t('all', 'All')}
+                  />
+                  <Checkbox
+                    id="fullFulfillment"
+                    checked={value?.includes('Full')}
+                    onChange={(event) => {
+                      const isChecked = event.target.checked;
+                      onChange(
+                        isChecked
+                          ? [...value.filter((item) => item !== 'All'), 'Full']
+                          : value.filter((item) => item !== 'Full'),
+                      );
+                    }}
+                    labelText={t('fullFulfillment', 'Full Fulfillment')}
+                  />
+                  <Checkbox
+                    id="partialFulfillment"
+                    checked={value?.includes('Partial')}
+                    onChange={(event) => {
+                      const isChecked = event.target.checked;
+                      onChange(
+                        isChecked
+                          ? [...value.filter((item) => item !== 'All'), 'Partial']
+                          : value.filter((item) => item !== 'Partial'),
+                      );
+                    }}
+                    labelText={t('partialFulfillment', 'Partial Fulfillment')}
+                  />
+                  <Checkbox
+                    id="noneFulfillment"
+                    checked={value?.includes('None')}
+                    onChange={(event) => {
+                      const isChecked = event.target.checked;
+                      onChange(
+                        isChecked
+                          ? [...value.filter((item) => item !== 'All'), 'None']
+                          : value.filter((item) => item !== 'None'),
+                      );
+                    }}
+                    labelText={t('noneFulfillment', 'Non Fulfillment')}
+                  />
+                </CheckboxGroup>
+              )}
+            />
           )}
           {displayDate && (
             <Controller
@@ -820,9 +806,10 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
               name="date"
               render={({ field: { onChange, value } }) => (
                 <DatePicker
+                  className={styles.datePicker}
                   datePickerType="single"
                   maxDate={formatForDatePicker(today())}
-                  locale="en"
+                  locale={getDatePickerLocale(session?.locale)}
                   dateFormat={DATE_PICKER_CONTROL_FORMAT}
                   invalid={!!errors?.date?.message}
                   onChange={onChange}
@@ -831,7 +818,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
                   <DatePickerInput
                     id="date"
                     placeholder={DATE_PICKER_FORMAT}
-                    labelText={t('date', 'Date')}
+                    labelText={`${t('date', 'Date')} (${DATE_PICKER_FORMAT})`}
                     invalidText={errors?.date?.message}
                   />
                 </DatePicker>
