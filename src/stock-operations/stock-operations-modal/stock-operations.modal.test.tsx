@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { showSnackbar } from '@openmrs/esm-framework';
+import { restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
 import StockOperationsModal from './stock-operations.modal';
 import { executeStockOperationAction } from '../stock-operations.resource';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
@@ -11,8 +11,10 @@ vi.mock('../stock-operations.resource', () => ({
   executeStockOperationAction: vi.fn().mockResolvedValue({}),
 }));
 
+const mockHandleMutate = vi.hoisted(() => vi.fn());
+
 vi.mock('../../utils', () => ({
-  useHandleMutate: () => vi.fn(),
+  useHandleMutate: () => mockHandleMutate,
 }));
 
 describe('StockOperationsModal', () => {
@@ -92,6 +94,23 @@ describe('StockOperationsModal', () => {
         reason: '',
       }),
     );
+  });
+
+  it('refreshes the stock operations and the stock balances after an action succeeds', async () => {
+    const user = userEvent.setup();
+    render(
+      <StockOperationsModal
+        title="Approve"
+        requireReason={false}
+        operation={{ uuid: 'operation-uuid' } as StockOperationDTO}
+        closeModal={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+
+    await waitFor(() => expect(mockHandleMutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockitem`));
+    expect(mockHandleMutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockoperation`);
   });
 
   it('uses a danger button named after the action for destructive actions', () => {
