@@ -193,7 +193,9 @@ const StockItemForm: React.FC<StockItemFormProps> = ({
                     disabled={disabled}
                     name={name}
                     ref={ref}
-                    labelText={t('purchasePriceOptional', 'Purchase Price (optional)')}
+                    labelText={t('optionalFieldLabel', '{{label}} (optional)', {
+                      label: t('purchasePrice', 'Purchase Price'),
+                    })}
                     invalid={!!error?.message}
                     invalidText={error?.message}
                     id={`purchaseprice`}

@@ -103,7 +103,7 @@ const StockItemDetails = ({
             control={control}
             name="isDrug"
             controllerName="isDrug"
-            legendText={t('itemTypeRequired', 'Item type (required)')}
+            legendText={t('requiredFieldLabel', '{{label}} (required)', { label: t('itemType', 'Item type') })}
             invalid={!!errors.isDrug}
             invalidText={errors.isDrug && errors?.isDrug?.message}
             options={radioOptions} // Pass radioOptions directly
@@ -114,7 +114,7 @@ const StockItemDetails = ({
             name="drugUuid"
             controllerName="drugUuid"
             control={control}
-            title={t('drugRequiredLabel', 'Drug (required)')}
+            title={t('requiredFieldLabel', '{{label}} (required)', { label: t('drug', 'Drug') })}
             placeholder={t('chooseADrug', 'Choose a drug')}
             initialDrugName={stockItem?.drugName ?? stockItem?.conceptName ?? undefined}
             readOnly={!!stockItem}
@@ -126,7 +126,7 @@ const StockItemDetails = ({
             name="conceptUuid"
             controllerName="conceptUuid"
             control={control}
-            title={t('itemRequiredLabel', 'Item (required)')}
+            title={t('requiredFieldLabel', '{{label}} (required)', { label: t('item', 'Item') })}
             placeholder={t('chooseAnItem', 'Choose an item')}
             initialConceptName={stockItem?.conceptName ?? undefined}
             readOnly={!!stockItem}
@@ -168,7 +168,9 @@ const StockItemDetails = ({
             name="hasExpiration"
             controllerName="hasExpiration"
             control={control}
-            legendText={t('hasExpirationRequired', 'Does the item expire? (required)')}
+            legendText={t('requiredFieldLabel', '{{label}} (required)', {
+              label: t('hasExpiration', 'Does the item expire?'),
+            })}
             invalid={!!errors.hasExpiration}
             invalidText={errors.hasExpiration && errors?.hasExpiration?.message}
             options={expirationOptions} // Pass expirationOptions directly
@@ -184,7 +186,9 @@ const StockItemDetails = ({
               hideSteppers
               size="md"
               allowEmpty
-              label={t('expirationNoticeRequired', 'Expiration Notice (days) (required)')}
+              label={t('requiredFieldLabel', '{{label}} (required)', {
+                label: t('expirationNotice', 'Expiration Notice (days)'),
+              })}
               invalid={!!errors.expiryNotice}
               invalidText={errors.expiryNotice && errors?.expiryNotice?.message}
             />
@@ -213,7 +217,7 @@ const StockItemDetails = ({
             name="dispensingUnitUuid"
             controllerName="dispensingUnitUuid"
             control={control}
-            title={t('dispensingUnitRequiredLabel', 'Dispensing unit (required)')}
+            title={t('requiredFieldLabel', '{{label}} (required)', { label: t('dispensingUnit', 'Dispensing unit') })}
             placeholder={t('dispensingUnitHolder', 'Choose a dispensing unit')}
             invalid={!!errors.dispensingUnitUuid}
             invalidText={errors.dispensingUnitUuid && errors?.dispensingUnitUuid?.message}

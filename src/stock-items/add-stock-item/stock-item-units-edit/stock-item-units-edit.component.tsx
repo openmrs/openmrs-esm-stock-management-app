@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { NumberInputSkeleton } from '@carbon/react';
 import { useStockItem } from '../../stock-items.resource';
-import { type Control, type FormState } from 'react-hook-form';
+import { type Control, type FormState, useWatch } from 'react-hook-form';
 import { type StockItemFormData } from '../../validationSchema';
 import ControlledNumberInput from '../../../core/components/carbon/controlled-number-input.component';
 import DispensingPackageMeasurement from '../dispensing-package-measurement/dispensing-package-measurement.component';
@@ -15,7 +15,13 @@ interface StockItemUnitsEditProps {
 
 const StockItemUnitsEdit: React.FC<StockItemUnitsEditProps> = ({ stockItemUuid, control, formState: { errors } }) => {
   const { t } = useTranslation();
+  const [reorderLevel, purchasePrice] = useWatch({
+    control,
+    name: ['reorderLevel', 'purchasePrice'],
+  });
 
+  const isReorderLevelUnitRequired = reorderLevel != null && `${reorderLevel}` !== '';
+  const isPurchasePriceUnitRequired = Number(purchasePrice ?? 0) > 0;
   const { item: stockItem, isLoading } = useStockItem(stockItemUuid);
 
   if (!(stockItem && stockItem.packagingUnits && stockItem.packagingUnits.length > 0)) return <></>;
@@ -68,7 +74,13 @@ const StockItemUnitsEdit: React.FC<StockItemUnitsEditProps> = ({ stockItemUuid, 
         name="reorderLevelUoMUuid"
         controllerName="reorderLevelUoMUuid"
         control={control}
-        title={t('reorderLevelPackagingUnit', 'Reorder level packaging unit')}
+        title={
+          isReorderLevelUnitRequired
+            ? t('requiredFieldLabel', '{{label}} (required)', {
+                label: t('reorderLevelPackagingUnit', 'Reorder level packaging unit'),
+              })
+            : t('reorderLevelPackagingUnit', 'Reorder level packaging unit')
+        }
         placeholder={t('notSet', 'Not Set')}
         isLoading={isLoading}
         packagingUnits={stockItem.packagingUnits}
@@ -97,7 +109,13 @@ const StockItemUnitsEdit: React.FC<StockItemUnitsEditProps> = ({ stockItemUuid, 
         name="purchasePriceUoMUuid"
         controllerName="purchasePriceUoMUuid"
         control={control}
-        title={t('purchasePricePackagingUnit', 'Purchase price packaging unit')}
+        title={
+          isPurchasePriceUnitRequired
+            ? t('requiredFieldLabel', '{{label}} (required)', {
+                label: t('purchasePricePackagingUnit', 'Purchase price packaging unit'),
+              })
+            : t('purchasePricePackagingUnit', 'Purchase price packaging unit')
+        }
         placeholder={t('notSet', 'Not Set')}
         isLoading={isLoading}
         packagingUnits={stockItem.packagingUnits}

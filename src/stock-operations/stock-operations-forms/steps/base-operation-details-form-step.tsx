@@ -251,7 +251,7 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
                 }}
                 placeholder={t('enterRemarksPlaceholder', 'Enter remarks...')}
                 id={'remarks'}
-                labelText={t('remarksOptional', 'Remarks (optional)')}
+                labelText={t('optionalFieldLabel', '{{label}} (optional)', { label: t('remarks', 'Remarks') })}
                 invalid={!!error?.message}
                 invalidText={error?.message}
               />
