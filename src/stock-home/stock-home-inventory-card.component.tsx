@@ -64,8 +64,8 @@ const StockHomeInventoryCard = () => {
               })}
             </p>
             <p>
-              <strong>{item.itemName}</strong> {t('batchNumberLabel', 'Batch number')} {item.batchNumber}{' '}
-              {t('quantityLabel', 'Quantity')} {item.quantity} {item.quantityUoM || item.dispensingUnitName}
+              <strong>{item.itemName}</strong> · {t('batchNumberLabel', 'Batch number:')} {item.batchNumber} ·{' '}
+              {t('quantityLabel', 'Quantity:')} {item.quantity} {item.quantityUoM || item.dispensingUnitName}
             </p>
           </div>
         </div>
