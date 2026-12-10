@@ -43,6 +43,12 @@
   margin: 0 layout.$spacing-05 layout.$spacing-07;
 }
 
+.hint {
+  @include type.type-style('helper-text-01');
+  color: colors.$gray-70;
+  margin-top: layout.$spacing-02;
+}
+
 .itemError {
   @include type.type-style('helper-text-01');
   color: $danger;

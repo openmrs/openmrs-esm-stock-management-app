@@ -76,8 +76,12 @@ vi.mock('./stock-item-form/stock-item-form.workspace', () => ({
 }));
 
 vi.mock('./input-components/stock-item-search.component', () => ({
-  default: ({ onSelectedItem }) => (
-    <button type="button" onClick={() => onSelectedItem({ uuid: 'item-uuid', hasExpiration: true })}>
+  default: ({ onSelectedItem, disabled }) => (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => onSelectedItem({ uuid: 'item-uuid', hasExpiration: true })}
+    >
       Add item
     </button>
   ),

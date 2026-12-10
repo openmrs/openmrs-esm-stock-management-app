@@ -48,6 +48,9 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
   const form = useFormContext<StockOperationItemDtoSchema>();
   const observableOperationItems = form.watch('stockOperationItems');
   const itemsError = form.formState.errors.stockOperationItems;
+  // A line's batch is picked from the stock at the source, so the source has to be chosen first
+  const sourceUuid = form.watch('sourceUuid');
+  const needsSourceForItems = operationTypePermision.requiresBatchUuid && !sourceUuid;
 
   const handleRemoveItem = useCallback(
     (indexToRemove: number) => {
@@ -240,6 +243,7 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
         <h4>{headerTitle}</h4>
       </div>
       <StockItemSearch
+        disabled={needsSourceForItems}
         onSelectedItem={(stockItem) =>
           onLaunchItemsForm({
             uuid: `new-item-${getStockOperationUniqueId()}`,
@@ -249,6 +253,9 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
           })
         }
       />
+      {needsSourceForItems && (
+        <p className={styles.hint}>{t('chooseLocationBeforeItems', 'Choose the location before adding items')}</p>
+      )}
       {itemsError && (
         <InlineNotification
           hideCloseButton

@@ -26,7 +26,13 @@ vi.mock('./stock-operation-item-cell.component', () => ({
 vi.mock('./stock-operation-item-batch-no-cell.component', () => ({ default: () => <span>Batch</span> }));
 vi.mock('./stock-operation-item-expiry-cell.component', () => ({ default: () => <span>Expiry</span> }));
 vi.mock('./quantity-uom-cell.component', () => ({ default: () => <span>Unit</span> }));
-vi.mock('../input-components/stock-item-search.component', () => ({ default: () => null }));
+vi.mock('../input-components/stock-item-search.component', () => ({
+  default: ({ disabled }: { disabled?: boolean }) => (
+    <button type="button" disabled={disabled}>
+      Find items
+    </button>
+  ),
+}));
 vi.mock('../../../stock-lookups/stock-lookups.resource', () => ({ useStockManagementSession: vi.fn() }));
 
 const mockUseStockItemInventory = vi.mocked(useStockItemInventory);
@@ -43,15 +49,17 @@ function mockStockScopes(scopes: Array<Pick<PrivilegeScope, 'partyUuid' | 'privi
 const ItemsStepWithForm = ({
   stockOperationType,
   items = [{ uuid: 'line-uuid', stockItemUuid: 'item-uuid', quantity: 1 }],
+  sourceUuid = 'source-party-uuid',
   onLaunchItemsForm,
 }: {
   stockOperationType: StockOperationType;
+  sourceUuid?: string;
   items?: StockOperationItemDtoSchema['stockOperationItems'];
   onLaunchItemsForm?: React.ComponentProps<typeof StockOperationItemsFormStep>['onLaunchItemsForm'];
 }) => {
   const form = useForm<StockOperationItemDtoSchema>({
     defaultValues: {
-      sourceUuid: 'source-party-uuid',
+      sourceUuid,
       destinationUuid: 'destination-party-uuid',
       stockOperationItems: items,
     } as StockOperationItemDtoSchema,
@@ -75,6 +83,25 @@ describe('StockOperationItemsFormStep', () => {
       { partyUuid: 'source-party-uuid', privilege: APP_STOCKMANAGEMENT_STOCKITEMS },
       { partyUuid: 'destination-party-uuid', privilege: APP_STOCKMANAGEMENT_STOCKITEMS },
     ]);
+  });
+
+  it('waits for the source before adding items whose batch comes from it', () => {
+    const { rerender } = render(<ItemsStepWithForm stockOperationType={disposalOperationTypeMock} sourceUuid="" />);
+
+    expect(screen.getByRole('button', { name: 'Find items' })).toBeDisabled();
+    expect(screen.getByText('Choose the location before adding items')).toBeInTheDocument();
+
+    rerender(<ItemsStepWithForm stockOperationType={receiptOperationTypeMock} sourceUuid="" />);
+
+    expect(screen.getByRole('button', { name: 'Find items' })).toBeEnabled();
+    expect(screen.queryByText('Choose the location before adding items')).not.toBeInTheDocument();
+  });
+
+  it('lets items be added once the source is chosen', () => {
+    render(<ItemsStepWithForm stockOperationType={disposalOperationTypeMock} />);
+
+    expect(screen.getByRole('button', { name: 'Find items' })).toBeEnabled();
+    expect(screen.queryByText('Choose the location before adding items')).not.toBeInTheDocument();
   });
 
   it.each([
