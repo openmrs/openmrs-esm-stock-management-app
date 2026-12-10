@@ -14,7 +14,14 @@ function StockOperationsComponent() {
   return (
     <div style={{ margin: '1rem' }}>
       {canViewOperations && isLoading ? (
-        <DataTableSkeleton role="progressbar" />
+        <DataTableSkeleton
+          className={styles.dataTableSkeleton}
+          columnCount={5}
+          role="progressbar"
+          rowCount={5}
+          showHeader={false}
+          zebra
+        />
       ) : lacksOperationsScope ? (
         <>
           <h2 className={styles.tableHeader}>
