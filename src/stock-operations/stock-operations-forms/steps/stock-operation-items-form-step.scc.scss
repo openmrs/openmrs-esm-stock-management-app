@@ -78,3 +78,8 @@
     @include type.type-style('body-compact-01');
   }
 }
+
+.actions {
+  display: flex;
+  align-items: center;
+}

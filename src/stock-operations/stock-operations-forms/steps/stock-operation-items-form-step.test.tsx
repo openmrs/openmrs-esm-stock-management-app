@@ -2,7 +2,7 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import {
   disposalOperationTypeMock,
   receiptOperationTypeMock,
@@ -40,18 +40,26 @@ function mockStockScopes(scopes: Array<Pick<PrivilegeScope, 'partyUuid' | 'privi
   });
 }
 
-const ItemsStepWithForm = ({ stockOperationType }: { stockOperationType: StockOperationType }) => {
+const ItemsStepWithForm = ({
+  stockOperationType,
+  items = [{ uuid: 'line-uuid', stockItemUuid: 'item-uuid', quantity: 1 }],
+  onLaunchItemsForm,
+}: {
+  stockOperationType: StockOperationType;
+  items?: StockOperationItemDtoSchema['stockOperationItems'];
+  onLaunchItemsForm?: React.ComponentProps<typeof StockOperationItemsFormStep>['onLaunchItemsForm'];
+}) => {
   const form = useForm<StockOperationItemDtoSchema>({
     defaultValues: {
       sourceUuid: 'source-party-uuid',
       destinationUuid: 'destination-party-uuid',
-      stockOperationItems: [{ uuid: 'line-uuid', stockItemUuid: 'item-uuid', quantity: 1 }],
+      stockOperationItems: items,
     } as StockOperationItemDtoSchema,
   });
 
   return (
     <FormProvider {...form}>
-      <StockOperationItemsFormStep stockOperationType={stockOperationType} />
+      <StockOperationItemsFormStep stockOperationType={stockOperationType} onLaunchItemsForm={onLaunchItemsForm} />
     </FormProvider>
   );
 };
@@ -139,66 +147,36 @@ describe('StockOperationItemsFormStep', () => {
 
     expect(mockUseStockItemInventory).not.toHaveBeenCalled();
   });
-});
 
-describe('StockOperationItemsFormStep line actions', () => {
-  const lines = [
-    { uuid: 'item-1-uuid', stockItemUuid: 'stock-item-a', quantity: 10, stockItemPackagingUOMUuid: 'uom-1' },
-    { uuid: 'new-item-2', stockItemUuid: 'stock-item-b', quantity: 20, stockItemPackagingUOMUuid: 'uom-1' },
-    { uuid: 'item-3-uuid', stockItemUuid: 'stock-item-c', quantity: 30, stockItemPackagingUOMUuid: 'uom-1' },
-  ];
-  let formRef: UseFormReturn<StockOperationItemDtoSchema>;
-
-  const Wrapper = ({ onLaunchItemsForm }: { onLaunchItemsForm: () => void }) => {
-    const form = useForm<StockOperationItemDtoSchema>({
-      defaultValues: { stockOperationItems: lines } as unknown as StockOperationItemDtoSchema,
-    });
-    formRef = form;
-    return (
-      <FormProvider {...form}>
-        <StockOperationItemsFormStep
-          stockOperationType={requisitionOperationTypeMock}
-          onLaunchItemsForm={onLaunchItemsForm}
-        />
-      </FormProvider>
+  it('removes an item line when clicking Delete without launching the edit form', async () => {
+    const user = userEvent.setup();
+    const onLaunchItemsForm = vi.fn();
+    render(
+      <ItemsStepWithForm
+        stockOperationType={requisitionOperationTypeMock}
+        items={[
+          { uuid: 'line-1', stockItemUuid: 'item-1', quantity: 10 },
+          { uuid: 'line-2', stockItemUuid: 'item-2', quantity: 25 },
+        ]}
+        onLaunchItemsForm={onLaunchItemsForm}
+      />,
     );
-  };
 
-  const getRow = (stockItemUuid: string) =>
-    screen.getAllByRole('row').find((row) => within(row).queryByText(stockItemUuid));
+    expect(screen.getAllByRole('row').slice(1)).toHaveLength(2);
+    expect(screen.getByRole('cell', { name: '10' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '25' })).toBeInTheDocument();
 
-  beforeEach(() => {
-    mockUseStockItemInventory.mockReturnValue({
-      items: { results: [], total: [], links: [], totalCount: 0 },
-      isLoading: false,
-      error: undefined,
-    } as ReturnType<typeof useStockItemInventory>);
-    mockStockScopes([]);
-  });
+    const firstRow = screen.getAllByRole('row')[1];
+    await user.click(within(firstRow).getByRole('button', { name: 'Delete' }));
 
-  it('removes only the clicked line when Delete is pressed', async () => {
-    const user = userEvent.setup();
-    const onLaunchItemsForm = vi.fn();
-    render(<Wrapper onLaunchItemsForm={onLaunchItemsForm} />);
-
-    await user.click(within(getRow('stock-item-b')).getByLabelText('Delete'));
-
-    expect(screen.queryByText('stock-item-b')).not.toBeInTheDocument();
-    expect(screen.getByText('stock-item-a')).toBeInTheDocument();
-    expect(screen.getByText('stock-item-c')).toBeInTheDocument();
-    expect(formRef.getValues('stockOperationItems').map((item) => item.uuid)).toEqual(['item-1-uuid', 'item-3-uuid']);
     expect(onLaunchItemsForm).not.toHaveBeenCalled();
-  });
+    expect(screen.getAllByRole('row').slice(1)).toHaveLength(1);
+    expect(screen.queryByRole('cell', { name: '10' })).not.toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '25' })).toBeInTheDocument();
 
-  it('opens the item form for the clicked line when Edit is pressed', async () => {
-    const user = userEvent.setup();
-    const onLaunchItemsForm = vi.fn();
-    render(<Wrapper onLaunchItemsForm={onLaunchItemsForm} />);
+    const remainingRow = screen.getAllByRole('row')[1];
+    await user.click(within(remainingRow).getByRole('button', { name: 'Edit' }));
 
-    await user.click(within(getRow('stock-item-c')).getByLabelText('Edit'));
-
-    expect(onLaunchItemsForm).toHaveBeenCalledTimes(1);
-    expect(onLaunchItemsForm).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'item-3-uuid' }));
-    expect(formRef.getValues('stockOperationItems')).toHaveLength(3);
+    expect(onLaunchItemsForm).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'line-2', quantity: 25 }));
   });
 });

@@ -84,9 +84,9 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
                     ? undefined
                     : item.uuid, // Remove uuid for newly inserted items and stock issue items derived from requisition to avoid foreign key constraint lookup error
               })),
-              // The backend rejects an update that leaves out a saved line, so removed lines go in unchanged and
+              // The backend rejects an update that leaves out a saved line, so removed lines go in by uuid and
               // are deleted after the update. Deleting them first would fail when one is the operation's only line.
-              ...itemsToDelete,
+              ...itemsToDelete.map(({ uuid }) => ({ uuid })),
             ],
           };
           const resp = await (stockOperation

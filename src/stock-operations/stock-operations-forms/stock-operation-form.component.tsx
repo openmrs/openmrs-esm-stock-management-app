@@ -61,11 +61,11 @@ const StockOperationForm: React.FC<Workspace2DefinitionProps<StockOperationFormP
     return operationFromString(stockOperationType.operationType);
   }, [stockOperationType]);
   const stockOperationItemFormSchema = useMemo(() => {
-    return getStockOperationItemFormSchema(operationType);
-  }, [operationType]);
+    return getStockOperationItemFormSchema(operationType, t);
+  }, [operationType, t]);
   const formschema = useMemo(() => {
-    return getStockOperationFormSchema(operationType);
-  }, [operationType]);
+    return getStockOperationFormSchema(operationType, t);
+  }, [operationType, t]);
   const showReceivedItems = useMemo(() => {
     return (
       (StockOperationTypeIsStockIssue(stockOperation?.operationType as OperationType) ||

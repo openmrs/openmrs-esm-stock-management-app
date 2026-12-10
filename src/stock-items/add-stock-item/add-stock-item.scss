@@ -9,11 +9,13 @@
   height: 100%;
 }
 
+// A Stack is a grid, so its rows keep their own height instead of stretching to fill the panel
 .formContent {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: layout.$spacing-05;
+  align-content: start;
 
   // Let the comboboxes in table rows open their menus past the bottom of the table instead of being clipped by it
   :global(.cds--data-table-content) {

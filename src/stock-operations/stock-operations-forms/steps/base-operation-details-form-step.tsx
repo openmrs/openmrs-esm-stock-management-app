@@ -51,27 +51,22 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
     () => OperationType.STOCK_ISSUE_OPERATION_TYPE === stockOperationType.operationType,
     [stockOperationType],
   );
-  // initialize location fields
+  // Prefill a new operation's location with the first main store, unless one has been chosen
   useEffect(() => {
-    // Prefill default locaton with current location if is a new operation
     if (!stockOperation && stockOperationType.operationType !== OperationType.STOCK_ISSUE_OPERATION_TYPE) {
       if (stockOperationType?.hasSource) {
         const shouldLockSource = sourceTags.length === 1 && sourceTags[0] === mainStoreLocationTag;
-        // Only set it when it changes. The items section watches this field, so setting it re-renders the form
-        // and runs this effect again.
-        if (shouldLockSource && sourceParties?.length && form.getValues('sourceUuid') !== sourceParties[0].uuid) {
-          form.setValue('sourceUuid', sourceParties[0].uuid);
+        if (shouldLockSource && sourceParties?.length && !form.getValues('sourceUuid')) {
+          const party = sourceParties[0];
+          form.setValue('sourceUuid', party.uuid);
         }
       }
 
       if (stockOperationType?.hasDestination) {
         const shouldLockDestination = destinationTags.length === 1 && destinationTags[0] === mainStoreLocationTag;
-        if (
-          shouldLockDestination &&
-          destinationParties?.length &&
-          form.getValues('destinationUuid') !== destinationParties[0].uuid
-        ) {
-          form.setValue('destinationUuid', destinationParties[0].uuid);
+        if (shouldLockDestination && destinationParties?.length && !form.getValues('destinationUuid')) {
+          const party = destinationParties[0];
+          form.setValue('destinationUuid', party.uuid);
         }
       }
     }

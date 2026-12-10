@@ -1,63 +1,71 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@carbon/react';
-import { WarningHex } from '@carbon/react/icons';
-import { showModal } from '@openmrs/esm-framework';
+import { ActionableNotification, Button } from '@carbon/react';
+import { formatDate, restBaseUrl, showModal } from '@openmrs/esm-framework';
+import { parseStockExpiryDate } from '../stock-operations/expiry-date.utils';
+import { useHandleMutate } from '../utils';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
-import { useStockInventoryItems } from './stock-home-inventory-items.resource';
-import { getStockItemName } from '../stock-items/stock-item.utils';
+import { daysUntil, isExpiringStock } from './stock-home.utils';
 import styles from './stock-home-detail-card.scss';
 
 const StockHomeInventoryCard = () => {
   const { t } = useTranslation();
-  const { items: expiryItems, isLoading: inventoryLoading } = useStockInventory();
-  const { items: stockItems, isLoading } = useStockInventoryItems();
+  const handleMutate = useHandleMutate();
+  const { items, isLoading, error } = useStockInventory();
 
-  if (isLoading || inventoryLoading) {
+  if (isLoading) {
     return null;
   }
 
-  const currentDate = new Date();
+  // Checked before the data, which SWR keeps from an earlier load when a reload fails.
+  if (error) {
+    return (
+      <ActionableNotification
+        actionButtonLabel={t('tryAgain', 'Try again')}
+        closeOnEscape={false}
+        hasFocus={false}
+        hideCloseButton
+        inline
+        kind="error"
+        lowContrast
+        onActionButtonClick={() => handleMutate(`${restBaseUrl}/stockmanagement/stockitem`)}
+        role="alert"
+        title={t('inventoryAlertsLoadError', "Couldn't load inventory alerts")}
+      />
+    );
+  }
 
-  let mergedArray = expiryItems.map((batch) => {
-    const matchingItem = stockItems?.find((item) => batch?.stockItemUuid === item.uuid);
-    return { ...batch, ...matchingItem };
-  });
+  const now = new Date();
+  const expiringItems = items
+    .filter((item) => isExpiringStock(item, now))
+    .sort((a, b) => (daysUntil(a.expiration, now) ?? 0) - (daysUntil(b.expiration, now) ?? 0));
 
-  mergedArray = mergedArray.filter((item) => item.hasExpiration);
-
-  const alerts = mergedArray.filter((item) => {
-    const expirationDate = new Date(item.expiration);
-    const differenceInDays = Math.ceil((expirationDate.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24));
-    return differenceInDays <= 180 && differenceInDays >= 0;
-  });
-
-  if (alerts.length === 0) {
+  if (expiringItems.length === 0) {
     return <p className={styles.content}>{t('noInventoryAlerts', 'No inventory alerts to display')}</p>;
   }
 
-  const filteredData = alerts.slice(0, 5);
+  const itemsToDisplay = expiringItems.slice(0, 5);
 
   const launchExpiredStockModal = () => {
     const dispose = showModal('expired-stock-modal', {
       closeModal: () => dispose(),
-      expiredStock: mergedArray,
+      expiredStock: expiringItems,
     });
   };
 
   return (
     <>
-      {filteredData.map((item, index) => (
-        <div className={styles.card} key={index}>
-          <div className={styles.colorLineRed} />
-          <div className={styles.icon}>
-            <WarningHex size={40} color={'#DA1E28'} />
-          </div>
+      {itemsToDisplay.map((item, index) => (
+        <div className={styles.card} key={`${item.stockItemUuid}-${item.stockBatchUuid}-${index}`}>
           <div className={styles.cardText}>
-            <p>{t('expiringStock', 'Expiring stock')}</p>
             <p>
-              <strong>{getStockItemName(item)}</strong> {t('batchNumberLabel', 'Batch number:')} {item?.batchNo}{' '}
-              {t('quantityLabel', 'Quantity:')} {item?.quantity} {item?.dispensingUnitName}
+              {t('expiresOn', 'Expires {{date}}', {
+                date: formatDate(parseStockExpiryDate(item.expiration), { time: false, noToday: true }),
+              })}
+            </p>
+            <p>
+              <strong>{item.itemName}</strong> {t('batchNumberLabel', 'Batch number:')} {item.batchNumber}{' '}
+              {t('quantityLabel', 'Quantity:')} {item.quantity} {item.quantityUoM || item.dispensingUnitName}
             </p>
           </div>
         </div>

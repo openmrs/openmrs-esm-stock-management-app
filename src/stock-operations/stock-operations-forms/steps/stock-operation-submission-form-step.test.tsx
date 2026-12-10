@@ -394,7 +394,7 @@ describe('deleting lines on save', () => {
     const update = vi.mocked(updateStockOperation);
     expect(update.mock.lastCall[1].stockOperationItems).toEqual([
       expect.objectContaining({ uuid: undefined }),
-      expect.objectContaining({ uuid: 'saved-line', stockItemUuid: 'item-a' }),
+      { uuid: 'saved-line' },
     ]);
     expect(update.mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(deleteStockOperationItem).mock.invocationCallOrder[0],
