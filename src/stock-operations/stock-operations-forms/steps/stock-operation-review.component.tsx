@@ -58,7 +58,10 @@ const StockOperationReview: React.FC<StockOperationReviewProps> = ({ action, sto
   const partyName = (uuid?: string) => parties.find((party) => party.uuid === uuid)?.name ?? '--';
 
   const intro = {
-    complete: t('reviewBeforeComplete', "Completing this operation updates stock levels. You can't undo it."),
+    complete:
+      stockOperationType.operationType === OperationType.REQUISITION_OPERATION_TYPE
+        ? t('reviewBeforeCompleteRequisition', "Completing this requisition doesn't change stock levels.")
+        : t('reviewBeforeComplete', "Completing this operation updates stock levels. You can't undo it."),
     dispatch: t('reviewBeforeDispatch', 'Dispatching this operation sends the items to the destination.'),
     submit: t('reviewBeforeSubmit', 'Submitting this operation sends it for approval.'),
   }[action];

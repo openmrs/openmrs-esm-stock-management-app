@@ -30,6 +30,7 @@ vi.mock('./quantity-uom-cell.component', () => ({ default: () => <>Each</> }));
 
 const receipt = { name: 'Receipt', operationType: 'receipt', hasDestination: true } as StockOperationType;
 const adjustment = { name: 'Adjustment', operationType: 'adjustment', hasDestination: false } as StockOperationType;
+const requisition = { name: 'Requisition', operationType: 'requisition', hasDestination: true } as StockOperationType;
 
 function Review({
   action,
@@ -86,6 +87,13 @@ describe('StockOperationReview', () => {
     render(<Review action={action} type={receipt} values={receiptValues} />);
 
     expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it("says completing a requisition doesn't change stock levels", () => {
+    render(<Review action="complete" type={requisition} values={receiptValues} />);
+
+    expect(screen.getByText("Completing this requisition doesn't change stock levels.")).toBeInTheDocument();
+    expect(screen.queryByText(/updates stock levels/)).not.toBeInTheDocument();
   });
 
   it('shows the location and reason for an adjustment, and the name typed for another person', () => {

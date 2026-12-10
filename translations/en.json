@@ -367,6 +367,7 @@
   "return": "Return ",
   "returned": "Returned",
   "reviewBeforeComplete": "Completing this operation updates stock levels. You can't undo it.",
+  "reviewBeforeCompleteRequisition": "Completing this requisition doesn't change stock levels.",
   "reviewBeforeDispatch": "Dispatching this operation sends the items to the destination.",
   "reviewBeforeSubmit": "Submitting this operation sends it for approval.",
   "reviewOperation": "Review {{operation}}",
