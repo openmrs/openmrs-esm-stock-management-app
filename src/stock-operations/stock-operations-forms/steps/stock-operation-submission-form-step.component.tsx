@@ -138,9 +138,13 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
   const handleSaveDraft = useCallback(async () => {
     setPendingAction('save');
     try {
-      const { operation } = await handleSave(stockOperation?.approvalRequired ?? false);
+      const { operation, removedLinesFailed } = await handleSave(stockOperation?.approvalRequired ?? false);
       if (operation) {
         finish();
+        // The failed deletes already showed their own errors
+        if (removedLinesFailed) {
+          return;
+        }
         showSnackbar({
           isLowContrast: true,
           kind: 'success',

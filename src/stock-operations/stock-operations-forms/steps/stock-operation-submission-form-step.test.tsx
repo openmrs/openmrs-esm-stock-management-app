@@ -401,6 +401,26 @@ describe('deleting lines on save', () => {
     );
   });
 
+  it("doesn't say the operation was saved successfully when a removed line fails to delete", async () => {
+    vi.mocked(updateStockOperation).mockResolvedValue({ data: { uuid: 'saved-operation' } } as never);
+    vi.mocked(deleteStockOperationItem).mockRejectedValue(new Error('Delete rejected'));
+    render(
+      <Operation
+        type="receipt"
+        approval={false}
+        valid
+        items={[{ uuid: 'new-item-1' }]}
+        savedItems={[{ uuid: 'saved-line', stockItemUuid: 'item-a' }]}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(dismissWorkspace).toHaveBeenCalled());
+    expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' }));
+    expect(showSnackbar).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' }));
+  });
+
   it('keeps the saved line when the update fails', async () => {
     vi.mocked(updateStockOperation).mockRejectedValue(new Error('Update rejected'));
     render(
