@@ -342,5 +342,143 @@ describe('stock item rules', () => {
         }),
       );
     });
+
+    it('keeps the rule and table row unchanged when edits are cancelled', async () => {
+      const user = userEvent.setup();
+      const existingRule = rule({
+        stockItemPackagingUOMUuid: 'box-uuid',
+        alertRole: 'Inventory Manager',
+        mailRole: 'Inventory Manager',
+      });
+      vi.mocked(useStockItemRules).mockReturnValue({
+        items: [existingRule],
+        isLoading: false,
+        tableHeaders: [
+          { key: 'name', header: 'Name' },
+          { key: 'quantity', header: 'Quantity Threshold' },
+        ],
+        currentPage: 1,
+        currentPageSize: 10,
+        pageSizes: [10],
+        totalItems: 1,
+        mutate: mockHandleMutate,
+        setPageSize: vi.fn(),
+        goTo: vi.fn(),
+      } as never);
+
+      const props = mockWorkspace2Props({
+        stockItemUuid: 'item-uuid',
+        model: existingRule,
+      });
+      const { unmount } = render(<StockRulesAddOrUpdate {...props} />);
+
+      const nameInput = screen.getByRole('textbox', { name: 'Rule name' });
+      const quantityInput = screen.getByRole('spinbutton', { name: 'Quantity threshold' });
+      const evaluationInput = screen.getByRole('spinbutton', { name: 'Frequency Check (Minutes)' });
+      const notificationInput = screen.getByRole('spinbutton', { name: 'Notification Frequency (Minutes)' });
+
+      await user.clear(nameInput);
+      await user.type(nameInput, 'Draft name');
+      await user.clear(quantityInput);
+      await user.type(quantityInput, '50');
+      await user.clear(evaluationInput);
+      await user.type(evaluationInput, '45');
+      await user.clear(notificationInput);
+      await user.type(notificationInput, '7200');
+      await user.click(screen.getByRole('checkbox', { name: 'Enabled?' }));
+
+      await user.click(screen.getByRole('button', { name: /cancel/i }));
+
+      expect(props.closeWorkspace).toHaveBeenCalled();
+      expect(createOrUpdateStockRule).not.toHaveBeenCalled();
+      expect(existingRule).toMatchObject({
+        name: 'Advil alert',
+        quantity: 10,
+        evaluationFrequency: 30,
+        actionFrequency: 3600,
+        enabled: true,
+      });
+
+      unmount();
+      render(<StockItemRules stockItemUuid="item-uuid" />);
+      expect(screen.getByText('Advil alert')).toBeInTheDocument();
+      expect(screen.getByText('10 Box')).toBeInTheDocument();
+      expect(screen.queryByText('Draft name')).not.toBeInTheDocument();
+    });
+
+    it('lets numeric fields clear to empty when editing, validates them, and saves replacements', async () => {
+      const user = userEvent.setup();
+      vi.mocked(createOrUpdateStockRule).mockResolvedValue({} as never);
+      const existingRule = rule({
+        stockItemPackagingUOMUuid: 'box-uuid',
+        alertRole: 'Inventory Manager',
+        mailRole: 'Inventory Manager',
+      });
+
+      render(<StockRulesAddOrUpdate {...mockWorkspace2Props({ stockItemUuid: 'item-uuid', model: existingRule })} />);
+
+      const quantityInput = screen.getByRole('spinbutton', { name: 'Quantity threshold' });
+      const evaluationInput = screen.getByRole('spinbutton', { name: 'Frequency Check (Minutes)' });
+      const notificationInput = screen.getByRole('spinbutton', { name: 'Notification Frequency (Minutes)' });
+
+      await user.clear(quantityInput);
+      await user.clear(evaluationInput);
+      await user.clear(notificationInput);
+
+      expect(quantityInput).toHaveValue(null);
+      expect(evaluationInput).toHaveValue(null);
+      expect(notificationInput).toHaveValue(null);
+
+      await save(user);
+
+      expect(createOrUpdateStockRule).not.toHaveBeenCalled();
+      expect(screen.getByText('Enter a quantity threshold greater than 0')).toBeInTheDocument();
+      expect(screen.getByText('Enter a frequency check greater than 0')).toBeInTheDocument();
+      expect(screen.getByText('Enter a notification frequency greater than 0')).toBeInTheDocument();
+
+      await user.type(quantityInput, '25');
+      await user.type(evaluationInput, '45');
+      await user.type(notificationInput, '7200');
+      await save(user);
+
+      await waitFor(() =>
+        expect(createOrUpdateStockRule).toHaveBeenCalledWith(
+          expect.objectContaining({
+            uuid: 'rule-uuid',
+            stockItemUuid: 'item-uuid',
+            quantity: 25,
+            evaluationFrequency: 45,
+            actionFrequency: 7200,
+          }),
+        ),
+      );
+      expect(existingRule.quantity).toBe(10);
+      expect(existingRule.evaluationFrequency).toBe(30);
+      expect(existingRule.actionFrequency).toBe(3600);
+    });
+
+    it('resets form values and validation state when switching from edit mode to add mode', async () => {
+      const user = userEvent.setup();
+      const existingRule = rule({
+        stockItemPackagingUOMUuid: 'box-uuid',
+        alertRole: 'Inventory Manager',
+        mailRole: 'Inventory Manager',
+      });
+
+      const { rerender } = render(
+        <StockRulesAddOrUpdate {...mockWorkspace2Props({ stockItemUuid: 'item-uuid', model: existingRule })} />,
+      );
+
+      expect(screen.getByRole('textbox', { name: 'Rule name' })).toHaveValue('Advil alert');
+      await user.clear(screen.getByRole('spinbutton', { name: 'Quantity threshold' }));
+      await save(user);
+      expect(screen.getByText('Enter a quantity threshold greater than 0')).toBeInTheDocument();
+
+      rerender(<StockRulesAddOrUpdate {...mockWorkspace2Props({ stockItemUuid: 'item-uuid', model: undefined })} />);
+
+      expect(screen.getByRole('textbox', { name: 'Rule name' })).toHaveValue('');
+      expect(screen.getByRole('spinbutton', { name: 'Quantity threshold' })).toHaveValue(null);
+      expect(screen.queryByText('Enter a quantity threshold greater than 0')).not.toBeInTheDocument();
+    });
   });
 });
