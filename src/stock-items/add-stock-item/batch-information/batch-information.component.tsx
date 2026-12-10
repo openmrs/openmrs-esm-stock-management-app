@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { formatDisplayDate } from '../../../core/utils/datetimeUtils';
+import { parseStockExpiryDate } from '../../../stock-operations/expiry-date.utils';
 import { DataTableSkeleton } from '@carbon/react';
 import { type StockItemInventoryFilter } from '../../stock-items.resource';
 import { useStockItemBatchInformationHook } from './batch-information.resource';
@@ -16,8 +17,17 @@ interface BatchInformationProps {
 const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) => {
   const [stockItemFilter, setStockItemFilter] = useState<StockItemInventoryFilter>();
 
-  const { isLoading, items, totalCount, setCurrentPage, setStockItemUuid, setLocationUuid } =
-    useStockItemBatchInformationHook(stockItemFilter);
+  const {
+    isLoading,
+    items,
+    totalCount,
+    currentPage,
+    setCurrentPage,
+    currentPageSize,
+    setPageSize,
+    setStockItemUuid,
+    setLocationUuid,
+  } = useStockItemBatchInformationHook(stockItemFilter);
   const { t } = useTranslation();
   const { control } = useForm({});
 
@@ -56,7 +66,7 @@ const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) =>
       id: `${row.partyUuid}${row.stockBatchUuid}${index}`,
       key: `${row.partyUuid}${row.stockBatchUuid}${index}`,
       uuid: `${row.partyUuid}${row.stockBatchUuid}${index}`,
-      expires: formatDisplayDate(row?.expiration),
+      expires: row?.expiration ? formatDisplayDate(parseStockExpiryDate(row.expiration)) : '',
       location: row?.partyName,
       quantity: row?.quantity?.toLocaleString() ?? '',
       batch: row.batchNumber ?? '',
@@ -91,6 +101,9 @@ const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) =>
       data={tableRows}
       totalItems={totalCount}
       goToPage={setCurrentPage}
+      page={currentPage}
+      onPageSizeChange={setPageSize}
+      pageSize={currentPageSize}
       hasToolbar={true}
     />
   );

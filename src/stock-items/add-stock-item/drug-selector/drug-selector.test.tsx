@@ -129,7 +129,7 @@ describe('DrugSelector', () => {
     await user.click(screen.getByText('Aspirin (ASA)'));
 
     await waitFor(() => {
-      expect(screen.getByText('Item already exists')).toBeInTheDocument();
+      expect(screen.getByRole('combobox')).toHaveAccessibleDescription('Item already exists');
     });
   });
 });

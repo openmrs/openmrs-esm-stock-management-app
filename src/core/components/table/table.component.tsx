@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveAs } from 'file-saver';
 import {
@@ -36,28 +36,45 @@ interface ListProps {
   data: any;
   children?: (renderProps: DataTableRenderProps) => React.ReactElement;
   totalItems?: number;
+  // With goToPage, the parent fetches one page at a time from the server and holds the page and page size
   goToPage?: (page: number) => void;
+  page?: number;
+  pageSize?: number;
+  onPageSizeChange?: (pageSize: number) => void;
   hasToolbar?: boolean;
 }
 
-const DataList: React.FC<ListProps> = ({ columns, data, children, totalItems, goToPage, hasToolbar = true }) => {
+const DataList: React.FC<ListProps> = ({
+  columns,
+  data,
+  children,
+  totalItems,
+  goToPage,
+  page,
+  pageSize,
+  onPageSizeChange,
+  hasToolbar = true,
+}) => {
   const { t } = useTranslation();
   const layout = useLayoutType();
-  const [allRows, setAllRows] = useState([]);
   const isTablet = useLayoutType() === 'tablet';
-  const [list] = useState(data);
   const pageSizes = [10, 20, 30, 40, 50];
-  const [currentPageSize, setPageSize] = useState(10);
-  const { goTo, results: paginatedList, currentPage } = usePagination(list, currentPageSize);
-
-  useEffect(() => {
-    const rows: Array<Record<string, string>> = [];
-
-    paginatedList.map((item: any, index) => {
-      return rows.push({ ...item, id: index++ });
-    });
-    setAllRows(rows);
-  }, [paginatedList, allRows]);
+  const isServerPaged = typeof goToPage === 'function';
+  const [localPageSize, setLocalPageSize] = useState(10);
+  const currentPageSize = isServerPaged && pageSize ? pageSize : localPageSize;
+  const { goTo, results: paginatedList, currentPage: localPage } = usePagination(data ?? [], currentPageSize);
+  const currentPage = isServerPaged ? page ?? 1 : localPage;
+  const pageRows = useMemo(() => {
+    if (!isServerPaged) {
+      return paginatedList;
+    }
+    const rows = data ?? [];
+    // A backend that ignores paging sends every row, so show only this page of them
+    return rows.length > currentPageSize
+      ? rows.slice((currentPage - 1) * currentPageSize, currentPage * currentPageSize)
+      : rows;
+  }, [isServerPaged, paginatedList, data, currentPage, currentPageSize]);
+  const allRows = useMemo(() => pageRows.map((item: any, index) => ({ ...item, id: index })), [pageRows]);
 
   const handleFilter = ({ rowIds, headers, cellsById, inputValue, getCellId }: FilterProps): Array<string> => {
     return rowIds.filter((rowId) =>
@@ -75,13 +92,13 @@ const DataList: React.FC<ListProps> = ({ columns, data, children, totalItems, go
     );
   };
   const handleExportCSV = () => {
-    const csvString = convertToCSV(list, columns);
+    const csvString = convertToCSV(data ?? [], columns);
     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8' });
     saveAs(blob, 'data.csv');
   };
 
   const handleExportJSON = () => {
-    const jsonString = JSON.stringify(list, null, 2);
+    const jsonString = JSON.stringify(data ?? [], null, 2);
     const jsonBlob = new Blob([jsonString], { type: 'application/json' });
     saveAs(jsonBlob, 'data.json');
   };
@@ -150,57 +167,64 @@ const DataList: React.FC<ListProps> = ({ columns, data, children, totalItems, go
                   </TableToolbarContent>
                 </TableToolbar>
               )}
-              <Table {...getTableProps()}>
-                <TableHead>
-                  <TableRow>
-                    {headers.map((header) => (
-                      <TableHeader {...getHeaderProps({ header })} key={header.key}>
-                        {header.header}
-                      </TableHeader>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.cells.map((cell) => (
-                        <TableCell key={cell.id}>{cell.value}</TableCell>
+              {rows.length > 0 ? (
+                <Table {...getTableProps()}>
+                  <TableHead>
+                    <TableRow>
+                      {headers.map((header) => (
+                        <TableHeader {...getHeaderProps({ header })} key={header.key}>
+                          {header.header}
+                        </TableHeader>
                       ))}
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              {rows.length === 0 ? (
+                  </TableHead>
+                  <TableBody>
+                    {rows.map((row) => (
+                      <TableRow key={row.id}>
+                        {row.cells.map((cell) => (
+                          <TableCell key={cell.id}>{cell.value}</TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
                 <div className={styles.tileContainer}>
                   <Tile className={styles.tile}>
                     <div className={styles.tileContent}>
                       <p className={styles.content}>{t('noData', 'No data to display')}</p>
-                      <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
                     </div>
                   </Tile>
                 </div>
-              ) : null}
-              <Pagination
-                forwardText={t('nextPage', 'Next page')}
-                backwardText={t('previousPage', 'Previous page')}
-                page={currentPage}
-                pageSize={currentPageSize}
-                pageSizes={pageSizes}
-                totalItems={totalItems || list?.length}
-                className={styles.pagination}
-                onChange={({ pageSize, page }) => {
-                  if (pageSize !== currentPageSize) {
-                    setPageSize(pageSize);
-                  }
-                  if (page !== currentPage) {
-                    if (goToPage) {
-                      goToPage(page);
-                      return;
+              )}
+              {(totalItems || data?.length) > 0 && (
+                <Pagination
+                  forwardText={t('nextPage', 'Next page')}
+                  backwardText={t('previousPage', 'Previous page')}
+                  page={currentPage}
+                  pageSize={currentPageSize}
+                  pageSizes={pageSizes}
+                  totalItems={totalItems || data?.length}
+                  className={styles.pagination}
+                  onChange={({ pageSize: newPageSize, page: newPage }) => {
+                    if (newPageSize !== currentPageSize) {
+                      setLocalPageSize(newPageSize);
+                      if (onPageSizeChange) {
+                        onPageSizeChange(newPageSize);
+                        goToPage?.(1);
+                        return;
+                      }
                     }
-                    goTo(page);
-                  }
-                }}
-              />
+                    if (newPage !== currentPage) {
+                      if (isServerPaged) {
+                        goToPage(newPage);
+                        return;
+                      }
+                      goTo(newPage);
+                    }
+                  }}
+                />
+              )}
             </TableContainer>
           </div>
         )}

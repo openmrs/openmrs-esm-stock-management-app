@@ -2,7 +2,7 @@ import React from 'react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type Session, useSession } from '@openmrs/esm-framework';
+import { type Session, useSession, userHasAccess } from '@openmrs/esm-framework';
 import { roleScopeOperationTypes, userRoleScopeMock } from '../../__mocks__/user-role-scope.mock';
 import { type UserRoleScope } from '../core/api/types/identity/UserRoleScope';
 import { useStockOperationTypes } from '../stock-lookups/stock-lookups.resource';
@@ -11,6 +11,7 @@ import StockUserRoleScopesItems from './stock-user-role-scopes-items-table.compo
 
 const mockUseStockUserRoleScopesPage = vi.mocked(useStockUserRoleScopesPage);
 const mockUseSession = vi.mocked(useSession);
+const mockUserHasAccess = vi.mocked(userHasAccess);
 const mockUseStockOperationTypes = vi.mocked(useStockOperationTypes);
 
 vi.mock('./stock-user-role-scopes-items-table.resource', () => ({
@@ -26,12 +27,25 @@ vi.mock('../utils', () => ({
 }));
 
 vi.mock('./edit-stock-user-scope/edit-stock-user-scope-action-menu.component', () => ({
-  default: () => <button>Edit</button>,
+  default: () => <button>Edit user role scope</button>,
 }));
 
 vi.mock('./delete-stock-user-scope/delete-stock-user-scope.component', () => ({
-  default: () => <button>Delete</button>,
+  default: () => <button>Delete user role scope</button>,
 }));
+
+const scope = (uuid: string, userUuid: string, familyName: string, givenName: string) =>
+  ({
+    uuid,
+    userUuid,
+    userFamilyName: familyName,
+    userGivenName: givenName,
+    role: 'Inventory Clerk',
+    locations: [],
+    operationTypes: [],
+    permanent: true,
+    enabled: true,
+  } as UserRoleScope);
 
 const currentUserScope: UserRoleScope = {
   ...userRoleScopeMock,
@@ -63,9 +77,25 @@ function mockScopes(items: UserRoleScope[]) {
   });
 }
 
+const buildPageResult = (overrides: Partial<ReturnType<typeof useStockUserRoleScopesPage>> = {}) =>
+  ({
+    items: [scope('scope-1', 'other-user', 'Doe', 'Jane')],
+    totalItems: 1,
+    currentPage: 1,
+    currentPageSize: 10,
+    pageSizes: [10, 20, 50],
+    goTo: vi.fn(),
+    setPageSize: vi.fn(),
+    paginatedItems: [],
+    isLoading: false,
+    error: undefined,
+    ...overrides,
+  } as ReturnType<typeof useStockUserRoleScopesPage>);
+
 describe('StockUserRoleScopesItems', () => {
   beforeEach(() => {
     mockUseSession.mockReturnValue({ user: { uuid: 'current-user' } } as Session);
+    mockUserHasAccess.mockReturnValue(true);
     mockScopes([currentUserScope, largeScope]);
     mockUseStockOperationTypes.mockReturnValue({
       types: { results: roleScopeOperationTypes, totalCount: roleScopeOperationTypes.length, links: [] },
@@ -80,6 +110,45 @@ describe('StockUserRoleScopesItems', () => {
     expect(screen.getByText('Admin Super')).toBeInTheDocument();
     expect(screen.getByText('Doe Jane')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Doe Jane' })).not.toBeInTheDocument();
+  });
+
+  it('renders an error state instead of the empty list when loading fails', () => {
+    mockUserHasAccess.mockReturnValue(false);
+    mockUseStockUserRoleScopesPage.mockReturnValue(
+      buildPageResult({
+        items: [],
+        paginatedItems: [],
+        totalItems: 0,
+        error: new Error('Failed to load user role scopes'),
+      }),
+    );
+
+    render(<StockUserRoleScopesItems />);
+
+    expect(screen.getByText(/error state/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no stock user role scopes to display/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the add button when the user has the mutate privilege', () => {
+    mockUserHasAccess.mockReturnValue(true);
+    mockUseStockUserRoleScopesPage.mockReturnValue(buildPageResult());
+
+    render(<StockUserRoleScopesItems />);
+
+    expect(screen.getByRole('button', { name: /add new user role scope/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /edit user role scope/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /delete user role scope/i })).toBeInTheDocument();
+  });
+
+  it('hides the add button when the user lacks the mutate privilege', () => {
+    mockUserHasAccess.mockReturnValue(false);
+    mockUseStockUserRoleScopesPage.mockReturnValue(buildPageResult());
+
+    render(<StockUserRoleScopesItems />);
+
+    expect(screen.queryByRole('button', { name: /add new user role scope/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /edit user role scope/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /delete user role scope/i })).not.toBeInTheDocument();
   });
 
   it('shows three operations and four locations in full without summary buttons', () => {
@@ -170,6 +239,37 @@ describe('StockUserRoleScopesItems', () => {
       expect(screen.queryByText('Active From')).not.toBeInTheDocument();
     },
   );
+
+  it('shows the saved active dates on the same calendar days in a timezone behind the server', async () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      // The server sends UTC midnight, which is the evening before in New York
+      expect(new Date(2020, 0, 15).getTimezoneOffset()).toBe(300);
+      const user = userEvent.setup();
+      mockScopes([
+        {
+          ...largeScope,
+          activeFrom: '2020-01-15T00:00:00.000+0000',
+          activeTo: '2020-02-20T00:00:00.000+0000',
+        } as unknown as UserRoleScope,
+      ]);
+      render(<StockUserRoleScopesItems />);
+
+      const row = within(screen.getByRole('row', { name: /Doe Jane/ }));
+      await user.click(row.getByRole('button', { name: 'Expand current row' }));
+
+      const details = within(screen.getByRole('row', { name: /^Stock operations / }));
+      expect(details.getByText('15-Jan-2020')).toBeVisible();
+      expect(details.getByText('20-Feb-2020')).toBeVisible();
+    } finally {
+      if (originalTimeZone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = originalTimeZone;
+      }
+    }
+  });
 
   it.each(['Community Outreach Supply Store', 'Receipt'])(
     'finds and expands the correct scope when searching for hidden "%s"',

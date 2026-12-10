@@ -154,52 +154,37 @@
 .card {
   display: flex;
   flex-direction: column;
-  margin: 10px;
+  margin-bottom: layout.$spacing-03;
+  padding: layout.$spacing-04;
   background-color: colors.$gray-10;
-  height: 100%;
-  justify-content: space-between;
-}
-
-.icon {
-  margin-right: 23px;
-}
-
-.colorLineYellow {
-  width: 5px;
-  background-color: colors.$yellow-30;
-  margin-right: 10px;
-}
-
-.colorLineBlue {
-  width: 5px;
-  background-color: colors.$blue-60;
-  margin-right: 10px;
-}
-
-.colorLineOrange {
-  width: 5px;
-  background-color: colors.$orange-40;
-  margin-right: 10px;
-}
-
-.colorLineGreen {
-  width: 5px;
-  background-color: colors.$green-60;
-  margin-right: 10px;
-}
-
-.colorLineRed {
-  width: 5px;
-  background-color: colors.$red-60;
-  margin-right: 10px;
 }
 
 .cardText {
-  margin-top: 5px;
-  margin-bottom: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-02;
 }
 
 .cardText p {
   font-size: layout.$spacing-05;
   color: colors.$gray-70;
+}
+
+.statusLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-03;
+  font-size: layout.$spacing-05;
+  color: colors.$gray-70;
+}
+
+.cardText .operationNumberButton {
+  align-self: flex-start;
+  // Cancels .editStockButton's 0.5rem margin and padding so the label lines up with the card text.
+  margin-left: -0.5rem;
+
+  span {
+    color: var(--cds-link-primary, #{colors.$blue-60});
+  }
 }

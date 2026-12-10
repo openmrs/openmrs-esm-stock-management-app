@@ -29,11 +29,10 @@ const StockOperationStepper: React.FC<StockOperationStepperProps> = ({
     <Layer className={styles.layer}>
       <ol className={styles.stepperContainer}>
         {steps.map(({ title, subTitle, icon, disabled }, index) => {
-          const active = selectedIndex >= index;
           return (
             <li
               role="button"
-              className={`${styles.stepperItem} ${active ? styles.stepperItemActive : ''}`}
+              className={styles.stepperItem}
               key={index}
               tabIndex={disabled ? -1 : 0}
               onClick={!disabled ? () => onChange?.(index) : undefined}
@@ -46,7 +45,7 @@ const StockOperationStepper: React.FC<StockOperationStepperProps> = ({
               aria-disabled={disabled}
               aria-current={selectedIndex === index ? 'step' : undefined}
             >
-              <p className={styles.title}>{title}</p>
+              {title}
             </li>
           );
         })}
