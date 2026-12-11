@@ -10,7 +10,7 @@
       "name": "stock-management-dashboard-link",
       "slot": "homepage-dashboard-slot",
       "component": "stockManagementDashboardLink",
-      "privileges": "App: stockmanagement.dashboard",
+      "privileges": "View Stock Dashboard",
       "online": true,
       "offline": true
     },
@@ -79,7 +79,7 @@
       "name": "user-scopes-db-link",
       "slot": "stock-configuration-dashboard-slot",
       "component": "stockUserScopesLink",
-      "privileges": "App: stockmanagement.userRoleScopes",
+      "privileges": "Get Stock User Role Scopes",
       "meta": {
         "name": "user-scopes",
         "slot": "user-scopes-dashboard-slot",
@@ -122,7 +122,7 @@
         "title": "Reports"
       },
       "order": 5,
-      "privileges": "App: stockmanagement.reports",
+      "privileges": "Get Stock Reports",
       "online": true,
       "offline": true
     },

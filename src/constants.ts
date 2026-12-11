@@ -26,56 +26,56 @@ export const StockFilters = Object.freeze({
 });
 
 // privileges
-/** @type {string}: App: stockmanagement.dashboard, Able to view stock management application dashboard*/
-export const APP_STOCKMANAGEMENT_DASHBOARD = 'App: stockmanagement.dashboard';
+/** @type {string}: View Stock Dashboard, Able to view stock management application dashboard*/
+export const APP_STOCKMANAGEMENT_DASHBOARD = 'View Stock Dashboard';
 
-/** @type {string}: App: stockmanagement.stockItems, Able to view stock items*/
-export const APP_STOCKMANAGEMENT_STOCKITEMS = 'App: stockmanagement.stockItems';
+/** @type {string}: Get Stock Items, Able to view stock items*/
+export const APP_STOCKMANAGEMENT_STOCKITEMS = 'Get Stock Items';
 
-/** @type {string}: Task: stockmanagement.stockItems.mutate, Able to create and update  stock items*/
-export const TASK_STOCKMANAGEMENT_STOCKITEMS_MUTATE = 'Task: stockmanagement.stockItems.mutate';
+/** @type {string}: Manage Stock Items, Able to create and update  stock items*/
+export const TASK_STOCKMANAGEMENT_STOCKITEMS_MUTATE = 'Manage Stock Items';
 
-/** @type {string}: Task: stockmanagement.stockItems.dispense.qty, Able to view stock item quantities at dispensing locations*/
-export const TASK_STOCKMANAGEMENT_STOCKITEMS_DISPENSE_QTY = 'Task: stockmanagement.stockItems.dispense.qty';
+/** @type {string}: Get Stock Item Dispensing Quantities, Able to view stock item quantities at dispensing locations*/
+export const TASK_STOCKMANAGEMENT_STOCKITEMS_DISPENSE_QTY = 'Get Stock Item Dispensing Quantities';
 
-/** @type {string}: Task: stockmanagement.stockItems.dispense, Able to dispense stock items*/
-export const TASK_STOCKMANAGEMENT_STOCKITEMS_DISPENSE = 'Task: stockmanagement.stockItems.dispense';
+/** @type {string}: Dispense Stock Items, Able to dispense stock items*/
+export const TASK_STOCKMANAGEMENT_STOCKITEMS_DISPENSE = 'Dispense Stock Items';
 
-/** @type {string}: App: stockmanagement.userRoleScopes, Able to view stock management user role scope*/
-export const APP_STOCKMANAGEMENT_USERROLESCOPES = 'App: stockmanagement.userRoleScopes';
+/** @type {string}: Get Stock User Role Scopes, Able to view stock management user role scope*/
+export const APP_STOCKMANAGEMENT_USERROLESCOPES = 'Get Stock User Role Scopes';
 
-/** @type {string}: Task: stockmanagement.userRoleScopes.mutate, Able to create and update user role scopes*/
-export const TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE = 'Task: stockmanagement.userRoleScopes.mutate';
+/** @type {string}: Manage Stock User Role Scopes, Able to create and update user role scopes*/
+export const TASK_STOCKMANAGEMENT_USERROLESCOPES_MUTATE = 'Manage Stock User Role Scopes';
 
-/** @type {string}: App: stockmanagement.stockoperations, Able to view stock operations*/
-export const APP_STOCKMANAGEMENT_STOCKOPERATIONS = 'App: stockmanagement.stockoperations';
+/** @type {string}: Get Stock Operations, Able to view stock operations*/
+export const APP_STOCKMANAGEMENT_STOCKOPERATIONS = 'Get Stock Operations';
 
-/** @type {string}: Task: stockmanagement.stockoperations.mutate, Able to create and update stock operations*/
-export const TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE = 'Task: stockmanagement.stockoperations.mutate';
+/** @type {string}: Manage Stock Operations, Able to create and update stock operations*/
+export const TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE = 'Manage Stock Operations';
 
-/** @type {string}: Task: stockmanagement.stockoperations.approve, Able to approve stock operations*/
-export const TASK_STOCKMANAGEMENT_STOCKOPERATIONS_APPROVE = 'Task: stockmanagement.stockoperations.approve';
+/** @type {string}: Approve Stock Operations, Able to approve stock operations*/
+export const TASK_STOCKMANAGEMENT_STOCKOPERATIONS_APPROVE = 'Approve Stock Operations';
 
-/** @type {string}: Task: stockmanagement.stockoperations.receiveitems, Able to receive dispatched stock items*/
-export const TASK_STOCKMANAGEMENT_STOCKOPERATIONS_RECEIVEITEMS = 'Task: stockmanagement.stockoperations.receiveitems';
+/** @type {string}: Receive Stock Operation Items, Able to receive dispatched stock items*/
+export const TASK_STOCKMANAGEMENT_STOCKOPERATIONS_RECEIVEITEMS = 'Receive Stock Operation Items';
 
-/** @type {string}: App: stockmanagement.stockSources, Able to view stock sources*/
-export const APP_STOCKMANAGEMENT_STOCKSOURCES = 'App: stockmanagement.stockSources';
+/** @type {string}: Get Stock Sources, Able to view stock sources*/
+export const APP_STOCKMANAGEMENT_STOCKSOURCES = 'Get Stock Sources';
 
-/** @type {string}: Task: stockmanagement.stockSources.mutate, Able to create and update stock sources*/
-export const TASK_STOCKMANAGEMENT_STOCKSOURCES_MUTATE = 'Task: stockmanagement.stockSources.mutate';
+/** @type {string}: Manage Stock Sources, Able to create and update stock sources*/
+export const TASK_STOCKMANAGEMENT_STOCKSOURCES_MUTATE = 'Manage Stock Sources';
 
-/** @type {string}: App: stockmanagement.stockOperationType, Able to view stock operation types*/
-export const APP_STOCKMANAGEMENT_STOCKOPERATIONTYPE = 'App: stockmanagement.stockOperationType';
+/** @type {string}: Get Stock Operation Types, Able to view stock operation types*/
+export const APP_STOCKMANAGEMENT_STOCKOPERATIONTYPE = 'Get Stock Operation Types';
 
-/** @type {string}: Task: stockmanagement.party.read, Able to read party information*/
-export const TASK_STOCKMANAGEMENT_PARTY_READ = 'Task: stockmanagement.party.read';
+/** @type {string}: Get Stock Parties, Able to read party information*/
+export const TASK_STOCKMANAGEMENT_PARTY_READ = 'Get Stock Parties';
 
-/** @type {string}: App: stockmanagement.reports, Able to view stock reports*/
-export const APP_STOCKMANAGEMENT_REPORTS_VIEW = 'App: stockmanagement.reports';
+/** @type {string}: Get Stock Reports, Able to view stock reports*/
+export const APP_STOCKMANAGEMENT_REPORTS_VIEW = 'Get Stock Reports';
 
-/** @type {string}: Task: stockmanagement.reports.mutate, Able to create stock reports*/
-export const TASK_STOCKMANAGEMENT_REPORTS_MUTATE = 'Task: stockmanagement.reports.mutate';
+/** @type {string}: Manage Stock Reports, Able to create stock reports*/
+export const TASK_STOCKMANAGEMENT_REPORTS_MUTATE = 'Manage Stock Reports';
 
 export const BASE_OPENMRS_APP_URL = '/openmrs/';
 
