@@ -513,7 +513,9 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
                   id="stockReportItem"
                   autoAlign
                   size="md"
-                  titleText={t('stockItemCategory', 'Stock Item Category')}
+                  titleText={t('optionalFieldLabel', '{{label}} (optional)', {
+                    label: t('stockItemCategory', 'Stock Item Category'),
+                  })}
                   items={stockItemCategories}
                   onChange={({ selectedItem }) => {
                     onChange(selectedItem?.uuid ?? '');
@@ -606,7 +608,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
                 <ComboBox
                   id="patient"
                   autoAlign
-                  titleText={t('patient', 'Patient')}
+                  titleText={t('optionalFieldLabel', '{{label}} (optional)', { label: t('patient', 'Patient') })}
                   items={patientSearchResults}
                   onChange={(data) => {
                     onChange(data.selectedItem?.uuid);
@@ -631,7 +633,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
                 <ComboBox
                   id="stockItem"
                   autoAlign
-                  titleText={t('stockItem', 'Stock Item')}
+                  titleText={t('optionalFieldLabel', '{{label}} (optional)', { label: t('stockItem', 'Stock Item') })}
                   items={stockItemSearchResults}
                   onChange={(data) => {
                     onChange(data.selectedItem?.uuid);
@@ -733,7 +735,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
                   onChange={(_, { value: limit }) => onChange(limit === '' ? undefined : Number(limit))}
                   invalid={!!errors?.limit?.message}
                   invalidText={errors?.limit?.message}
-                  label={t('limit', 'Limit')}
+                  label={t('optionalFieldLabel', '{{label}} (optional)', { label: t('limit', 'Limit') })}
                 />
               )}
             />
@@ -743,7 +745,11 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
               control={control}
               name="fullFillment"
               render={({ field: { onChange, value = [] } }) => (
-                <CheckboxGroup legendText={t('fulfillment', 'Fulfillment')}>
+                <CheckboxGroup
+                  legendText={t('optionalFieldLabel', '{{label}} (optional)', {
+                    label: t('fulfillment', 'Fulfillment'),
+                  })}
+                >
                   <Checkbox
                     id="allFulfillment"
                     checked={value?.includes('All')}

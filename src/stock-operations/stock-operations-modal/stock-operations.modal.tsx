@@ -158,7 +158,9 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ title, requ
                   labelText={
                     isCancelling
                       ? t('cancellationReason', 'Reason for cancellation (required)')
-                      : t('notes', 'Please explain the reason:')
+                      : t('requiredFieldLabel', '{{label}} (required)', {
+                          label: t('notes', 'Please explain the reason'),
+                        })
                   }
                   id="nextNotes"
                   name="nextNotes"
