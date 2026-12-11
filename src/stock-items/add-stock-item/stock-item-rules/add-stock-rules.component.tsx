@@ -77,48 +77,28 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
   const fieldErrors: StockRuleFieldErrors = submitted ? getStockRuleFieldErrors(stockRuleSchema, formModel) : {};
 
   useEffect(() => {
-    if (model != null && Object.keys(model).length != 0) {
-      // To prevent editing properties like date created
-      const { ...rest } = model;
-      const tmpFormModel = { ...rest };
-      setFormModel(tmpFormModel);
-    }
+    // Keep a shallow copy so unsaved edits never mutate the caller's rule object
+    setFormModel((model != null && Object.keys(model).length !== 0 ? { ...model } : { enabled: true }) as StockRule);
+    setSubmitted(false);
   }, [model]);
 
   const onNameChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.name = evt.target.value;
-    }
-    setFormModel({ ...formModel, name: evt.target.value });
+    setFormModel((prev) => ({ ...prev, name: evt.target.value }));
   };
 
-  const onQuantityChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.quantity = Number(evt.target.value);
-    }
-    setFormModel({ ...formModel, quantity: Number(evt.target.value) });
-  };
-
-  const onEvaluationFrequencyChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.evaluationFrequency = Number(evt.target.value);
-    }
-    setFormModel({
-      ...formModel,
-      evaluationFrequency: Number(evt.target.value),
-    });
-  };
-
-  const onActionFrequencyChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.actionFrequency = Number(evt.target.value);
-    }
-    setFormModel({ ...formModel, actionFrequency: Number(evt.target.value) });
-  };
+  const handleNumberFieldChange =
+    (field: 'quantity' | 'evaluationFrequency' | 'actionFrequency') =>
+    (evt: React.ChangeEvent<HTMLInputElement>): void => {
+      const rawValue = evt.target.value.trim();
+      setFormModel((prev) => ({
+        ...prev,
+        [field]: rawValue === '' ? undefined : Number(rawValue),
+      }));
+    };
 
   const onLocationChange = (evt: ChangeEvent<HTMLSelectElement>) => {
-    const selectedLocation = stockLocations.find((x) => x.id === evt.target.value);
-    setFormModel({ ...formModel, locationUuid: selectedLocation.id });
+    const selectedLocation = stockLocations?.find((x) => x.id === evt.target.value);
+    setFormModel((prev) => ({ ...prev, locationUuid: selectedLocation?.id ?? '' }));
   };
 
   const onQuantityUnitChange = (evt: ChangeEvent<HTMLSelectElement>) => {
@@ -151,16 +131,15 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
     (event) => {
       event.preventDefault();
       setSubmitted(true);
-      if (Object.keys(getStockRuleFieldErrors(stockRuleSchema, formModel)).length > 0) {
+      const payload: StockRule = {
+        ...formModel,
+        ...(model ? { uuid: model.uuid } : {}),
+        ...(stockItemUuid ? { stockItemUuid } : {}),
+      };
+      if (Object.keys(getStockRuleFieldErrors(stockRuleSchema, payload)).length > 0) {
         return;
       }
-      if (model) {
-        formModel.uuid = model.uuid;
-      }
-      if (stockItemUuid) {
-        formModel.stockItemUuid = stockItemUuid;
-      }
-      createOrUpdateStockRule(formModel)
+      createOrUpdateStockRule(payload)
         .then(
           () => {
             showSnackbar({
@@ -220,7 +199,7 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 labelText={t('ruleName', 'Rule name')}
                 size="md"
                 onChange={onNameChanged}
-                value={model?.name}
+                value={formModel?.name ?? ''}
                 placeholder={t('ruleNamePlaceholder', 'e.g. Panado Alert')}
               />
               <Select
@@ -251,8 +230,8 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 type="number"
                 labelText={t('quantityThreshold', 'Quantity threshold')}
                 size="md"
-                onChange={onQuantityChanged}
-                value={model?.quantity}
+                onChange={handleNumberFieldChange('quantity')}
+                value={formModel?.quantity ?? ''}
                 placeholder={t('quantityThresholdPlaceholder', 'e.g. 30 Boxes')}
               />
             </Stack>
@@ -297,8 +276,8 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 type="number"
                 labelText={t('evaluationFrequency', 'Frequency Check (Minutes)')}
                 size="md"
-                onChange={onEvaluationFrequencyChanged}
-                value={model?.evaluationFrequency}
+                onChange={handleNumberFieldChange('evaluationFrequency')}
+                value={formModel?.evaluationFrequency ?? ''}
                 placeholder={t('evaluationFrequencyPlaceholder', 'e.g. 30 Minutes')}
               />
               <TextInput
@@ -308,8 +287,8 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 type="number"
                 labelText={t('actionFrequency', 'Notification Frequency (Minutes)')}
                 size="md"
-                onChange={onActionFrequencyChanged}
-                value={model?.actionFrequency}
+                onChange={handleNumberFieldChange('actionFrequency')}
+                value={formModel?.actionFrequency ?? ''}
                 placeholder={t('actionFrequencyPlaceholder', 'e.g. 3600 Minutes')}
               />
             </Stack>
@@ -321,7 +300,7 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 onChange={onEnabledChanged}
                 checked={formModel?.enabled}
                 labelText={t('ruleEnabled', 'Enabled?')}
-                value={model?.enabled ? 'true' : 'false'}
+                value={formModel?.enabled ? 'true' : 'false'}
                 id="chk-ruleEnabled"
               />
             </CheckboxGroup>
@@ -330,7 +309,7 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 onChange={onAppliesToChildrenChanged}
                 name="appliesToChildren"
                 checked={formModel?.enableDescendants}
-                value={model?.enableDescendants ? 'true' : 'false'}
+                value={formModel?.enableDescendants ? 'true' : 'false'}
                 labelText={t('appliesToChildLocations', 'Applies to child locations?')}
                 id="chk-ruleAppliesToChildren"
               />
