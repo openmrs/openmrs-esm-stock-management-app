@@ -29,8 +29,8 @@ describe('useFilteredOperationTypesByRoles', () => {
         return Promise.resolve({
           data: {
             privileges: [
-              { privilege: 'Task: stockmanagement.stockoperations.mutate', operationType: receipt.operationType },
-              { privilege: 'Task: stockmanagement.stockoperations.mutate', operationType: disposal.operationType },
+              { privilege: TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE, operationType: receipt.operationType },
+              { privilege: TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE, operationType: disposal.operationType },
             ],
           },
         } as FetchResponse);
