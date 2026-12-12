@@ -1,0 +1,14 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.label {
+  @include type.type-style('heading-compact-01');
+  color: $text-02;
+}
+
+.reason {
+  @include type.type-style('body-compact-01');
+  color: $text-02;
+  margin-top: layout.$spacing-02;
+}

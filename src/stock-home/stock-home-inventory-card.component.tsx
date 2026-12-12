@@ -6,19 +6,32 @@ import { parseStockExpiryDate } from '../stock-operations/expiry-date.utils';
 import { useHandleMutate } from '../utils';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
 import { daysUntil, isExpiringStock } from './stock-home.utils';
+import UnavailableState from '../core/components/unavailable-state/unavailable-state.component';
+import { stockManagementSessionUrl, useOverviewReadScopes } from './useOverviewReadScopes';
 import styles from './stock-home-detail-card.scss';
 
 const StockHomeInventoryCard = () => {
   const { t } = useTranslation();
   const handleMutate = useHandleMutate();
+  const { canReadInventory, isLoading: scopesLoading, error: scopesError } = useOverviewReadScopes();
   const { items, isLoading, error } = useStockInventory();
 
-  if (isLoading) {
+  if (scopesLoading || (canReadInventory && isLoading)) {
     return null;
   }
 
+  // Without a scope the backend returns no inventory, which would read as no alerts
+  if (!scopesError && !canReadInventory) {
+    return (
+      <UnavailableState
+        className={styles.unavailable}
+        reason={t('inventoryUnavailable', "You don't have a store scope that lets you view stock items")}
+      />
+    );
+  }
+
   // Checked before the data, which SWR keeps from an earlier load when a reload fails.
-  if (error) {
+  if (scopesError || error) {
     return (
       <ActionableNotification
         actionButtonLabel={t('tryAgain', 'Try again')}
@@ -28,7 +41,9 @@ const StockHomeInventoryCard = () => {
         inline
         kind="error"
         lowContrast
-        onActionButtonClick={() => handleMutate(`${restBaseUrl}/stockmanagement/stockitem`)}
+        onActionButtonClick={() =>
+          handleMutate(scopesError ? stockManagementSessionUrl : `${restBaseUrl}/stockmanagement/stockitem`)
+        }
         role="alert"
         title={t('inventoryAlertsLoadError', "Couldn't load inventory alerts")}
       />

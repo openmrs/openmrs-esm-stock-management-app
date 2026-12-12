@@ -91,6 +91,11 @@
   margin-top: layout.$spacing-05;
 }
 
+// Lines the unavailable state up with the empty state
+.unavailable {
+  margin-top: layout.$spacing-05;
+}
+
 .desktopHeading,
 .tabletHeading {
   text-align: left;
