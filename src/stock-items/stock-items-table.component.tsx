@@ -158,7 +158,7 @@ const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
       </h2>
       <DataTable rows={tableRows} headers={tableHeaders} isSortable useZebraStyles>
         {({ rows, headers, getHeaderProps, getTableProps, getRowProps }) => (
-          <TableContainer>
+          <TableContainer className={styles.tableContainer}>
             <TableToolbar
               style={{
                 position: 'static',
@@ -208,7 +208,6 @@ const StockItemsTableComponent: React.FC<StockItemsTableProps> = () => {
                           </TableHeader>
                         ),
                     )}
-                    <TableHeader />
                   </TableRow>
                 </TableHead>
                 <TableBody>
