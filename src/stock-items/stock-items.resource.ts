@@ -26,6 +26,7 @@ export interface StockItemTransactionFilter extends ResourceFilterCriteria {
   dateMin?: string | null;
   dateMax?: string | null;
   stockBatchUuid?: string | null | undefined;
+  isPatientTransaction?: 'true' | 'false';
 }
 
 export interface StockItemInventoryFilter extends ResourceFilterCriteria {
@@ -90,8 +91,8 @@ export function fetchStockItem(drugUuid: string) {
 }
 
 // getStockItemTransactions
-export function useStockItemTransactions(filter: StockItemTransactionFilter) {
-  const apiUrl = `${restBaseUrl}/stockmanagement/stockitemtransaction${toQueryParams(filter)}`;
+export function useStockItemTransactions(filter?: StockItemTransactionFilter | null) {
+  const apiUrl = filter ? `${restBaseUrl}/stockmanagement/stockitemtransaction${toQueryParams(filter)}` : null;
   const { data, error, isLoading } = useSWR<
     {
       data: PageableResult<StockItemTransactionDTO>;
@@ -109,7 +110,7 @@ export function useStockItemTransactions(filter: StockItemTransactionFilter) {
 // The backend caps a page at 100 results and reads startIndex as a page number, not a row offset
 const ALL_TRANSACTIONS_PAGE_SIZE = 100;
 
-export async function fetchAllStockItemTransactions(filter: StockItemInventoryFilter) {
+export async function fetchAllStockItemTransactions(filter: StockItemTransactionFilter | StockItemInventoryFilter) {
   const transactions: Array<StockItemTransactionDTO> = [];
 
   for (let page = 0; ; page++) {
@@ -134,8 +135,8 @@ export async function fetchAllStockItemTransactions(filter: StockItemInventoryFi
 }
 
 // getStockItemInventory
-export function useStockItemInventory(filter: StockItemInventoryFilter) {
-  const apiUrl = `${restBaseUrl}/stockmanagement/stockiteminventory${toQueryParams(filter)}`;
+export function useStockItemInventory(filter?: StockItemInventoryFilter | null) {
+  const apiUrl = filter ? `${restBaseUrl}/stockmanagement/stockiteminventory${toQueryParams(filter)}` : null;
   const { data, error, isLoading } = useSWR<
     {
       data: StockInventoryResult;

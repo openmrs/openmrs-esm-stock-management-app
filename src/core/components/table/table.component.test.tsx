@@ -90,6 +90,17 @@ describe('DataList', () => {
 
     expect(screen.getByText('No data to display')).toBeInTheDocument();
   });
+
+  it('keeps toolbar children mounted while displaying the loading skeleton', () => {
+    render(
+      <DataList columns={columns} data={[]} isLoading>
+        {() => <div>Custom toolbar filter</div>}
+      </DataList>,
+    );
+
+    expect(screen.getByText('Custom toolbar filter')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
 });
 
 describe('DataList with server paging', () => {

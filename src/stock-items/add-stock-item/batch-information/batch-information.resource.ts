@@ -9,6 +9,7 @@ export function useStockItemBatchInformationHook(filter?: StockItemInventoryFilt
     limit: 10,
     q: filter?.q,
     totalCount: true,
+    stockItemUuid: filter?.stockItemUuid,
     includeBatchNo: true,
     excludeExpired: filter?.excludeExpired,
   });

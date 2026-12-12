@@ -1,13 +1,12 @@
 import { DataTableSkeleton } from '@carbon/react';
 import { ArrowLeft } from '@carbon/react/icons';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import DataList from '../../../core/components/table/table.component';
 import { formatDisplayDate } from '../../../core/utils/datetimeUtils';
 import { parseStockExpiryDate } from '../../../stock-operations/expiry-date.utils';
 import { type StockItemTransactionDTO } from '../../../core/api/types/stockItem/StockItemTransaction';
-import { type StockItemInventoryFilter } from '../../stock-items.resource';
 import TransactionsPrintAction from './printout/transactions-print-action.component';
 import TransactionsLocationsFilter from './transaction-filters/transaction-locations-filter.component';
 import { useStockItemsTransactions } from './transactions.resource';
@@ -22,7 +21,6 @@ interface TransactionsProps {
 const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
   const { t } = useTranslation();
 
-  const [stockItemFilter, setStockItemFilter] = useState<StockItemInventoryFilter>();
   const {
     isLoading,
     items,
@@ -34,9 +32,11 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
     setPageSize,
     setStockItemUuid,
     setLocationUuid,
+    locationUuid,
+    partyUuid,
     binCardHeaders,
     inventory,
-  } = useStockItemsTransactions(stockItemFilter);
+  } = useStockItemsTransactions({ stockItemUuid });
 
   useEffect(() => {
     setStockItemUuid(stockItemUuid);
@@ -132,26 +132,23 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
 
   const tableRows = useMemo(() => items?.map((item) => toTableRow(item)), [items, toTableRow]);
 
-  if (isLoading) {
-    return <DataTableSkeleton role="progressbar" />;
-  }
-
   return (
     <div className={styles.transactionsTable}>
       <DataList
+        isLoading={isLoading}
         children={() => (
           <>
             <TransactionsPrintAction
               columns={binCardHeaders}
               data={tableRows}
               itemUuid={stockItemUuid}
-              locationUuid={stockItemFilter?.locationUuid}
+              locationUuid={locationUuid}
+              partyUuid={partyUuid}
               toBinCardRow={toTableRow}
             />
             <TransactionsLocationsFilter
               onLocationIdChange={(q) => {
                 setLocationUuid(q);
-                setStockItemFilter({ ...stockItemFilter, locationUuid: q });
               }}
               name={'TransactionLocationUuid'}
               placeholder={t('filterByLocation', 'Filter by Location')}

@@ -1,23 +1,17 @@
 import { ResourceRepresentation } from '../../../core/api/api';
 import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from 'react';
+import { useParties } from '../../../stock-lookups/stock-lookups.resource';
 import {
   type StockItemInventoryFilter,
+  type StockItemTransactionFilter,
   useStockItemInventory,
   useStockItemTransactions,
 } from '../../stock-items.resource';
 
 export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
-  const [stockItemFilter, setStockItemFilter] = useState<StockItemInventoryFilter>({
-    startIndex: 0,
-    v: filter?.v || ResourceRepresentation.Default,
-    limit: 10,
-    q: filter?.q,
-    totalCount: true,
-  });
-
   const pageSizes = [10, 20, 30, 40, 50];
   const [currentPageSize, setPageSize] = useState(10);
-  const [searchString, setSearchString] = useState(null);
+  const [searchString, setSearchString] = useState<string | null>(filter?.q ?? null);
 
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -25,6 +19,12 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
   const [partyUuid, setPartyUuid] = useState<string | null>(filter?.partyUuid);
   const [locationUuid, setLocationUuid] = useState<string | null>(filter?.locationUuid);
   const [stockBatchUuid, setStockBatchUuid] = useState<string | null>(filter?.stockBatchUuid);
+
+  useEffect(() => {
+    if (filter?.stockItemUuid !== undefined) {
+      setStockItemUuid(filter.stockItemUuid);
+    }
+  }, [filter?.stockItemUuid]);
 
   // Changing a filter or the page size goes back to the first page in the same update,
   // so no request goes out for the old page of the new filter
@@ -45,23 +45,79 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
     };
   }, []);
 
-  useEffect(() => {
-    setStockItemFilter({
-      // stockitemtransaction reads startIndex as a page number, unlike stockiteminventory
+  const { items: partiesData, isLoading: isPartiesLoading, error: partiesError } = useParties();
+  const resolvedPartyUuid = useMemo(() => {
+    if (partyUuid) {
+      return partyUuid;
+    }
+    if (!locationUuid) {
+      return undefined;
+    }
+    return partiesData?.results?.find((party) => party.locationUuid === locationUuid)?.uuid;
+  }, [locationUuid, partiesData?.results, partyUuid]);
+
+  const waitingForLocationParty = Boolean(locationUuid) && !partyUuid && isPartiesLoading;
+  const unresolvedLocationParty =
+    Boolean(locationUuid) && !partyUuid && !isPartiesLoading && (!resolvedPartyUuid || Boolean(partiesError));
+
+  // stockitemtransaction only filters by partyUuid (never locationUuid) and reads startIndex as a 0-based page number.
+  const transactionFilter = useMemo<StockItemTransactionFilter | null>(() => {
+    if (waitingForLocationParty || unresolvedLocationParty) {
+      return null;
+    }
+    return {
       startIndex: currentPage - 1,
-      v: ResourceRepresentation.Default,
+      v: filter?.v || ResourceRepresentation.Default,
       limit: currentPageSize,
       q: searchString,
       totalCount: true,
-      stockItemUuid: stockItemUuid,
-      partyUuid: partyUuid,
-      locationUuid: locationUuid,
-      stockBatchUuid: stockBatchUuid,
-    });
-  }, [searchString, currentPage, currentPageSize, stockItemUuid, partyUuid, locationUuid, stockBatchUuid]);
+      stockItemUuid,
+      partyUuid: resolvedPartyUuid,
+      stockBatchUuid,
+    };
+  }, [
+    currentPage,
+    currentPageSize,
+    filter?.v,
+    resolvedPartyUuid,
+    searchString,
+    stockBatchUuid,
+    stockItemUuid,
+    unresolvedLocationParty,
+    waitingForLocationParty,
+  ]);
 
-  const { items, isLoading, error } = useStockItemTransactions(stockItemFilter);
-  const { items: inventory } = useStockItemInventory(stockItemFilter);
+  // stockiteminventory reads startIndex as a row offset, unlike stockitemtransaction.
+  const inventoryFilter = useMemo<StockItemInventoryFilter | null>(() => {
+    if (waitingForLocationParty || unresolvedLocationParty) {
+      return null;
+    }
+    return {
+      startIndex: (currentPage - 1) * currentPageSize,
+      v: filter?.v || ResourceRepresentation.Default,
+      limit: currentPageSize,
+      q: searchString,
+      totalCount: true,
+      stockItemUuid,
+      partyUuid: resolvedPartyUuid,
+      locationUuid,
+      stockBatchUuid,
+    };
+  }, [
+    currentPage,
+    currentPageSize,
+    filter?.v,
+    locationUuid,
+    resolvedPartyUuid,
+    searchString,
+    stockBatchUuid,
+    stockItemUuid,
+    unresolvedLocationParty,
+    waitingForLocationParty,
+  ]);
+
+  const { items, isLoading, error } = useStockItemTransactions(transactionFilter);
+  const { items: inventory } = useStockItemInventory(inventoryFilter);
 
   const tableHeaders = useMemo(
     () => [
@@ -144,21 +200,23 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
   );
 
   return {
-    items: items.results,
-    totalCount: items.totalCount,
+    items: transactionFilter ? items.results : [],
+    totalCount: transactionFilter ? items.totalCount : 0,
     currentPage,
     currentPageSize,
     setCurrentPage,
     setPageSize: resettingSetters.setPageSize,
     pageSizes,
-    isLoading,
-    error,
+    isLoading: isLoading || waitingForLocationParty,
+    error: error || (locationUuid ? partiesError : undefined),
     setSearchString: resettingSetters.setSearchString,
-    tableHeaders,
     setStockItemUuid: resettingSetters.setStockItemUuid,
     setLocationUuid: resettingSetters.setLocationUuid,
     setPartyUuid: resettingSetters.setPartyUuid,
     setStockBatchUuid: resettingSetters.setStockBatchUuid,
+    locationUuid,
+    partyUuid: resolvedPartyUuid,
+    tableHeaders,
     binCardHeaders,
     inventory: inventory,
   };

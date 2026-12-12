@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { saveAs } from 'file-saver';
 import {
   DataTable,
+  DataTableSkeleton,
   OverflowMenu,
   OverflowMenuItem,
   Pagination,
@@ -42,6 +43,7 @@ interface ListProps {
   pageSize?: number;
   onPageSizeChange?: (pageSize: number) => void;
   hasToolbar?: boolean;
+  isLoading?: boolean;
 }
 
 const DataList: React.FC<ListProps> = ({
@@ -54,6 +56,7 @@ const DataList: React.FC<ListProps> = ({
   pageSize,
   onPageSizeChange,
   hasToolbar = true,
+  isLoading = false,
 }) => {
   const { t } = useTranslation();
   const layout = useLayoutType();
@@ -167,7 +170,9 @@ const DataList: React.FC<ListProps> = ({
                   </TableToolbarContent>
                 </TableToolbar>
               )}
-              {rows.length > 0 ? (
+              {isLoading ? (
+                <DataTableSkeleton role="progressbar" showHeader={false} showToolbar={false} />
+              ) : rows.length > 0 ? (
                 <Table {...getTableProps()}>
                   <TableHead>
                     <TableRow>
@@ -197,7 +202,7 @@ const DataList: React.FC<ListProps> = ({
                   </Tile>
                 </div>
               )}
-              {(totalItems || data?.length) > 0 && (
+              {!isLoading && (totalItems || data?.length) > 0 && (
                 <Pagination
                   forwardText={t('nextPage', 'Next page')}
                   backwardText={t('previousPage', 'Previous page')}
