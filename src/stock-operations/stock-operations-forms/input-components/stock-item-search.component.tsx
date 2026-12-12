@@ -9,9 +9,10 @@ import styles from './input-components-styles.scss';
 
 type StockItemSearchProps = {
   onSelectedItem?: (stockItem: StockItemDTO) => void;
+  disabled?: boolean;
 };
 
-const StockItemSearch: React.FC<StockItemSearchProps> = ({ onSelectedItem }) => {
+const StockItemSearch: React.FC<StockItemSearchProps> = ({ onSelectedItem, disabled = false }) => {
   const { t } = useTranslation();
   const { isLoading, stockItemsList, setSearchString } = useFilterableStockItems({});
   const [searchTerm, setSearchTerm] = useState('');
@@ -53,6 +54,7 @@ const StockItemSearch: React.FC<StockItemSearchProps> = ({ onSelectedItem }) => 
           labelText={t('search', 'Search')}
           closeButtonLabelText={t('clearSearch', 'Clear search input')}
           value={searchTerm}
+          disabled={disabled}
           id="search-stock-operation-item"
           onChange={(e) => setSearchTerm(e.target.value)}
         />

@@ -122,17 +122,18 @@ describe('StockOperationForm: new requisition', () => {
     );
   });
 
-  it('validates each step, then saves the filled requisition', async () => {
+  it('validates the form, then saves the filled requisition', async () => {
     const user = userEvent.setup();
     const props = mockWorkspace2Props({ stockOperationType: requisitionType });
     render(<StockOperationForm {...props} />);
 
-    // Step 1: operation details
-    await user.click(screen.getByRole('button', { name: /next/i }));
+    // Operation details
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
 
     expect(await screen.findByText('Source Required')).toBeInTheDocument();
     expect(screen.getByText('Location Required')).toBeInTheDocument();
     expect(screen.getByText('Responsible Person Required')).toBeInTheDocument();
+    expect(screen.getByText('Add at least one item')).toBeInTheDocument();
 
     await selectComboBoxItem(user, /^from$/i, 'Dispensary');
     await selectComboBoxItem(user, /^to$/i, 'Main Store');
@@ -140,13 +141,9 @@ describe('StockOperationForm: new requisition', () => {
     await user.type(screen.getByRole('textbox', { name: /remarks/i }), 'Monthly top-up');
 
     await waitFor(() => expect(screen.queryByText('Source Required')).not.toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: /next/i }));
 
-    // Step 2: stock items
-    expect(await screen.findByRole('heading', { name: /stock operation items/i })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /next/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Add at least one item');
-
+    // Stock items
+    expect(screen.getByRole('heading', { name: /stock operation items/i })).toBeInTheDocument();
     await user.type(screen.getByRole('searchbox'), 'amox');
     await user.click(await screen.findByText('Amoxicillin 250mg'));
 
@@ -158,13 +155,9 @@ describe('StockOperationForm: new requisition', () => {
     await selectComboBoxItem(user, /quantity unit of measurement/i, 'Box - 100');
     await user.click(screen.getByRole('button', { name: /save/i }));
 
-    // Back on step 2 with the new line
+    // Back on the form with the new line
     expect(await screen.findByRole('heading', { name: /stock operation items/i })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: '20' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /next/i }));
-
-    // Step 3: submission
-    await user.click(await screen.findByRole('radio', { name: 'No' }));
     await user.click(screen.getByRole('button', { name: /^save$/i }));
 
     await waitFor(() => expect(mockCreateStockOperation).toHaveBeenCalledTimes(1));
