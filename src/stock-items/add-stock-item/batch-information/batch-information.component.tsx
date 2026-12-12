@@ -15,6 +15,8 @@ interface BatchInformationProps {
 const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) => {
   const {
     isLoading,
+    error,
+    mutate,
     items,
     totalCount,
     currentPage,
@@ -73,6 +75,9 @@ const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) =>
   return (
     <DataList
       isLoading={isLoading}
+      error={error}
+      errorTitle={t('batchesLoadError', "Couldn't load this item's batches")}
+      onRetry={mutate}
       children={() => (
         <>
           <BatchInformationLocationsFilter

@@ -6,13 +6,22 @@ import { useParties } from '../../../stock-lookups/stock-lookups.resource';
 import { useStockItemInventory, useStockItemTransactions } from '../../stock-items.resource';
 import { useStockItemsTransactions } from './transactions.resource';
 
+const mockMutateTransactions = vi.fn();
+const mockMutateInventory = vi.fn();
+
 vi.mock('../../stock-items.resource', () => ({
   useStockItemTransactions: vi.fn(() => ({
     items: { results: [], totalCount: 0 },
     isLoading: false,
     error: undefined,
+    mutate: mockMutateTransactions,
   })),
-  useStockItemInventory: vi.fn(() => ({ items: {}, isLoading: false, error: undefined })),
+  useStockItemInventory: vi.fn(() => ({
+    items: {},
+    isLoading: false,
+    error: undefined,
+    mutate: mockMutateInventory,
+  })),
 }));
 
 vi.mock('../../../stock-lookups/stock-lookups.resource', () => ({
@@ -54,6 +63,7 @@ describe('useStockItemsTransactions', () => {
       },
       isLoading: false,
       error: undefined,
+      mutate: vi.fn(),
     });
   });
 
@@ -87,6 +97,7 @@ describe('useStockItemsTransactions', () => {
       items: {} as PageableResult<Party>,
       isLoading: true,
       error: undefined,
+      mutate: vi.fn(),
     });
 
     const { result } = renderHook(() => useStockItemsTransactions({ stockItemUuid: 'item-1' }));
@@ -124,5 +135,57 @@ describe('useStockItemsTransactions', () => {
         startIndex: 0,
       }),
     );
+  });
+
+  it('surfaces partiesError and revalidates parties on mutate when /stockmanagement/party fails for a selected location', async () => {
+    const partyError = new Error('Party service unavailable');
+    const mutateParties = vi.fn().mockResolvedValue(undefined);
+    mockedUseParties.mockReturnValue({
+      items: {} as PageableResult<Party>,
+      isLoading: false,
+      error: partyError,
+      mutate: mutateParties,
+    });
+
+    const { result } = renderHook(() => useStockItemsTransactions({ stockItemUuid: 'item-1' }));
+    act(() => result.current.setLocationUuid('loc-main-store'));
+
+    expect(lastTransactionFilter()).toBeNull();
+    expect(lastInventoryFilter()).toBeNull();
+    expect(result.current.items).toEqual([]);
+    expect(result.current.error).toBe(partyError);
+    expect(result.current.partiesError).toBe(partyError);
+
+    await act(async () => {
+      await result.current.mutate();
+    });
+
+    expect(mutateParties).toHaveBeenCalledTimes(1);
+    expect(mockMutateTransactions).not.toHaveBeenCalled();
+    expect(mockMutateInventory).not.toHaveBeenCalled();
+  });
+
+  it('ignores partiesError when no location is selected and revalidates transactions on mutate', async () => {
+    const mutateParties = vi.fn();
+    mockedUseParties.mockReturnValue({
+      items: {} as PageableResult<Party>,
+      isLoading: false,
+      error: new Error('Party service unavailable'),
+      mutate: mutateParties,
+    });
+
+    const { result } = renderHook(() => useStockItemsTransactions({ stockItemUuid: 'item-1' }));
+
+    expect(result.current.error).toBeUndefined();
+    expect(result.current.partiesError).toBeUndefined();
+    expect(lastTransactionFilter()).toEqual(expect.objectContaining({ stockItemUuid: 'item-1', partyUuid: undefined }));
+
+    await act(async () => {
+      await result.current.mutate();
+    });
+
+    expect(mutateParties).not.toHaveBeenCalled();
+    expect(mockMutateTransactions).toHaveBeenCalledTimes(1);
+    expect(mockMutateInventory).toHaveBeenCalledTimes(1);
   });
 });

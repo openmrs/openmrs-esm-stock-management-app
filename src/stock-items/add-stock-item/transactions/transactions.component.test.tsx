@@ -117,4 +117,42 @@ describe('Transactions', () => {
     expect(screen.getByRole('combobox', { name: /location/i })).toHaveValue('Main Pharmacy');
     expect(screen.getByRole('button', { name: /clear selected item/i })).toBeInTheDocument();
   });
+
+  it('shows an error notification with retry instead of empty state when party or transactions lookup fails', async () => {
+    const user = userEvent.setup();
+    const mutate = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useStockTagLocations).mockReturnValue({
+      stockLocations: [{ id: 'loc-1', name: 'Main Pharmacy' }],
+      isLoading: false,
+      error: undefined,
+    } as ReturnType<typeof useStockTagLocations>);
+    vi.mocked(useStockItem).mockReturnValue({ item: undefined, isLoading: false } as ReturnType<typeof useStockItem>);
+    vi.mocked(useStockItemTransactions).mockReturnValue({
+      items: { results: [] },
+      isLoading: false,
+    } as ReturnType<typeof useStockItemTransactions>);
+    vi.mocked(useStockItemsTransactions).mockReturnValue({
+      isLoading: false,
+      error: new Error('Party service unavailable'),
+      mutate,
+      items: [],
+      tableHeaders: [{ key: 'date', header: 'Date' }],
+      binCardHeaders: [{ key: 'batch', header: 'Batch' }],
+      totalCount: 0,
+      setCurrentPage: vi.fn(),
+      setStockItemUuid: vi.fn(),
+      setLocationUuid: vi.fn(),
+      inventory: { total: 0 },
+    } as unknown as ReturnType<typeof useStockItemsTransactions>);
+
+    render(<Transactions stockItemUuid="item-1" />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load transactions");
+    expect(screen.getByRole('alert')).toHaveTextContent('Party service unavailable');
+    expect(screen.queryByText('No data to display')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /location/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mutate).toHaveBeenCalledTimes(1);
+  });
 });

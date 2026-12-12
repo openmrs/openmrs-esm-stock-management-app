@@ -89,4 +89,34 @@ describe('BatchInformation', () => {
     expect(screen.getByRole('combobox', { name: /location/i })).toHaveValue('Main Pharmacy');
     expect(screen.getByRole('button', { name: /clear selected item/i })).toBeInTheDocument();
   });
+
+  it('shows an error notification with retry instead of empty state when batches fail to load', async () => {
+    const user = userEvent.setup();
+    const mutate = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useStockTagLocations).mockReturnValue({
+      stockLocations: [{ id: 'loc-1', name: 'Main Pharmacy' }],
+      isLoading: false,
+      error: undefined,
+    } as ReturnType<typeof useStockTagLocations>);
+    vi.mocked(useStockItemBatchInformationHook).mockReturnValue({
+      isLoading: false,
+      error: new Error('Inventory timeout'),
+      mutate,
+      items: [],
+      totalCount: 0,
+      setCurrentPage: vi.fn(),
+      setStockItemUuid: vi.fn(),
+      setLocationUuid: vi.fn(),
+    } as unknown as ReturnType<typeof useStockItemBatchInformationHook>);
+
+    render(<BatchInformation stockItemUuid="item-1" />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load this item's batches");
+    expect(screen.getByRole('alert')).toHaveTextContent('Inventory timeout');
+    expect(screen.queryByText('No data to display')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /location/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mutate).toHaveBeenCalledTimes(1);
+  });
 });

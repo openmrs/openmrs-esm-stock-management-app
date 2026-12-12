@@ -72,6 +72,12 @@
   padding: layout.$spacing-11 0;
 }
 
+.errorContainer {
+  background-color: $ui-02;
+  border-top: 1px solid $ui-03;
+  padding: layout.$spacing-05;
+}
+
 .tile {
   margin: auto;
   width: fit-content;

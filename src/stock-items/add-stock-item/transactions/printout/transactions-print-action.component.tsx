@@ -116,7 +116,11 @@ const TransactionsPrintAction: React.FC<Props> = ({
       let resolvedPartyUuid = partyUuid ?? undefined;
       if (!resolvedPartyUuid && locationUuid) {
         const partiesResponse = await getParties();
-        const matchingParty = partiesResponse.data?.results?.find((party) => party.locationUuid === locationUuid);
+        const parties = partiesResponse?.data?.results;
+        if (!Array.isArray(parties)) {
+          throw new Error(t('errorLoadingPrintout', 'Error loading the transactions to print'));
+        }
+        const matchingParty = parties.find((party) => party.locationUuid === locationUuid);
         if (!matchingParty?.uuid) {
           return [];
         }

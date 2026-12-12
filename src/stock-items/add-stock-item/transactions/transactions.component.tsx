@@ -23,6 +23,8 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
 
   const {
     isLoading,
+    error,
+    mutate,
     items,
     tableHeaders,
     totalCount,
@@ -136,6 +138,9 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
     <div className={styles.transactionsTable}>
       <DataList
         isLoading={isLoading}
+        error={error}
+        errorTitle={t('transactionsLoadError', "Couldn't load transactions")}
+        onRetry={mutate}
         children={() => (
           <>
             <TransactionsPrintAction

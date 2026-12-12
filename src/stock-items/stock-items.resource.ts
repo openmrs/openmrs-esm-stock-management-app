@@ -1,5 +1,5 @@
 import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
-import useSWR from 'swr';
+import useSWR, { type KeyedMutator } from 'swr';
 import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
 import { type PageableResult } from '../core/api/types/PageableResult';
 import { type StockBatchDTO } from '../core/api/types/stockItem/StockBatchDTO';
@@ -91,9 +91,14 @@ export function fetchStockItem(drugUuid: string) {
 }
 
 // getStockItemTransactions
-export function useStockItemTransactions(filter?: StockItemTransactionFilter | null) {
+export function useStockItemTransactions(filter?: StockItemTransactionFilter | null): {
+  items: PageableResult<StockItemTransactionDTO>;
+  isLoading: boolean;
+  error: Error;
+  mutate?: KeyedMutator<{ data: PageableResult<StockItemTransactionDTO> }>;
+} {
   const apiUrl = filter ? `${restBaseUrl}/stockmanagement/stockitemtransaction${toQueryParams(filter)}` : null;
-  const { data, error, isLoading } = useSWR<
+  const { data, error, isLoading, mutate } = useSWR<
     {
       data: PageableResult<StockItemTransactionDTO>;
     },
@@ -104,6 +109,7 @@ export function useStockItemTransactions(filter?: StockItemTransactionFilter | n
     items: data?.data || <PageableResult<StockItemTransactionDTO>>{},
     isLoading,
     error,
+    mutate,
   };
 }
 
@@ -135,9 +141,14 @@ export async function fetchAllStockItemTransactions(filter: StockItemTransaction
 }
 
 // getStockItemInventory
-export function useStockItemInventory(filter?: StockItemInventoryFilter | null) {
+export function useStockItemInventory(filter?: StockItemInventoryFilter | null): {
+  items: StockInventoryResult;
+  isLoading: boolean;
+  error: Error;
+  mutate?: KeyedMutator<{ data: StockInventoryResult }>;
+} {
   const apiUrl = filter ? `${restBaseUrl}/stockmanagement/stockiteminventory${toQueryParams(filter)}` : null;
-  const { data, error, isLoading } = useSWR<
+  const { data, error, isLoading, mutate } = useSWR<
     {
       data: StockInventoryResult;
     },
@@ -148,6 +159,7 @@ export function useStockItemInventory(filter?: StockItemInventoryFilter | null) 
     items: data?.data || <StockInventoryResult>{},
     isLoading,
     error,
+    mutate,
   };
 }
 

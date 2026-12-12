@@ -2,8 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveAs } from 'file-saver';
 import {
+  ActionableNotification,
   DataTable,
   DataTableSkeleton,
+  InlineNotification,
   OverflowMenu,
   OverflowMenuItem,
   Pagination,
@@ -44,6 +46,9 @@ interface ListProps {
   onPageSizeChange?: (pageSize: number) => void;
   hasToolbar?: boolean;
   isLoading?: boolean;
+  error?: unknown;
+  errorTitle?: string;
+  onRetry?: () => void;
 }
 
 const DataList: React.FC<ListProps> = ({
@@ -57,6 +62,9 @@ const DataList: React.FC<ListProps> = ({
   onPageSizeChange,
   hasToolbar = true,
   isLoading = false,
+  error,
+  errorTitle,
+  onRetry,
 }) => {
   const { t } = useTranslation();
   const layout = useLayoutType();
@@ -172,6 +180,34 @@ const DataList: React.FC<ListProps> = ({
               )}
               {isLoading ? (
                 <DataTableSkeleton role="progressbar" showHeader={false} showToolbar={false} />
+              ) : error ? (
+                <div className={styles.errorContainer}>
+                  {onRetry ? (
+                    <ActionableNotification
+                      actionButtonLabel={t('tryAgain', 'Try again')}
+                      closeOnEscape={false}
+                      hideCloseButton
+                      inline
+                      kind="error"
+                      lowContrast
+                      onActionButtonClick={() => {
+                        void Promise.resolve(onRetry()).catch(() => undefined);
+                      }}
+                      role="alert"
+                      subtitle={error instanceof Error ? error.message : undefined}
+                      title={errorTitle ?? t('couldNotLoad', "Couldn't load")}
+                    />
+                  ) : (
+                    <InlineNotification
+                      hideCloseButton
+                      kind="error"
+                      lowContrast
+                      role="alert"
+                      subtitle={error instanceof Error ? error.message : undefined}
+                      title={errorTitle ?? t('couldNotLoad', "Couldn't load")}
+                    />
+                  )}
+                </div>
               ) : rows.length > 0 ? (
                 <Table {...getTableProps()}>
                   <TableHead>
@@ -202,7 +238,7 @@ const DataList: React.FC<ListProps> = ({
                   </Tile>
                 </div>
               )}
-              {!isLoading && (totalItems || data?.length) > 0 && (
+              {!isLoading && !error && (totalItems || data?.length) > 0 && (
                 <Pagination
                   forwardText={t('nextPage', 'Next page')}
                   backwardText={t('previousPage', 'Previous page')}

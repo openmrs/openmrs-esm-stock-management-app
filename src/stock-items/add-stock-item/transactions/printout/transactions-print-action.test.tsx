@@ -237,4 +237,20 @@ describe('TransactionsPrintAction', () => {
     );
     expect(mockShowModal).not.toHaveBeenCalled();
   });
+
+  it('shows an error snackbar and no preview when party lookup fails for a location filter', async () => {
+    const user = userEvent.setup();
+    mockGetParties.mockRejectedValue(new Error('Party lookup failed'));
+    renderPrintAction({ locationUuid: 'main-store-uuid' });
+
+    await clickPrintMenuItem(user, /print bin card/i);
+
+    await waitFor(() =>
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'error', subtitle: 'Party lookup failed' }),
+      ),
+    );
+    expect(mockFetchAllStockItemTransactions).not.toHaveBeenCalled();
+    expect(mockShowModal).not.toHaveBeenCalled();
+  });
 });

@@ -1,5 +1,5 @@
 import { ResourceRepresentation } from '../../../core/api/api';
-import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParties } from '../../../stock-lookups/stock-lookups.resource';
 import {
   type StockItemInventoryFilter,
@@ -45,18 +45,19 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
     };
   }, []);
 
-  const { items: partiesData, isLoading: isPartiesLoading, error: partiesError } = useParties();
+  const { items: partiesData, isLoading: isPartiesLoading, error: partiesError, mutate: mutateParties } = useParties();
   const resolvedPartyUuid = useMemo(() => {
     if (partyUuid) {
       return partyUuid;
     }
-    if (!locationUuid) {
+    if (!locationUuid || partiesError) {
       return undefined;
     }
     return partiesData?.results?.find((party) => party.locationUuid === locationUuid)?.uuid;
-  }, [locationUuid, partiesData?.results, partyUuid]);
+  }, [locationUuid, partiesData?.results, partiesError, partyUuid]);
 
   const waitingForLocationParty = Boolean(locationUuid) && !partyUuid && isPartiesLoading;
+  const partyLookupError = Boolean(locationUuid) && !partyUuid ? partiesError : undefined;
   const unresolvedLocationParty =
     Boolean(locationUuid) && !partyUuid && !isPartiesLoading && (!resolvedPartyUuid || Boolean(partiesError));
 
@@ -116,8 +117,26 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
     waitingForLocationParty,
   ]);
 
-  const { items, isLoading, error } = useStockItemTransactions(transactionFilter);
-  const { items: inventory } = useStockItemInventory(inventoryFilter);
+  const { items, isLoading, error, mutate: mutateTransactions } = useStockItemTransactions(transactionFilter);
+  const { items: inventory, mutate: mutateInventory } = useStockItemInventory(inventoryFilter);
+
+  const mutate = useCallback(async () => {
+    await Promise.all([
+      locationUuid && !partyUuid && (partiesError || !resolvedPartyUuid) ? mutateParties?.() : Promise.resolve(),
+      transactionFilter ? mutateTransactions?.() : Promise.resolve(),
+      inventoryFilter ? mutateInventory?.() : Promise.resolve(),
+    ]);
+  }, [
+    inventoryFilter,
+    locationUuid,
+    mutateInventory,
+    mutateParties,
+    mutateTransactions,
+    partiesError,
+    partyUuid,
+    resolvedPartyUuid,
+    transactionFilter,
+  ]);
 
   const tableHeaders = useMemo(
     () => [
@@ -208,7 +227,9 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
     setPageSize: resettingSetters.setPageSize,
     pageSizes,
     isLoading: isLoading || waitingForLocationParty,
-    error: error || (locationUuid ? partiesError : undefined),
+    error: partyLookupError || error,
+    partiesError: partyLookupError,
+    mutate,
     setSearchString: resettingSetters.setSearchString,
     setStockItemUuid: resettingSetters.setStockItemUuid,
     setLocationUuid: resettingSetters.setLocationUuid,

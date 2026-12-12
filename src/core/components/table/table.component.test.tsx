@@ -101,6 +101,31 @@ describe('DataList', () => {
     expect(screen.getByText('Custom toolbar filter')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
+
+  it('keeps toolbar children mounted and shows a retryable error notification instead of empty state or rows', async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn();
+    render(
+      <DataList
+        columns={columns}
+        data={[{ name: 'Aspirin' }]}
+        error={new Error('Service Unavailable')}
+        errorTitle="Couldn't load items"
+        onRetry={onRetry}
+      >
+        {() => <div>Custom toolbar filter</div>}
+      </DataList>,
+    );
+
+    expect(screen.getByText('Custom toolbar filter')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load items");
+    expect(screen.getByRole('alert')).toHaveTextContent('Service Unavailable');
+    expect(screen.queryByText('No data to display')).not.toBeInTheDocument();
+    expect(screen.queryByRole('cell', { name: 'Aspirin' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('DataList with server paging', () => {
