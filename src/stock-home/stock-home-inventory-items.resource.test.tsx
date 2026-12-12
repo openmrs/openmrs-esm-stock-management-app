@@ -29,14 +29,16 @@ describe('useStockInventoryItems', () => {
     ]);
   });
 
-  it('fetches every page of stock items', async () => {
+  it('fetches every page of stock items using 0-based page indices', async () => {
     renderHook(() => useStockInventoryItems());
     const fetcher = mockedUseSWR.mock.calls.at(-1)?.[1] as () => Promise<unknown>;
-    const firstPage = Array.from({ length: 100 }, (_, index) => ({ uuid: `stock-item-${index}` }));
+    const pageZero = Array.from({ length: 100 }, (_, index) => ({ uuid: `stock-item-${index}` }));
+    const pageOne = Array.from({ length: 100 }, (_, index) => ({ uuid: `stock-item-${100 + index}` }));
 
     mockedOpenmrsFetch
-      .mockResolvedValueOnce({ data: { results: firstPage, totalCount: 101 } } as never)
-      .mockResolvedValueOnce({ data: { results: [{ uuid: 'stock-item-100' }], totalCount: 101 } } as never);
+      .mockResolvedValueOnce({ data: { results: pageZero, totalCount: 201 } } as never)
+      .mockResolvedValueOnce({ data: { results: pageOne, totalCount: 201 } } as never)
+      .mockResolvedValueOnce({ data: { results: [{ uuid: 'stock-item-200' }], totalCount: 201 } } as never);
 
     let stockItems: unknown;
 
@@ -44,9 +46,31 @@ describe('useStockInventoryItems', () => {
       stockItems = await fetcher();
     });
 
-    expect(stockItems).toHaveLength(101);
+    expect(stockItems).toHaveLength(201);
+    expect(mockedOpenmrsFetch).toHaveBeenCalledTimes(3);
     expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(1, expect.stringContaining('startIndex=0'));
     expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(1, expect.stringContaining('limit=100'));
-    expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(2, expect.stringContaining('startIndex=100'));
+    expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(2, expect.stringContaining('startIndex=1'));
+    expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(2, expect.stringContaining('limit=100'));
+    expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(3, expect.stringContaining('startIndex=2'));
+    expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(3, expect.stringContaining('limit=100'));
+  });
+
+  it('stops after one request when all stock items fit on the first page', async () => {
+    renderHook(() => useStockInventoryItems());
+    const fetcher = mockedUseSWR.mock.calls.at(-1)?.[1] as () => Promise<unknown>;
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({ uuid: `stock-item-${index}` }));
+
+    mockedOpenmrsFetch.mockResolvedValueOnce({ data: { results: firstPage, totalCount: 100 } } as never);
+
+    let stockItems: unknown;
+
+    await act(async () => {
+      stockItems = await fetcher();
+    });
+
+    expect(stockItems).toHaveLength(100);
+    expect(mockedOpenmrsFetch).toHaveBeenCalledTimes(1);
+    expect(mockedOpenmrsFetch).toHaveBeenCalledWith(expect.stringContaining('startIndex=0'));
   });
 });
