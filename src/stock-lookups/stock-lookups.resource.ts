@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { uniqBy } from 'lodash-es';
-import useSWR from 'swr';
+import useSWR, { type KeyedMutator } from 'swr';
 import {
   type FetchResponse,
   fhirBaseUrl,
@@ -206,9 +206,14 @@ export function useConcept(conceptUuid: string) {
 }
 
 // getParties
-export function useParties() {
+export function useParties(): {
+  items: PageableResult<Party>;
+  isLoading: boolean;
+  error: Error;
+  mutate?: KeyedMutator<{ data: PageableResult<Party> }>;
+} {
   const apiUrl = `${restBaseUrl}/stockmanagement/party?v=default`;
-  const { data, error, isLoading } = useSWR<
+  const { data, error, isLoading, mutate } = useSWR<
     {
       data: PageableResult<Party>;
     },
@@ -219,6 +224,7 @@ export function useParties() {
     items: data?.data || <PageableResult<Party>>{},
     isLoading,
     error,
+    mutate,
   };
 }
 

@@ -1,10 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { formatDisplayDate } from '../../../core/utils/datetimeUtils';
 import { parseStockExpiryDate } from '../../../stock-operations/expiry-date.utils';
-import { DataTableSkeleton } from '@carbon/react';
-import { type StockItemInventoryFilter } from '../../stock-items.resource';
 import { useStockItemBatchInformationHook } from './batch-information.resource';
 import BatchInformationLocationsFilter from './batch-information-locations/batch-information-locations-filter.component';
 import DataList from '../../../core/components/table/table.component';
@@ -15,10 +13,10 @@ interface BatchInformationProps {
 }
 
 const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) => {
-  const [stockItemFilter, setStockItemFilter] = useState<StockItemInventoryFilter>();
-
   const {
     isLoading,
+    error,
+    mutate,
     items,
     totalCount,
     currentPage,
@@ -27,7 +25,7 @@ const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) =>
     setPageSize,
     setStockItemUuid,
     setLocationUuid,
-  } = useStockItemBatchInformationHook(stockItemFilter);
+  } = useStockItemBatchInformationHook({ stockItemUuid });
   const { t } = useTranslation();
   const { control } = useForm({});
 
@@ -74,22 +72,18 @@ const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) =>
     }));
   }, [items]);
 
-  if (isLoading) {
-    return <DataTableSkeleton role="progressbar" />;
-  }
-
   return (
     <DataList
+      isLoading={isLoading}
+      error={error}
+      errorTitle={t('batchesLoadError', "Couldn't load this item's batches")}
+      onRetry={mutate}
       children={() => (
         <>
           <BatchInformationLocationsFilter
             control={control}
             onLocationIdChange={(q) => {
               setLocationUuid(q);
-              setStockItemFilter({
-                ...stockItemFilter,
-                locationUuid: q,
-              });
             }}
             placeholder={t('filterByLocation', 'Filter by Location')}
             name="BatchLocationUuid"
