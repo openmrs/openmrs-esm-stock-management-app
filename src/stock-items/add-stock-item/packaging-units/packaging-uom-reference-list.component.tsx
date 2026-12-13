@@ -223,7 +223,12 @@ const PackagingUomReferenceList: React.FC<PackagingUomReferenceListProps> = ({
                         </TableExpandedRow>
                       </React.Fragment>
                     ) : (
-                      <TableRow key={rowKey}>{cells}</TableRow>
+                      <TableRow key={rowKey}>
+                        {/* the header's expand column only widens expandable rows, so
+                            plain rows need the empty leading cell to stay aligned */}
+                        <TableCell />
+                        {cells}
+                      </TableRow>
                     );
                   })}
                 </TableBody>

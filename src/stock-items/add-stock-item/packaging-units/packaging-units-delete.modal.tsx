@@ -26,7 +26,11 @@ const DeletePackagingUnitModal: React.FC<DeletePackagingUnitModalProps> = ({ row
   // holding their codes forever — a re-added unit could then never reuse the same
   // source/code pair, and no UI could free it. The references are therefore voided
   // (freeing their codes) as part of the delete.
-  const { items: activeReferences } = useStockItemPackagingUomReferences({
+  const {
+    items: activeReferences,
+    isLoading: isLoadingReferences,
+    error: referencesError,
+  } = useStockItemPackagingUomReferences({
     stockItemPackagingUomUuid: row?.uuid,
   });
 
@@ -117,7 +121,12 @@ const DeletePackagingUnitModal: React.FC<DeletePackagingUnitModalProps> = ({ row
         <Button kind="secondary" onClick={handleCancel} disabled={isDeleting}>
           {t('no', 'No')}
         </Button>
-        <Button kind="danger" type="submit" onClick={handleDelete} disabled={reason.length < 1 || isDeleting}>
+        <Button
+          kind="danger"
+          type="submit"
+          onClick={handleDelete}
+          disabled={reason.length < 1 || isDeleting || isLoadingReferences || !!referencesError}
+        >
           {t('yes', 'Yes')}
         </Button>
       </ModalFooter>

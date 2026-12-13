@@ -140,7 +140,7 @@ const PackagingUnits: React.FC<PackagingUnitsProps> = ({ stockItemUuid }) => {
                       })}
                     </TableRow>
                   </TableHead>
-                  <TableBody className={styles.packingTableBody}>
+                  <TableBody className={styles.packagingTableBody}>
                     {items.map((row, index) => {
                       const isSelected = selectedUnit?.uuid === row.uuid;
                       return (
