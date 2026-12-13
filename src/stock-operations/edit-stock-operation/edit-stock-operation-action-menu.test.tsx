@@ -2,11 +2,12 @@ import React from 'react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { render, screen } from '@testing-library/react';
+import { showSnackbar } from '@openmrs/esm-framework';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
+import { useStockOperationTypes } from '../../stock-lookups/stock-lookups.resource';
 import { launchStockoperationAddOrEditWorkSpace } from '../stock-operation.utils';
-import { useStockOperationAndItems } from '../stock-operations.resource';
-import useFilteredOperationTypesByRoles from '../stock-operations-forms/hooks/useFilteredOperationTypesByRoles';
+import { getStockOperation, useStockOperationAndItems } from '../stock-operations.resource';
 import EditStockOperationActionMenu from './edit-stock-operation-action-menu.component';
 
 vi.mock('../stock-operation.utils', () => ({
@@ -14,31 +15,38 @@ vi.mock('../stock-operation.utils', () => ({
 }));
 
 vi.mock('../stock-operations.resource', () => ({
+  getStockOperation: vi.fn(),
   useStockOperationAndItems: vi.fn(),
 }));
 
-vi.mock('../stock-operations-forms/hooks/useFilteredOperationTypesByRoles', () => ({
-  default: vi.fn(),
+vi.mock('../../stock-lookups/stock-lookups.resource', () => ({
+  useStockOperationTypes: vi.fn(),
 }));
 
+const mockGetStockOperation = vi.mocked(getStockOperation);
 const mockUseStockOperationAndItems = vi.mocked(useStockOperationAndItems);
-const mockUseFilteredOperationTypesByRoles = vi.mocked(useFilteredOperationTypesByRoles);
+const mockUseStockOperationTypes = vi.mocked(useStockOperationTypes);
 const mockLaunchWorkspace = vi.mocked(launchStockoperationAddOrEditWorkSpace);
+const mockShowSnackbar = vi.mocked(showSnackbar);
 
-const receiptType = { operationType: 'receipt', name: 'Receipt' } as StockOperationType;
+const receiptType = {
+  operationType: 'receipt',
+  name: 'Receipt',
+} as unknown as StockOperationType;
 const stockOperation = {
   uuid: 'operation-uuid',
   operationNumber: 'RCPT-0001',
   operationType: 'receipt',
-} as StockOperationDTO;
+} as unknown as StockOperationDTO;
 
 describe('EditStockOperationActionMenu', () => {
   beforeEach(() => {
-    mockUseFilteredOperationTypesByRoles.mockReturnValue({
-      operationTypes: [receiptType],
+    vi.clearAllMocks();
+    mockUseStockOperationTypes.mockReturnValue({
+      types: { results: [receiptType] },
       isLoading: false,
-      error: null,
-    });
+      error: undefined,
+    } as never);
     mockUseStockOperationAndItems.mockReturnValue({
       items: stockOperation,
       isLoading: false,
@@ -63,15 +71,72 @@ describe('EditStockOperationActionMenu', () => {
 
   it('opens Receipt when Adjustment is first and operation types have no UUIDs', async () => {
     const adjustmentType = { operationType: 'adjustment', name: 'Adjustment' } as StockOperationType;
-    mockUseFilteredOperationTypesByRoles.mockReturnValue({
-      operationTypes: [adjustmentType, receiptType],
+    mockUseStockOperationTypes.mockReturnValue({
+      types: { results: [adjustmentType, receiptType] },
       isLoading: false,
-      error: null,
-    });
+      error: undefined,
+    } as never);
     render(<EditStockOperationActionMenu stockOperation={stockOperation} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'RCPT-0001' }));
 
     expect(mockLaunchWorkspace).toHaveBeenCalledWith(receiptType, stockOperation, undefined);
+  });
+
+  it('fetches the full operation on click when skipFetch is enabled', async () => {
+    const user = userEvent.setup();
+    const issueType = {
+      operationType: 'stockissue',
+      name: 'Stock Issue',
+    } as unknown as StockOperationType;
+    const listIssue = {
+      uuid: 'issue-uuid',
+      operationNumber: 'SIS-0001',
+      operationType: 'stockissue',
+    } as unknown as StockOperationDTO;
+    const fullIssue = {
+      ...listIssue,
+      requisitionStockOperationUuid: 'req-uuid',
+    } as StockOperationDTO;
+
+    mockUseStockOperationTypes.mockReturnValue({
+      types: { results: [issueType] },
+      isLoading: false,
+      error: undefined,
+    } as never);
+    mockUseStockOperationAndItems.mockReturnValue({
+      items: undefined,
+      isLoading: false,
+      error: null,
+    });
+    mockGetStockOperation.mockResolvedValue({ data: fullIssue } as never);
+
+    render(<EditStockOperationActionMenu stockOperation={listIssue} skipFetch />);
+
+    await user.click(screen.getByRole('button', { name: 'SIS-0001' }));
+
+    expect(mockGetStockOperation).toHaveBeenCalledWith('issue-uuid');
+    expect(mockLaunchWorkspace).toHaveBeenCalledWith(issueType, fullIssue, 'req-uuid');
+  });
+
+  it('shows an error snackbar instead of launching when no operation type matches', async () => {
+    const user = userEvent.setup();
+    mockUseStockOperationTypes.mockReturnValue({
+      types: { results: [] },
+      isLoading: false,
+      error: undefined,
+    } as never);
+
+    render(<EditStockOperationActionMenu stockOperation={stockOperation} />);
+
+    await user.click(screen.getByRole('button', { name: 'RCPT-0001' }));
+
+    expect(mockLaunchWorkspace).not.toHaveBeenCalled();
+    expect(mockShowSnackbar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'error',
+        title: 'Error loading stock operation',
+      }),
+    );
   });
 });

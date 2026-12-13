@@ -1,14 +1,19 @@
-import { type StockOperationFilter, useStockOperations } from '../stock-operations/stock-operations.resource';
+import {
+  StockOperationStatusNew,
+  StockOperationStatusReturned,
+  StockOperationStatusSubmitted,
+} from '../core/api/types/stockOperation/StockOperationStatus';
+import { OperationType } from '../core/api/types/stockOperation/StockOperationType';
+import { type StockOperationFilter } from '../stock-operations/stock-operations.resource';
+import { useStockOperationsByType } from './stock-home-operations.resource';
+
+// A receipt is still in progress until it's completed, cancelled or rejected
+const OPEN_STOCK_OPERATION_STATUSES = [
+  StockOperationStatusNew,
+  StockOperationStatusSubmitted,
+  StockOperationStatusReturned,
+].join(',');
 
 export function useStockReceiving(filter: StockOperationFilter) {
-  const { items, isLoading, error } = useStockOperations(filter);
-
-  const receivedItems = items?.results?.filter(
-    (item) => item?.operationType === 'receipt' && item?.status !== 'COMPLETED',
-  );
-  return {
-    items: receivedItems,
-    isLoading,
-    error,
-  };
+  return useStockOperationsByType(filter, OperationType.RECEIPT_OPERATION_TYPE, OPEN_STOCK_OPERATION_STATUSES);
 }

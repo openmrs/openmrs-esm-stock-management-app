@@ -1,9 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionableNotification, Button } from '@carbon/react';
-import { Delivery } from '@carbon/react/icons';
 import { restBaseUrl, showModal } from '@openmrs/esm-framework';
 import { ResourceRepresentation } from '../core/api/api';
+import EditStockOperationActionMenu from '../stock-operations/edit-stock-operation/edit-stock-operation-action-menu.component';
 import { useStockReceiving } from './stock-home-receiving.resource';
 import StockOperationStatusTag from '../stock-operations/stock-operation-status-tag/stock-operation-status-tag.component';
 import styles from './stock-home-detail-card.scss';
@@ -57,11 +57,15 @@ const StockHomeReceivingCard = () => {
       {items?.map((item, index) =>
         item?.stockOperationItems.map((stock) => (
           <div className={styles.card} key={index}>
-            <div className={styles.colorLineBlue} />
-            <div className={styles.icon}>
-              <Delivery size={40} color={'#0F62FE'} />
-            </div>
             <div className={styles.cardText}>
+              {/* Opens the operation */}
+              <EditStockOperationActionMenu
+                className={styles.operationNumberButton}
+                stockOperation={item}
+                showIcon={false}
+                showprops
+                skipFetch
+              />
               <div className={styles.statusLine}>
                 <StockOperationStatusTag status={item?.status} />
                 <span>

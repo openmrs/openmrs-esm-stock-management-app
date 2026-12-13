@@ -72,12 +72,7 @@ describe('StockItemsTableComponent', () => {
     expect(screen.getByRole('radio', { name: /^pharmaceuticals$/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /non-pharmaceuticals/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /import/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /settings/i })).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: /filter table/i })).toBeInTheDocument();
-
-    const settingsMenuButton = screen.getByRole('button', { name: /settings/i });
-    await user.click(settingsMenuButton);
-    await screen.findByText(/refresh/i);
 
     expect(screen.getByRole('button', { name: /^name$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /generic name/i })).toBeInTheDocument();
@@ -235,22 +230,6 @@ describe('StockItemsTableComponent', () => {
     const pageSizeSelect = screen.getByLabelText(/items per page/i);
     await user.selectOptions(pageSizeSelect, '20');
     expect(mockUseStockItemsPages().setPageSize).toHaveBeenCalledWith(20);
-  });
-
-  it('triggers handleRefresh when refresh button is clicked', async () => {
-    const user = userEvent.setup();
-    render(<StockItemsTableComponent />);
-
-    const menuButton = screen.getByTestId('stock-items-menu');
-    expect(menuButton).toBeInTheDocument();
-    await user.click(menuButton);
-
-    const refreshButton = await screen.findByText(/refresh/i);
-    expect(refreshButton).toBeInTheDocument();
-    await user.click(refreshButton);
-    await waitFor(() => {
-      expect(mockHandleMutate).toHaveBeenCalledWith(expect.stringContaining('/stockmanagement/stockitem'));
-    });
   });
 
   it('triggers launchAddOrEditStockItemWorkspace when edit button is clicked', async () => {

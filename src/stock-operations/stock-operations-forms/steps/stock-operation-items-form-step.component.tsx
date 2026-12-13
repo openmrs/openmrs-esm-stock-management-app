@@ -1,4 +1,4 @@
-import React, { useId, useMemo } from 'react';
+import React, { useCallback, useId, useMemo } from 'react';
 import { Edit, TrashCan } from '@carbon/react/icons';
 import {
   Button,
@@ -54,6 +54,19 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
   const form = useFormContext<StockOperationItemDtoSchema>();
   const observableOperationItems = form.watch('stockOperationItems');
   const itemsError = form.formState.errors.stockOperationItems;
+
+  const handleRemoveItem = useCallback(
+    (indexToRemove: number) => {
+      const items = (form.getValues('stockOperationItems') ?? []) as BaseStockOperationItemFormData[];
+      const remainingItems = items.filter((_, itemIndex) => itemIndex !== indexToRemove);
+      form.setValue(
+        'stockOperationItems',
+        remainingItems as [BaseStockOperationItemFormData, ...BaseStockOperationItemFormData[]],
+        { shouldValidate: true, shouldDirty: true },
+      );
+    },
+    [form],
+  );
   const detailLabels: Record<string, string> = {
     batchNo: t('batchNo', 'Batch number'),
     stockBatchUuid: t('batchNo', 'Batch number'),
@@ -185,11 +198,12 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
         ),
         purchasePrice: purchasePrice,
         actions: (
-          <>
+          <div className={styles.actions}>
             <Button
               type="button"
               size="sm"
               className="submitButton clear-padding-margin"
+              hasIconOnly
               iconDescription={t('edit', 'Edit')}
               kind="ghost"
               renderIcon={Edit}
@@ -201,18 +215,28 @@ const StockOperationItemsFormStep: React.FC<StockOperationItemsFormStepProps> = 
               type="button"
               size="sm"
               className="submitButton clear-padding-margin"
+              hasIconOnly
               iconDescription={t('delete', 'Delete')}
               kind="ghost"
               renderIcon={TrashCan}
+              tooltipAlignment="end"
               onClick={() => {
-                onLaunchItemsForm?.(item);
+                handleRemoveItem(index);
               }}
             />
-          </>
+          </div>
         ),
       };
     });
-  }, [availabilityPartyUuid, observableOperationItems, onLaunchItemsForm, stockOperationType, t, uniqueId]);
+  }, [
+    availabilityPartyUuid,
+    handleRemoveItem,
+    observableOperationItems,
+    onLaunchItemsForm,
+    stockOperationType,
+    t,
+    uniqueId,
+  ]);
 
   // An invalid step shows its errors above the table and on the lines
   const handleNext = async () => {

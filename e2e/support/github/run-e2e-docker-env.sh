@@ -15,14 +15,15 @@ yarn pack -o "$working_dir/$packed_app_name.tgz" >/dev/null;
 echo "Created packed app archive: $packed_app_name.tgz"
 
 echo "Creating dynamic spa-assemble-config.json..."
-# dynamically assemble our list of frontend modules, prepending the primary navigation
-# and home apps; apps will all be in the /app directory of the Docker container
+# dynamically assemble our list of frontend modules, prepending the primary navigation,
+# home and system admin apps; apps will all be in the /app directory of the Docker container
 jq -n \
   --arg app_name "$app_name" \
   --arg app_file "/app/$packed_app_name.tgz" \
   '{
     "@openmrs/esm-primary-navigation-app": "next",
     "@openmrs/esm-home-app": "next",
+    "@openmrs/esm-system-admin-app": "next",
   } + {
     ($app_name): $app_file
   }' | jq '{"frontendModules": .}' > "$working_dir/spa-assemble-config.json"

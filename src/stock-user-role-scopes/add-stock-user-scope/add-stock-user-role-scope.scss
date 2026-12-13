@@ -35,6 +35,10 @@
   }
 }
 
+.selectAll {
+  grid-column: 1 / -1;
+}
+
 .hr {
   border: 1px solid #000;
 }

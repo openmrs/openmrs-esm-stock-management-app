@@ -17,9 +17,7 @@ import {
   TableHeader,
   TableRow,
   TableToolbar,
-  TableToolbarAction,
   TableToolbarContent,
-  TableToolbarMenu,
   TableToolbarSearch,
   Tile,
 } from '@carbon/react';
@@ -32,7 +30,7 @@ import {
   View,
   WarningAltFilled,
 } from '@carbon/react/icons';
-import { isDesktop, restBaseUrl, userHasAccess, useSession } from '@openmrs/esm-framework';
+import { isDesktop, userHasAccess, useSession } from '@openmrs/esm-framework';
 import { useGetReports } from '../stock-reports.resource';
 import {
   URL_BATCH_JOB_ARTIFACT,
@@ -48,7 +46,6 @@ import {
   BatchJobStatusPending,
   BatchJobStatusRunning,
 } from '../../core/api/types/BatchJob';
-import { useHandleMutate } from '../../utils';
 import { PrivilegedView } from '../../core/components/privileged-view-component/privileged-view.component';
 import NewReportActionButton from './new-report-button.component';
 import StockReportStatus from './stock-report-status.component';
@@ -58,11 +55,6 @@ import styles from './stock-reports.scss';
 
 const StockReports: React.FC = () => {
   const { t } = useTranslation();
-  const handleMutate = useHandleMutate();
-
-  const handleRefresh = () => {
-    handleMutate(`${restBaseUrl}/stockmanagement/batchjob?batchJobType=Report&v=default`);
-  };
   const { user } = useSession();
   const canViewReports = userHasAccess(APP_STOCKMANAGEMENT_REPORTS_VIEW, user);
   const canCreateReport = userHasAccess(TASK_STOCKMANAGEMENT_REPORTS_MUTATE, user);
@@ -252,90 +244,87 @@ const StockReports: React.FC = () => {
             >
               <TableToolbarContent className={styles.toolbarContent}>
                 <TableToolbarSearch persistent onChange={onInputChange} />
-                <TableToolbarMenu>
-                  <TableToolbarAction className={styles.toolbarMenuAction} onClick={handleRefresh}>
-                    {t('refresh', 'Refresh')}
-                  </TableToolbarAction>
-                </TableToolbarMenu>
                 {canCreateReport && <NewReportActionButton />}
               </TableToolbarContent>
             </TableToolbar>
-            <Table {...getTableProps()}>
-              <TableHead>
-                <TableRow>
-                  <TableExpandHeader />
-                  {headers.map((header: any) => (
-                    <TableHeader
-                      {...getHeaderProps({
-                        header,
-                        isSortable: header.isSortable,
-                      })}
-                      className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
-                      key={`${header.key}`}
-                    >
-                      {header.header?.content ?? header.header}
-                    </TableHeader>
-                  ))}
-                  <TableHeader></TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map((row: any, index) => {
-                  return (
-                    <React.Fragment key={row.id}>
-                      <TableExpandRow
-                        className={isDesktop ? styles.desktopRow : styles.tabletRow}
-                        {...getRowProps({ row })}
-                      >
-                        {row.cells.map((cell: any) => (
-                          <TableCell key={cell.id}>{cell.value}</TableCell>
-                        ))}
-                      </TableExpandRow>
-
-                      {row.isExpanded ? (
-                        <TableExpandedRow colSpan={headers.length + 2}>
-                          <StockReportStatus model={reports.find((report) => report.uuid === row.id)} />
-                        </TableExpandedRow>
-                      ) : (
-                        <TableExpandedRow className={styles.hiddenRow} colSpan={headers.length + 2} />
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
             {!canViewReports ? (
               <PrivilegedView
                 title="Can not view stock reports"
                 description="You have no permissions to view reports"
               />
-            ) : rows.length === 0 ? (
+            ) : rows.length > 0 ? (
+              <Table {...getTableProps()}>
+                <TableHead>
+                  <TableRow>
+                    <TableExpandHeader />
+                    {headers.map((header: any) => (
+                      <TableHeader
+                        {...getHeaderProps({
+                          header,
+                          isSortable: header.isSortable,
+                        })}
+                        className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
+                        key={`${header.key}`}
+                      >
+                        {header.header?.content ?? header.header}
+                      </TableHeader>
+                    ))}
+                    <TableHeader></TableHeader>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {rows.map((row: any, index) => {
+                    return (
+                      <React.Fragment key={row.id}>
+                        <TableExpandRow
+                          className={isDesktop ? styles.desktopRow : styles.tabletRow}
+                          {...getRowProps({ row })}
+                        >
+                          {row.cells.map((cell: any) => (
+                            <TableCell key={cell.id}>{cell.value}</TableCell>
+                          ))}
+                        </TableExpandRow>
+
+                        {row.isExpanded ? (
+                          <TableExpandedRow colSpan={headers.length + 2}>
+                            <StockReportStatus model={reports.find((report) => report.uuid === row.id)} />
+                          </TableExpandedRow>
+                        ) : (
+                          <TableExpandedRow className={styles.hiddenRow} colSpan={headers.length + 2} />
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            ) : (
               <div className={styles.tileContainer}>
                 <Tile className={styles.tile}>
                   <div className={styles.tileContent}>
                     <p className={styles.content}>{t('noReportsToDisplay', 'No Stock reports to display')}</p>
-                    <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
                   </div>
                 </Tile>
               </div>
-            ) : null}
+            )}
           </TableContainer>
         )}
       </DataTable>
-      <Pagination
-        page={currentPage}
-        pageSize={currentPageSize}
-        pageSizes={pageSizes}
-        totalItems={totalItems}
-        onChange={({ pageSize, page }) => {
-          if (pageSize !== currentPageSize) {
-            setPageSize(pageSize);
-          } else if (page !== currentPage) {
-            goTo(page);
-          }
-        }}
-        className={styles.paginationOverride}
-      />
+      {canViewReports && totalItems > 0 && (
+        <Pagination
+          page={currentPage}
+          pageSize={currentPageSize}
+          pageSizes={pageSizes}
+          totalItems={totalItems}
+          onChange={({ pageSize, page }) => {
+            if (pageSize !== currentPageSize) {
+              setPageSize(pageSize);
+            } else if (page !== currentPage) {
+              goTo(page);
+            }
+          }}
+          className={styles.paginationOverride}
+        />
+      )}
     </div>
   );
 };

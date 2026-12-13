@@ -58,7 +58,7 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
     let result: StockOperationDTO | undefined;
     await form.handleSubmit(async (formData) => {
       try {
-        // Get deleted items (items in stock operation bt not i form data)
+        // Get deleted items (items in stock operation but not in form data)
         const itemsToDelete =
           stockOperation?.stockOperationItems?.reduce<Array<StockOperationItemDTO>>((prev, curr) => {
             const itemDoNotExistInFormData =
@@ -68,7 +68,29 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
             }
             return prev;
           }, []) ?? [];
-        // Delete them from backend asynchronosely
+        // construct update payload
+        const payload = {
+          ...formData,
+          // Remove other uuid if responsible person is set to other
+          responsiblePersonUuid:
+            formData.responsiblePersonUuid === otherUser.uuid ? undefined : formData.responsiblePersonUuid,
+          approvalRequired: approvalRequired ? true : false,
+          stockOperationItems: [
+            ...formData.stockOperationItems.map((item) => ({
+              ...item,
+              expiration: item.expiration ? stockExpiryDateForApi(item.expiration) : item.expiration,
+              uuid:
+                item.uuid.startsWith('new-item-') || (!stockOperation && isStockIssueOperation) ? undefined : item.uuid, // Remove uuid for newly inserted items and stock issue items derived from requisition to avoid foreign key constraint lookup error
+            })),
+            // Keep removed lines in the update payload so StockOperationDTOValidator accepts the update before deleteStockOperationItem voids them.
+            ...itemsToDelete.map(({ uuid }) => ({ uuid })),
+          ],
+        };
+        // Save the update first so replacement lines are persisted before deleting old lines (the backend rejects deleting the last remaining line).
+        const resp = await (stockOperation
+          ? updateStockOperation(stockOperation, payload as any)
+          : createStockOperation(payload as any));
+        // Delete removed items from backend asynchronously
         const deleted = await Promise.allSettled(itemsToDelete.map((item) => deleteStockOperationItem(item.uuid)));
         // Give delete status on completion
         deleted.forEach((del, index) => {
@@ -89,28 +111,12 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
                   }),
           });
         });
-        // construct update payload
-        const payload = {
-          ...formData,
-          // Remove other uuid if responsible person is set to other
-          responsiblePersonUuid:
-            formData.responsiblePersonUuid === otherUser.uuid ? undefined : formData.responsiblePersonUuid,
-          approvalRequired: approvalRequired ? true : false,
-          stockOperationItems: [
-            ...formData.stockOperationItems.map((item) => ({
-              ...item,
-              expiration: item.expiration ? stockExpiryDateForApi(item.expiration) : item.expiration,
-              uuid:
-                item.uuid.startsWith('new-item-') || (!stockOperation && isStockIssueOperation) ? undefined : item.uuid, // Remove uuid for newly inserted items and stock issue items derived from requisition to avoid foreign key constraint lookup error
-            })),
-          ],
-        };
-        const resp = await (stockOperation
-          ? updateStockOperation(stockOperation, payload as any)
-          : createStockOperation(payload as any));
-        result = resp.data; // Store the response data
         handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
         dismissWorkspace?.();
+        if (deleted.some((del) => del.status === 'rejected')) {
+          return;
+        }
+        result = resp.data; // Store the response data
         showSnackbar({
           isLowContrast: true,
           title: stockOperation

@@ -38,6 +38,7 @@ function Operation({
   savedItems,
   onPrevious,
   onNext,
+  dismissWorkspace,
 }: {
   type: string;
   approval: boolean;
@@ -49,6 +50,7 @@ function Operation({
   savedItems?: Array<Partial<StockOperationItemDTO>>;
   onPrevious?: () => void;
   onNext?: () => void;
+  dismissWorkspace?: () => void;
 }) {
   const form = useForm({
     defaultValues: { responsiblePersonUuid: valid ? 'responsible-person' : '', stockOperationItems: items },
@@ -71,6 +73,7 @@ function Operation({
         stockOperationType={{ operationType: type } as StockOperationType}
         onPrevious={onPrevious}
         onNext={onNext}
+        dismissWorkspace={dismissWorkspace}
       />
     </FormProvider>
   );
@@ -246,6 +249,75 @@ describe('deleting lines on save', () => {
       expect(showSnackbar).toHaveBeenCalledWith(
         expect.objectContaining({ kind: 'success', subtitle: 'Stock operation item Vitamin A deleted successfully' }),
       ),
+    );
+  });
+
+  it('saves the replacement line before deleting the removed sole line', async () => {
+    const user = userEvent.setup();
+    const callOrder: Array<string> = [];
+    vi.mocked(updateStockOperation).mockImplementation(async () => {
+      callOrder.push('update');
+      return { data: { uuid: 'saved-operation' } } as never;
+    });
+    vi.mocked(deleteStockOperationItem).mockImplementation(async () => {
+      callOrder.push('delete');
+      return {} as never;
+    });
+
+    render(
+      <Operation
+        type="receipt"
+        approval={false}
+        valid
+        items={[{ uuid: 'new-item-replacement' }]}
+        savedItems={[{ uuid: 'only-saved-line', commonName: null, stockItemName: 'Vitamin A' }]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(deleteStockOperationItem).toHaveBeenCalledWith('only-saved-line'));
+    expect(callOrder).toEqual(['update', 'delete']);
+    expect(updateStockOperation).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        stockOperationItems: [expect.objectContaining({ uuid: undefined }), { uuid: 'only-saved-line' }],
+      }),
+    );
+  });
+
+  it('dismisses the stale form and stops before completing when a line delete fails', async () => {
+    const user = userEvent.setup();
+    const dismissWorkspace = vi.fn();
+    vi.mocked(updateStockOperation).mockResolvedValue({ data: { uuid: 'saved-operation' } } as never);
+    vi.mocked(deleteStockOperationItem).mockRejectedValue(new Error('Cannot delete last item'));
+
+    render(
+      <Operation
+        type="receipt"
+        approval={false}
+        valid
+        dismissWorkspace={dismissWorkspace}
+        items={[{ uuid: 'new-item-replacement' }]}
+        savedItems={[{ uuid: 'only-saved-line', commonName: null, stockItemName: 'Vitamin A' }]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Complete' }));
+
+    await waitFor(() =>
+      expect(showSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'error',
+          title: 'Error deleting stock operation item Vitamin A',
+          subtitle: 'Cannot delete last item',
+        }),
+      ),
+    );
+    expect(dismissWorkspace).toHaveBeenCalledTimes(1);
+    expect(launchStockOperationsModal).not.toHaveBeenCalled();
+    expect(showSnackbar).not.toHaveBeenCalledWith(
+      expect.objectContaining({ subtitle: 'Stock operation edited successfully' }),
     );
   });
 });
