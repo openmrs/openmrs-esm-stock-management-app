@@ -136,3 +136,15 @@
   @include type.type-style('body-02');
   margin: layout.$spacing-05 0;
 }
+
+.tableScrollContainer {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+
+  :global(.cds--data-table) {
+    min-width: 52rem;
+  }
+}
