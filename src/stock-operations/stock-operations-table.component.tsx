@@ -280,7 +280,7 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
               <div
                 className={styles.tableScrollContainer}
                 role="region"
-                aria-label="Stock operations table"
+                aria-label={t('stockOperationsTable', 'Stock operations table')}
                 tabIndex={0}
               >
                 <Table {...getTableProps()}>
