@@ -84,12 +84,22 @@ const BatchNoSelector: React.FC<BatchNoSelectorProps> = ({
 
   const filteredBatches = useMemo(() => {
     if (!stockItemBatchesInfo) return [];
-    if (includeEmptyBatches) return stockItemBatchesInfo;
 
-    return stockItemBatchesInfo.filter((batch) => {
-      const quantity = typeof batch.quantity === 'string' ? parseFloat(batch.quantity) : batch.quantity;
+    const batches = includeEmptyBatches
+      ? stockItemBatchesInfo
+      : stockItemBatchesInfo.filter((batch) => {
+          const quantity = typeof batch.quantity === 'string' ? parseFloat(batch.quantity) : batch.quantity;
 
-      return !isNaN(quantity) && quantity > 0;
+          return !isNaN(quantity) && quantity > 0;
+        });
+
+    // The batch that expires soonest comes first, so it's the easiest one to pick. Batches that don't expire go last.
+    const expiryTime = (batch: StockBatchWithUoM) =>
+      batch.expiration ? parseStockExpiryDate(batch.expiration).getTime() : Number.POSITIVE_INFINITY;
+
+    return [...batches].sort((a, b) => {
+      const [expiryA, expiryB] = [expiryTime(a), expiryTime(b)];
+      return expiryA === expiryB ? 0 : expiryA < expiryB ? -1 : 1;
     });
   }, [stockItemBatchesInfo, includeEmptyBatches]);
 
