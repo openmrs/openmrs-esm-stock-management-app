@@ -134,6 +134,17 @@ const BatchNoSelector: React.FC<BatchNoSelectorProps> = ({
     [formatQuantityDisplay, t],
   );
 
+  // Carbon lists every item whatever is typed unless it's told how to filter. Once a batch is chosen
+  // the input holds its text, and opening the list then should offer every batch again.
+  const shouldFilterItem = useCallback(
+    ({ item, inputValue }: { item: StockBatchWithUoM; inputValue: string | null }) => {
+      const query = inputValue?.trim().toLowerCase();
+      if (!query || (initialSelectedItem && inputValue === itemToString(initialSelectedItem))) return true;
+      return itemToString(item).toLowerCase().includes(query);
+    },
+    [initialSelectedItem, itemToString],
+  );
+
   const handleChange = useCallback(
     (data: { selectedItem?: StockBatchWithUoM | null }) => {
       onValueChange?.(data.selectedItem?.uuid ?? '');
@@ -161,6 +172,7 @@ const BatchNoSelector: React.FC<BatchNoSelectorProps> = ({
       onChange={handleChange}
       placeholder={t('filterPlaceholder', 'Filter...')}
       selectedItem={initialSelectedItem}
+      shouldFilterItem={shouldFilterItem}
       style={{ flexGrow: 1 }}
       titleText={t('batchNo', 'Batch number')}
     />
