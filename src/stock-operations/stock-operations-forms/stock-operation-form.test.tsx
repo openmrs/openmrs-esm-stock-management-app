@@ -165,6 +165,44 @@ describe('StockOperationForm with a linked requisition', () => {
     expect(lines).toHaveLength(2);
   });
 
+  it('opens a new issue that has no requisition without an error', () => {
+    render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: stockIssueType })} />);
+
+    expect(screen.getByRole('combobox', { name: /source/i })).toBeInTheDocument();
+    expect(showSnackbar).not.toHaveBeenCalled();
+  });
+
+  it('opens a saved issue that has no requisition without an error', () => {
+    render(
+      <StockOperationForm
+        {...mockWorkspace2Props({
+          stockOperationType: stockIssueType,
+          stockOperation: { ...savedIssue, requisitionStockOperationUuid: undefined },
+        })}
+      />,
+    );
+
+    expect(screen.getByRole('combobox', { name: /source/i })).toHaveValue('Issue Source Store');
+    expect(showSnackbar).not.toHaveBeenCalled();
+  });
+
+  it('reports a requisition that fails to load', () => {
+    mockUseStockOperationAndItems.mockReturnValue({
+      items: undefined,
+      isLoading: false,
+      error: new Error('Requisition not found'),
+    });
+    render(
+      <StockOperationForm
+        {...mockWorkspace2Props({ stockOperationType: stockIssueType, stockRequisitionUuid: requisitionUuid })}
+      />,
+    );
+
+    expect(showSnackbar).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'error', subtitle: 'Requisition not found' }),
+    );
+  });
+
   it('prefills a new issue from the requisition', () => {
     render(
       <StockOperationForm
