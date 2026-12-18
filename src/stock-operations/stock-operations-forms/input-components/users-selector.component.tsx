@@ -8,12 +8,21 @@ import { otherUser } from '../../../core/utils/utils';
 import { useUser } from '../../../stock-lookups/stock-lookups.resource';
 import useSearchUser from '../hooks/useSearchUser';
 
+// Other stays listed whatever is typed, since it's how a person who isn't a user is entered
+function matchesUser(item: User | string, inputValue: string | null) {
+  const query = inputValue?.trim().toLowerCase();
+  if (!query) return true;
+  if (typeof item === 'string') return item.toLowerCase().includes(query);
+  if (item?.uuid === otherUser.uuid) return true;
+  return [item?.person?.display, item?.display].some((text) => text?.toLowerCase().includes(query));
+}
+
 const UsersSelector = () => {
   const { isLoading, userList, setSearchString } = useSearchUser();
   const { t } = useTranslation();
   const debouncedSearch = useDebounce((query: string) => {
     setSearchString(query);
-  }, 1000);
+  }, 300);
 
   const form = useFormContext<{ responsiblePersonUuid: string; responsiblePersonOther: string }>();
   const observableresponsiblePersonUuid = form.watch('responsiblePersonUuid');
@@ -68,6 +77,8 @@ const UsersSelector = () => {
                   : ''
               }
               itemToString={(item) => (typeof item === 'string' ? item : item?.person?.display || '')}
+              // Narrows the users already listed while the server is searched for the typed text
+              shouldFilterItem={({ item, inputValue }) => matchesUser(item, inputValue)}
               onInputChange={debouncedSearch}
               placeholder={t('filter', 'Filter...')}
               invalid={!!error?.message}

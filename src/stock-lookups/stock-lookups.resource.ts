@@ -158,12 +158,13 @@ export function getStockOperationTypes(): Promise<FetchResponse<PageableResult<S
 // getUsers
 export function useUsers(filter: UserFilterCriteria) {
   const apiUrl = `${restBaseUrl}/user${toQueryParams(filter)}`;
+  // The users of the last search stay listed while the next one loads, so a picker doesn't empty between keystrokes
   const { data, error, isLoading } = useSWR<
     {
       data: PageableResult<User>;
     },
     Error
-  >(apiUrl, openmrsFetch);
+  >(apiUrl, openmrsFetch, { keepPreviousData: true });
   return {
     items: data?.data || <PageableResult<User>>{},
     isLoading,
