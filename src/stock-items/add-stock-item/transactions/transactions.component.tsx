@@ -36,6 +36,7 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
     setLocationUuid,
     binCardHeaders,
     inventory,
+    partyUuid,
   } = useStockItemsTransactions(stockItemFilter);
 
   useEffect(() => {
@@ -145,7 +146,7 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
               columns={binCardHeaders}
               data={tableRows}
               itemUuid={stockItemUuid}
-              locationUuid={stockItemFilter?.locationUuid}
+              partyUuid={partyUuid}
               toBinCardRow={toTableRow}
             />
             <TransactionsLocationsFilter

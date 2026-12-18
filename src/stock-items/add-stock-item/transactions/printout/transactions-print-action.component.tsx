@@ -17,11 +17,12 @@ type Props = {
   itemUuid: string;
   columns: any;
   data: any;
-  locationUuid?: string | null;
+  /** The party of the location the Transactions table is filtered by */
+  partyUuid?: string | null;
   toBinCardRow: (transaction: StockItemTransactionDTO) => Record<string, unknown>;
 };
 
-const TransactionsPrintAction: React.FC<Props> = ({ columns, data, itemUuid, locationUuid, toBinCardRow }) => {
+const TransactionsPrintAction: React.FC<Props> = ({ columns, data, itemUuid, partyUuid, toBinCardRow }) => {
   const { t } = useTranslation();
   const [isLoadingPrintout, setIsLoadingPrintout] = useState(false);
 
@@ -107,7 +108,7 @@ const TransactionsPrintAction: React.FC<Props> = ({ columns, data, itemUuid, loc
       const transactions = await fetchAllStockItemTransactions({
         v: ResourceRepresentation.Default,
         stockItemUuid: itemUuid,
-        locationUuid,
+        partyUuid,
       });
       return transactions.map((transaction) => toBinCardRow(transaction));
     });

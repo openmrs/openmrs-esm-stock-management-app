@@ -148,12 +148,12 @@ describe('TransactionsPrintAction', () => {
       { uuid: 'transaction-a' },
       { uuid: 'transaction-b' },
     ] as Array<StockItemTransactionDTO>);
-    renderPrintAction({ columns, locationUuid: 'main-store-uuid' });
+    renderPrintAction({ columns, partyUuid: 'main-store-party-uuid' });
 
     await clickPrintMenuItem(user, /print bin card/i);
 
     expect(mockFetchAllStockItemTransactions).toHaveBeenCalledWith(
-      expect.objectContaining({ stockItemUuid: itemUuid, locationUuid: 'main-store-uuid' }),
+      expect.objectContaining({ stockItemUuid: itemUuid, partyUuid: 'main-store-party-uuid' }),
     );
     await waitFor(() =>
       expect(mockShowModal).toHaveBeenCalledWith(
