@@ -120,6 +120,45 @@ describe('BatchNoSelector', () => {
     expect(mockOnValueChange).toHaveBeenCalledWith('1');
   });
 
+  it('lists the batch that expires soonest first and batches that never expire last', async () => {
+    const user = userEvent.setup();
+    const batch = (uuid: string, batchNo: string, expiration?: string) => ({
+      uuid,
+      batchNo,
+      quantity: '5',
+      expiration: expiration as unknown as Date,
+      stockItemUuid: 'item1',
+      voided: false,
+    });
+    mockUseStockItemBatchNumbers.mockReturnValue({
+      isLoading: false,
+      stockItemBatchNos: [
+        batch('1', 'LATE', '2031-06-30T00:00:00.000+0000'),
+        batch('2', 'NEVER'),
+        batch('3', 'SOON', '2029-01-31T00:00:00.000+0000'),
+        batch('4', 'MIDDLE', '2030-03-15T00:00:00.000+0000'),
+      ],
+      setLimit: vi.fn(),
+      setRepresentation: vi.fn(),
+      setSearchString: vi.fn(),
+      error: null,
+    });
+    mockUseStockItemInventory.mockReturnValue(
+      inventoryResult([
+        { stockBatchUuid: '1', batchNumber: 'LATE', quantity: 5, expiration: '2031-06-30T00:00:00.000+0000' },
+        { stockBatchUuid: '2', batchNumber: 'NEVER', quantity: 5 },
+        { stockBatchUuid: '3', batchNumber: 'SOON', quantity: 5, expiration: '2029-01-31T00:00:00.000+0000' },
+        { stockBatchUuid: '4', batchNumber: 'MIDDLE', quantity: 5, expiration: '2030-03-15T00:00:00.000+0000' },
+      ] as unknown as StockItemInventory[]),
+    );
+
+    render(<BatchNoSelector stockItemUuid={mockStockItemUuid} onValueChange={mockOnValueChange} />);
+    await user.click(screen.getByRole('combobox'));
+
+    const batchNumbers = screen.getAllByRole('option').map((option) => option.textContent.split(' | ')[0]);
+    expect(batchNumbers).toEqual(['SOON', 'MIDDLE', 'LATE', 'NEVER']);
+  });
+
   it('should display error message when error prop is provided', () => {
     const errorMessage = 'This is an error';
     render(
