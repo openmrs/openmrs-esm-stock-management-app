@@ -12,16 +12,25 @@ import {
 import { ResourceRepresentation } from '../../../../core/api/api';
 import { type StockItemTransactionDTO } from '../../../../core/api/types/stockItem/StockItemTransaction';
 import { type ConfigObject } from '../../../../config-schema';
+import { getParties } from '../../../../stock-lookups/stock-lookups.resource';
 
 type Props = {
   itemUuid: string;
   columns: any;
   data: any;
   locationUuid?: string | null;
+  partyUuid?: string | null;
   toBinCardRow: (transaction: StockItemTransactionDTO) => Record<string, unknown>;
 };
 
-const TransactionsPrintAction: React.FC<Props> = ({ columns, data, itemUuid, locationUuid, toBinCardRow }) => {
+const TransactionsPrintAction: React.FC<Props> = ({
+  columns,
+  data,
+  itemUuid,
+  locationUuid,
+  partyUuid,
+  toBinCardRow,
+}) => {
   const { t } = useTranslation();
   const [isLoadingPrintout, setIsLoadingPrintout] = useState(false);
 
@@ -104,10 +113,24 @@ const TransactionsPrintAction: React.FC<Props> = ({ columns, data, itemUuid, loc
 
   const handleBincardClick = () =>
     openPreview('transactions-print-bincard-preview-modal', columns, async () => {
+      let resolvedPartyUuid = partyUuid ?? undefined;
+      if (!resolvedPartyUuid && locationUuid) {
+        const partiesResponse = await getParties();
+        const parties = partiesResponse?.data?.results;
+        if (!Array.isArray(parties)) {
+          throw new Error(t('errorLoadingPrintout', 'Error loading the transactions to print'));
+        }
+        const matchingParty = parties.find((party) => party.locationUuid === locationUuid);
+        if (!matchingParty?.uuid) {
+          return [];
+        }
+        resolvedPartyUuid = matchingParty.uuid;
+      }
+
       const transactions = await fetchAllStockItemTransactions({
         v: ResourceRepresentation.Default,
         stockItemUuid: itemUuid,
-        locationUuid,
+        partyUuid: resolvedPartyUuid,
       });
       return transactions.map((transaction) => toBinCardRow(transaction));
     });

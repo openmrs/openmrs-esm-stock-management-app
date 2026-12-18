@@ -1,5 +1,5 @@
 import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
-import useSWR from 'swr';
+import useSWR, { type KeyedMutator } from 'swr';
 import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
 import { type PageableResult } from '../core/api/types/PageableResult';
 import { type StockBatchDTO } from '../core/api/types/stockItem/StockBatchDTO';
@@ -26,6 +26,7 @@ export interface StockItemTransactionFilter extends ResourceFilterCriteria {
   dateMin?: string | null;
   dateMax?: string | null;
   stockBatchUuid?: string | null | undefined;
+  isPatientTransaction?: 'true' | 'false';
 }
 
 export interface StockItemInventoryFilter extends ResourceFilterCriteria {
@@ -90,9 +91,14 @@ export function fetchStockItem(drugUuid: string) {
 }
 
 // getStockItemTransactions
-export function useStockItemTransactions(filter: StockItemTransactionFilter) {
-  const apiUrl = `${restBaseUrl}/stockmanagement/stockitemtransaction${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<
+export function useStockItemTransactions(filter?: StockItemTransactionFilter | null): {
+  items: PageableResult<StockItemTransactionDTO>;
+  isLoading: boolean;
+  error: Error;
+  mutate?: KeyedMutator<{ data: PageableResult<StockItemTransactionDTO> }>;
+} {
+  const apiUrl = filter ? `${restBaseUrl}/stockmanagement/stockitemtransaction${toQueryParams(filter)}` : null;
+  const { data, error, isLoading, mutate } = useSWR<
     {
       data: PageableResult<StockItemTransactionDTO>;
     },
@@ -103,13 +109,14 @@ export function useStockItemTransactions(filter: StockItemTransactionFilter) {
     items: data?.data || <PageableResult<StockItemTransactionDTO>>{},
     isLoading,
     error,
+    mutate,
   };
 }
 
 // The backend caps a page at 100 results and reads startIndex as a page number, not a row offset
 const ALL_TRANSACTIONS_PAGE_SIZE = 100;
 
-export async function fetchAllStockItemTransactions(filter: StockItemInventoryFilter) {
+export async function fetchAllStockItemTransactions(filter: StockItemTransactionFilter | StockItemInventoryFilter) {
   const transactions: Array<StockItemTransactionDTO> = [];
 
   for (let page = 0; ; page++) {
@@ -134,9 +141,14 @@ export async function fetchAllStockItemTransactions(filter: StockItemInventoryFi
 }
 
 // getStockItemInventory
-export function useStockItemInventory(filter: StockItemInventoryFilter) {
-  const apiUrl = `${restBaseUrl}/stockmanagement/stockiteminventory${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<
+export function useStockItemInventory(filter?: StockItemInventoryFilter | null): {
+  items: StockInventoryResult;
+  isLoading: boolean;
+  error: Error;
+  mutate?: KeyedMutator<{ data: StockInventoryResult }>;
+} {
+  const apiUrl = filter ? `${restBaseUrl}/stockmanagement/stockiteminventory${toQueryParams(filter)}` : null;
+  const { data, error, isLoading, mutate } = useSWR<
     {
       data: StockInventoryResult;
     },
@@ -147,6 +159,7 @@ export function useStockItemInventory(filter: StockItemInventoryFilter) {
     items: data?.data || <StockInventoryResult>{},
     isLoading,
     error,
+    mutate,
   };
 }
 

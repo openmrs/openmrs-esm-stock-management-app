@@ -463,6 +463,7 @@
   "timeTaken": "Time Taken",
   "to": "To",
   "transactions": "Transactions",
+  "transactionsLoadError": "Couldn't load transactions",
   "tryAgain": "Try again",
   "type": "Type",
   "understockedItems": "Understocked items",
