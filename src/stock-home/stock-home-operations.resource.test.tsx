@@ -1,5 +1,6 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import useSWR from 'swr';
+import { openmrsFetch } from '@openmrs/esm-framework';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourceRepresentation } from '../core/api/api';
 import { OperationType } from '../core/api/types/stockOperation/StockOperationType';
@@ -10,6 +11,7 @@ import { useStockReceiving } from './stock-home-receiving.resource';
 vi.mock('swr', () => ({ default: vi.fn() }));
 
 const mockedUseSWR = vi.mocked(useSWR);
+const mockedOpenmrsFetch = vi.mocked(openmrsFetch);
 
 describe('useStockOperationsByType', () => {
   beforeEach(() => {
@@ -45,6 +47,50 @@ describe('useStockOperationsByType', () => {
     expect(swrKey).toEqual([expect.stringContaining('/stockmanagement/stockoperation?'), 'all']);
     expect(swrKey[0]).toContain('operationType=disposed');
     expect(swrKey[0]).toContain('status=COMPLETED');
+  });
+
+  it('fetches every page of stock operations using 0-based page indices when fetchAll is true', async () => {
+    renderHook(() => useStockOperationsByType({}, OperationType.DISPOSED_OPERATION_TYPE, 'COMPLETED', true));
+    const fetcher = mockedUseSWR.mock.calls.at(-1)?.[1] as () => Promise<unknown>;
+    const pageZero = Array.from({ length: 100 }, (_, index) => ({ uuid: `op-${index}` }));
+    const pageOne = Array.from({ length: 100 }, (_, index) => ({ uuid: `op-${100 + index}` }));
+
+    mockedOpenmrsFetch
+      .mockResolvedValueOnce({ data: { results: pageZero, totalCount: 201 } } as never)
+      .mockResolvedValueOnce({ data: { results: pageOne, totalCount: 201 } } as never)
+      .mockResolvedValueOnce({ data: { results: [{ uuid: 'op-200' }], totalCount: 201 } } as never);
+
+    let operations: unknown;
+
+    await act(async () => {
+      operations = await fetcher();
+    });
+
+    expect(operations).toHaveLength(201);
+    expect(mockedOpenmrsFetch).toHaveBeenCalledTimes(3);
+    expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(1, expect.stringContaining('limit=100'));
+    expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(2, expect.stringContaining('startIndex=1'));
+    expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(2, expect.stringContaining('limit=100'));
+    expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(3, expect.stringContaining('startIndex=2'));
+    expect(mockedOpenmrsFetch).toHaveBeenNthCalledWith(3, expect.stringContaining('limit=100'));
+  });
+
+  it('stops after one request when all stock operations fit on the first page', async () => {
+    renderHook(() => useStockOperationsByType({}, OperationType.DISPOSED_OPERATION_TYPE, 'COMPLETED', true));
+    const fetcher = mockedUseSWR.mock.calls.at(-1)?.[1] as () => Promise<unknown>;
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({ uuid: `op-${index}` }));
+
+    mockedOpenmrsFetch.mockResolvedValueOnce({ data: { results: firstPage, totalCount: 100 } } as never);
+
+    let operations: unknown;
+
+    await act(async () => {
+      operations = await fetcher();
+    });
+
+    expect(operations).toHaveLength(100);
+    expect(mockedOpenmrsFetch).toHaveBeenCalledTimes(1);
+    expect(mockedOpenmrsFetch).toHaveBeenCalledWith(expect.stringContaining('limit=100'));
   });
 
   it.each([

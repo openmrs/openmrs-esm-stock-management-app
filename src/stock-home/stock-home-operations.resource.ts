@@ -12,7 +12,8 @@ type StockOperationResponse = FetchResponse<PageableResult<StockOperationDTO>> |
 async function fetchAllStockOperations(filter: StockOperationFilter) {
   const stockOperations: StockOperationDTO[] = [];
 
-  for (let startIndex = 0; ; startIndex += PAGE_SIZE) {
+  // The backend caps a page at 100 results and reads startIndex as a 0-based page number, not a row offset
+  for (let startIndex = 0; ; startIndex += 1) {
     const response = await openmrsFetch<PageableResult<StockOperationDTO>>(
       `${restBaseUrl}/stockmanagement/stockoperation${toQueryParams({
         ...filter,
