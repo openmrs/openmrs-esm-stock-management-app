@@ -5,6 +5,8 @@ import { FormatGoodsReceivedDocument } from './GoodsReceivedNote';
 import { BuildStockOperationData } from './StockOperationReport';
 import { FormatTransferDocument } from './StockTransferDocument';
 
+const mockT = ((key: string, defaultValue?: string) => defaultValue || key) as any;
+
 describe('BuildStockOperationData', () => {
   const originalTimeZone = process.env.TZ;
 
@@ -45,8 +47,8 @@ describe('BuildStockOperationData', () => {
       ] as StockOperationDTO['stockOperationItems'],
     );
 
-    const grnHtml = await FormatGoodsReceivedDocument(data);
-    const transferHtml = await FormatTransferDocument(data);
+    const grnHtml = await FormatGoodsReceivedDocument(data, mockT);
+    const transferHtml = await FormatTransferDocument(data, mockT);
 
     expect(grnHtml).toContain('31-Dec-2027');
     expect(transferHtml).toContain('31-Dec-2027');
