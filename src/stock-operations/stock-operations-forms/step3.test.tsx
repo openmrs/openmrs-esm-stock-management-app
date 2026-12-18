@@ -1,6 +1,5 @@
 import React from 'react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import userEvent from '@testing-library/user-event';
 import { render, screen } from '@testing-library/react';
 import { useConfig, useSession } from '@openmrs/esm-framework';
 import {
@@ -114,7 +113,7 @@ vi.mock('../../stock-items/add-stock-item/batch-information/batch-information.re
   }),
 }));
 
-describe('Stock Operation form step 3 (stock submision)', () => {
+describe('Stock operation form actions', () => {
   beforeEach(() => {
     mockUseStockOperationTypes.mockReturnValue({
       types: { results: [], links: [], totalCount: 0 },
@@ -168,84 +167,32 @@ describe('Stock Operation form step 3 (stock submision)', () => {
     });
   });
 
-  it('should have previous btn and not next btn', async () => {
+  it('shows the actions in a bar without an approval question', () => {
     render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: receiptOperationTypeMock as any })} />);
-    // MOVE TO STEP 2
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
-    // MOVE TO STEP3
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
 
-    expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument();
-    expect(screen.getByTestId('previous-btn')).toBeInTheDocument();
-  });
-
-  it('should render require approval radio button and save button', async () => {
-    render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: receiptOperationTypeMock as any })} />);
-    // MOVE TO STEP 2
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
-    // MOVE TO STEP3
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
-
-    // Shouls have save button
-    expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
-    expect(screen.getAllByRole('radio', { name: /yes|no/i })).toHaveLength(2);
-  });
-
-  it('should render submitForReview button when require aprroval radion button is checked yes', async () => {
-    render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: receiptOperationTypeMock as any })} />);
-    // MOVE TO STEP 2
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
-    // MOVE TO STEP3
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
-
-    const yesRadioButton = screen.getByRole('radio', { name: /yes/i });
-    expect(yesRadioButton).toBeInTheDocument();
-    // Submit for review shouldnt be in doc
-    expect(screen.queryByRole('button', { name: /submit for review/i })).not.toBeInTheDocument();
-    await userEvent.click(yesRadioButton);
-    // On require aprooval should now show
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /submit for review/i })).toBeInTheDocument();
   });
 
-  it('should render complete button when require aprroval radion button is checked no', async () => {
+  it('shows Complete for a receipt', () => {
     render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: receiptOperationTypeMock as any })} />);
-    // MOVE TO STEP 2
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
-    // MOVE TO STEP3
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
 
-    const noRadioButton = screen.getByRole('radio', { name: /no/i });
-    expect(noRadioButton).toBeInTheDocument();
-    await userEvent.click(noRadioButton);
-    // On require aprooval should now show complete btn
     expect(screen.getByTestId('complete-button')).toBeInTheDocument();
+    expect(screen.queryByTestId('dipatch-button')).not.toBeInTheDocument();
   });
 
-  it('should render dispatch btn for stock return operation and dont require aproval', async () => {
+  it('shows Dispatch for a return', () => {
     render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: returnOperationTypeMock as any })} />);
-    // MOVE TO STEP 2
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
-    // MOVE TO STEP3
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
 
-    const noRadioButton = screen.getByRole('radio', { name: /no/i });
-    expect(noRadioButton).toBeInTheDocument();
-    await userEvent.click(noRadioButton);
-    // On require aprooval should now show complete btn
     expect(screen.getByTestId('dipatch-button')).toBeInTheDocument();
+    expect(screen.queryByTestId('complete-button')).not.toBeInTheDocument();
   });
 
-  it('should render dispatch btn for stock issue operation and dont require aproval', async () => {
+  it('shows Dispatch for a stock issue', () => {
     render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: stockIssueOperationtypeMock as any })} />);
-    // MOVE TO STEP 2
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
-    // MOVE TO STEP3
-    await userEvent.click(screen.getByRole('button', { name: /next/i }));
 
-    const noRadioButton = screen.getByRole('radio', { name: /no/i });
-    expect(noRadioButton).toBeInTheDocument();
-    await userEvent.click(noRadioButton);
-    // On require approval should now show complete btn
     expect(screen.getByTestId('dipatch-button')).toBeInTheDocument();
+    expect(screen.queryByTestId('complete-button')).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { type StockOperationDTO } from '../../../core/api/types/stockOperation/StockOperationDTO';
 import ReceivedItems from './received-items.component';
@@ -31,7 +31,7 @@ describe('ReceivedItems', () => {
       ],
     } as unknown as StockOperationDTO;
 
-    render(<ReceivedItems stockOperation={stockOperation} onPrevious={vi.fn()} />);
+    render(<ReceivedItems stockOperation={stockOperation} />);
 
     expect(screen.getByText('12/31/2027')).toBeInTheDocument();
   });
