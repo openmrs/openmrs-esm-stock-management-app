@@ -89,7 +89,7 @@ describe('CreateReport', () => {
       await selectReport(user, 'Fulfillment Prescriptions Report');
 
       expect(screen.getAllByText('Report name')).toHaveLength(1);
-      expect(screen.getAllByText('Stock Item Category')).toHaveLength(1);
+      expect(screen.getAllByText('Stock Item Category (optional)')).toHaveLength(1);
     });
 
     it('groups the fulfillment checkboxes under a legend', async () => {
@@ -97,7 +97,7 @@ describe('CreateReport', () => {
       renderForm();
       await selectReport(user, 'Fulfillment Prescriptions Report');
 
-      const group = screen.getByRole('group', { name: 'Fulfillment' });
+      const group = screen.getByRole('group', { name: 'Fulfillment (optional)' });
       expect(
         within(group)
           .getAllByRole('checkbox')
@@ -261,7 +261,7 @@ describe('CreateReport', () => {
       renderForm();
       await fillRequiredFields(user, 'Most Moving Items/Least Moving Items');
 
-      const limit = screen.getByRole('spinbutton', { name: 'Limit' });
+      const limit = screen.getByRole('spinbutton', { name: 'Limit (optional)' });
       expect(limit).toHaveValue(null);
 
       await user.type(limit, '5');
@@ -278,7 +278,7 @@ describe('CreateReport', () => {
       renderForm();
       await fillRequiredFields(user, 'Stock Forecast Report');
 
-      const limit = screen.getByRole('spinbutton', { name: 'Limit' });
+      const limit = screen.getByRole('spinbutton', { name: 'Limit (optional)' });
       await user.type(limit, '5');
       await user.clear(limit);
       await save(user);

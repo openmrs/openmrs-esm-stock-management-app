@@ -91,7 +91,6 @@ const StockItemForm: React.FC<StockItemFormProps> = ({
                     value={String(field.value ?? '')}
                     invalidText={error?.message}
                     invalid={!!error?.message}
-                    placeholder={t('batchNumber', 'Batch number')}
                     labelText={t('batchNumber', 'Batch number')}
                     id="batchNumber"
                   />
@@ -194,11 +193,12 @@ const StockItemForm: React.FC<StockItemFormProps> = ({
                     disabled={disabled}
                     name={name}
                     ref={ref}
-                    labelText={t('purchasePrice', 'Purchase Price')}
+                    labelText={t('optionalFieldLabel', '{{label}} (optional)', {
+                      label: t('purchasePrice', 'Purchase Price'),
+                    })}
                     invalid={!!error?.message}
                     invalidText={error?.message}
                     id={`purchaseprice`}
-                    placeholder={t('purchasePrice', 'Purchase Price')}
                   />
                 );
               }}

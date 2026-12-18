@@ -34,7 +34,10 @@ describe('DeletePackagingUnitModal', () => {
 
     render(<DeletePackagingUnitModal row={row} closeModal={vi.fn()} />);
 
-    await user.type(screen.getByRole('textbox'), 'No longer dispensed');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Please explain the reason (required)' }),
+      'No longer dispensed',
+    );
     await user.click(screen.getByRole('button', { name: /yes/i }));
 
     expect(mockDeleteStockItemPackagingUnit).toHaveBeenCalledWith('packaging-uuid', 'No longer dispensed');

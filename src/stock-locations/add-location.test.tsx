@@ -20,6 +20,7 @@ describe('create location modal', () => {
     const close = vi.fn(),
       mutate = vi.fn();
     render(<NewLocationModal close={close} mutate={mutate} />);
+    expect(screen.getByRole('combobox', { name: /select tags \(optional\)/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     await user.type(screen.getByRole('textbox', { name: 'Location name' }), 'Dispensary');
     await user.click(screen.getByRole('button', { name: 'Save' }));
