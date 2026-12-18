@@ -120,6 +120,32 @@ describe('BatchNoSelector', () => {
     expect(mockOnValueChange).toHaveBeenCalledWith('1');
   });
 
+  it('narrows the batches to the ones matching the typed text', async () => {
+    const user = userEvent.setup();
+    render(<BatchNoSelector stockItemUuid={mockStockItemUuid} onValueChange={mockOnValueChange} />);
+
+    const combobox = screen.getByRole('combobox');
+    await user.click(combobox);
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+
+    await user.type(combobox, 'batch-002');
+
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent('BATCH-002');
+  });
+
+  it('lists every batch again when the list is opened on a chosen batch', async () => {
+    const user = userEvent.setup();
+    render(<BatchNoSelector stockItemUuid={mockStockItemUuid} initialValue="1" onValueChange={mockOnValueChange} />);
+
+    const combobox = screen.getByRole('combobox');
+    expect(combobox).toHaveValue(`BATCH-001 | Qty: 10 | Expiry: ${formatForDatePicker(mockExpiration)}`);
+    await user.click(combobox);
+
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+  });
+
   it('should display error message when error prop is provided', () => {
     const errorMessage = 'This is an error';
     render(
