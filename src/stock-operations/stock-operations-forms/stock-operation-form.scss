@@ -20,12 +20,14 @@
   justify-content: space-between;
 }
 
-// The step's content scrolls on its own so its buttons stay at the bottom
+// The step's content scrolls on its own so its buttons stay at the bottom.
+// A Stack is a grid, so its rows keep their own height instead of stretching to fill the step.
 .grid {
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
   padding: layout.$spacing-05;
+  align-content: start;
 }
 
 .buttonSet:global(.cds--btn-set) {

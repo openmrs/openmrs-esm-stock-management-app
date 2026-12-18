@@ -42,6 +42,7 @@ import { useHandleMutate } from '../../utils';
 import useSearchUser from '../../stock-operations/stock-operations-forms/hooks/useSearchUser';
 import { useDebounce } from '../../core/hooks/debounce-hook';
 import styles from './add-stock-user-role-scope.scss';
+import { getAllLocations, getAllOperationTypes, getSelectionState } from './selection.utils';
 import { getDatePickerLocale } from '../../core/utils/datetimeUtils';
 import { parseStockExpiryDate } from '../../stock-operations/expiry-date.utils';
 
@@ -232,6 +233,32 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
     return formModel?.operationTypes?.filter((x) => x.operationType === operationType.operationType)?.length > 0;
   };
 
+  const operationSelection = getSelectionState(
+    stockOperations?.filter((operation) => isOperationChecked(operation)).length ?? 0,
+    stockOperations?.length ?? 0,
+  );
+  const selectedLocationsCount =
+    stockLocations?.filter((location) => findCheckedLocation(location) != null).length ?? 0;
+  const locationSelection = getSelectionState(selectedLocationsCount, stockLocations?.length ?? 0);
+
+  const onAllOperationsChanged = (event: ChangeEvent<HTMLInputElement>) => {
+    setFormModel({
+      ...formModel,
+      operationTypes: event.target.checked ? getAllOperationTypes(stockOperations ?? []) : [],
+    });
+  };
+
+  const onAllLocationsChanged = (event: ChangeEvent<HTMLInputElement>) => {
+    setFormModel({
+      ...formModel,
+      locations: event.target.checked
+        ? getAllLocations(stockLocations ?? [], formModel?.locations ?? [])
+        : (formModel?.locations ?? []).filter(
+            (location) => !stockLocations?.some((stockLocation) => stockLocation.id === location.locationUuid),
+          ),
+    });
+  };
+
   // Each field's error, checked against the form as it is now, so an error goes once its field is fixed
   const validationErrors: Partial<Record<ValidatedField, string>> = Object.fromEntries(
     Object.entries({
@@ -409,6 +436,18 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
               {t('roleDescription', 'The role will be applicable to only selected stock operations.')}
             </p>
             <div className={styles.checkboxGrid}>
+              {stockOperations?.length > 0 && (
+                <Checkbox
+                  aria-label={t('selectAllStockOperations', 'Select all stock operations')}
+                  checked={operationSelection.checked}
+                  className={styles.selectAll}
+                  indeterminate={operationSelection.indeterminate}
+                  id="chk-all-stock-operations"
+                  labelText={t('selectAll', 'Select all')}
+                  onChange={onAllOperationsChanged}
+                  value="all-stock-operations"
+                />
+              )}
               {stockOperations?.length > 0 &&
                 stockOperations.map((type) => (
                   <Checkbox
@@ -435,6 +474,18 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
               )}
             </p>
             <div className={classNames(styles.checkboxGrid, styles.locationGrid)}>
+              {stockLocations?.length > 0 && (
+                <Checkbox
+                  aria-label={t('selectAllLocations', 'Select all locations')}
+                  checked={locationSelection.checked}
+                  className={styles.selectAll}
+                  indeterminate={locationSelection.indeterminate}
+                  id="chk-all-stock-locations"
+                  labelText={t('selectAll', 'Select all')}
+                  onChange={onAllLocationsChanged}
+                  value="all-stock-locations"
+                />
+              )}
               {stockLocations?.length > 0 &&
                 stockLocations.map((type) => {
                   const checkedLocation = findCheckedLocation(type);

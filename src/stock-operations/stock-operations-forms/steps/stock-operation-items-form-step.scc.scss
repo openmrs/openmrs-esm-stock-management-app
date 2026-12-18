@@ -44,3 +44,8 @@
   color: $danger;
   margin-top: layout.$spacing-02;
 }
+
+.actions {
+  display: flex;
+  align-items: center;
+}

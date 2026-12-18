@@ -70,13 +70,12 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
     }
   };
 
-  // initialize location fields
+  // Prefill a new operation's location with the first main store, unless one has been chosen
   useEffect(() => {
-    // Prefill default locaton with current location if is a new operation
     if (!stockOperation && stockOperationType.operationType !== OperationType.STOCK_ISSUE_OPERATION_TYPE) {
       if (stockOperationType?.hasSource) {
         const shouldLockSource = sourceTags.length === 1 && sourceTags[0] === mainStoreLocationTag;
-        if (shouldLockSource && sourceParties?.length) {
+        if (shouldLockSource && sourceParties?.length && !form.getValues('sourceUuid')) {
           const party = sourceParties[0];
           form.setValue('sourceUuid', party.uuid);
         }
@@ -84,7 +83,7 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
 
       if (stockOperationType?.hasDestination) {
         const shouldLockDestination = destinationTags.length === 1 && destinationTags[0] === mainStoreLocationTag;
-        if (shouldLockDestination && destinationParties?.length) {
+        if (shouldLockDestination && destinationParties?.length && !form.getValues('destinationUuid')) {
           const party = destinationParties[0];
           form.setValue('destinationUuid', party.uuid);
         }

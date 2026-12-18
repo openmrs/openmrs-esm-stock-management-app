@@ -1,4 +1,4 @@
-import React, { type ChangeEvent, useCallback, useEffect, useState } from 'react';
+import React, { type ChangeEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import {
@@ -22,6 +22,8 @@ import {
   type Workspace2DefinitionProps,
 } from '@openmrs/esm-framework';
 import { createOrUpdateStockRule } from './stock-rules.resource';
+import { createStockRuleSchema, getStockRuleFieldErrors, type StockRuleFieldErrors } from './stock-rule.schema';
+import { extractErrorMessagesFromResponse } from '../../../constants';
 import { ResourceRepresentation } from '../../../core/api/api';
 import { type StockItemInventoryFilter, useStockItemPackagingUOMs } from '../../stock-items.resource';
 import { type StockRule } from '../../../core/api/types/stockItem/StockRule';
@@ -69,50 +71,34 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
     enabled: true,
     ...model,
   });
+  const stockRuleSchema = useMemo(() => createStockRuleSchema(t), [t]);
+  const [submitted, setSubmitted] = useState(false);
+  // Errors show once the user has tried to save, and then update as they correct the form
+  const fieldErrors: StockRuleFieldErrors = submitted ? getStockRuleFieldErrors(stockRuleSchema, formModel) : {};
 
   useEffect(() => {
-    if (model != null && Object.keys(model).length != 0) {
-      // To prevent editing properties like date created
-      const { ...rest } = model;
-      const tmpFormModel = { ...rest };
-      setFormModel(tmpFormModel);
-    }
+    // Keep a shallow copy so unsaved edits never mutate the caller's rule object
+    setFormModel((model != null && Object.keys(model).length !== 0 ? { ...model } : { enabled: true }) as StockRule);
+    setSubmitted(false);
   }, [model]);
 
   const onNameChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.name = evt.target.value;
-    }
-    setFormModel({ ...formModel, name: evt.target.value });
+    setFormModel((prev) => ({ ...prev, name: evt.target.value }));
   };
 
-  const onQuantityChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.quantity = Number(evt.target.value);
-    }
-    setFormModel({ ...formModel, quantity: Number(evt.target.value) });
-  };
-
-  const onEvaluationFrequencyChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.evaluationFrequency = Number(evt.target.value);
-    }
-    setFormModel({
-      ...formModel,
-      evaluationFrequency: Number(evt.target.value),
-    });
-  };
-
-  const onActionFrequencyChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.actionFrequency = Number(evt.target.value);
-    }
-    setFormModel({ ...formModel, actionFrequency: Number(evt.target.value) });
-  };
+  const handleNumberFieldChange =
+    (field: 'quantity' | 'evaluationFrequency' | 'actionFrequency') =>
+    (evt: React.ChangeEvent<HTMLInputElement>): void => {
+      const rawValue = evt.target.value.trim();
+      setFormModel((prev) => ({
+        ...prev,
+        [field]: rawValue === '' ? undefined : Number(rawValue),
+      }));
+    };
 
   const onLocationChange = (evt: ChangeEvent<HTMLSelectElement>) => {
-    const selectedLocation = stockLocations.find((x) => x.id === evt.target.value);
-    setFormModel({ ...formModel, locationUuid: selectedLocation.id });
+    const selectedLocation = stockLocations?.find((x) => x.id === evt.target.value);
+    setFormModel((prev) => ({ ...prev, locationUuid: selectedLocation?.id ?? '' }));
   };
 
   const onQuantityUnitChange = (evt: ChangeEvent<HTMLSelectElement>) => {
@@ -124,14 +110,11 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
   };
 
   const onAlertRoleChange = (evt: ChangeEvent<HTMLSelectElement>) => {
-    const selectedAlertRole = rolesData?.results.find((x) => x.display === evt.target.value);
-    setFormModel({ ...formModel, alertRole: selectedAlertRole.display });
+    setFormModel({ ...formModel, alertRole: evt.target.value });
   };
 
   const onMailRoleChange = (evt: ChangeEvent<HTMLSelectElement>) => {
-    const selectedMailRole = rolesData?.results.find((x) => x.display === evt.target.value);
-    console.warn('Setting mail role to: ', selectedMailRole);
-    setFormModel({ ...formModel, mailRole: selectedMailRole.display });
+    setFormModel({ ...formModel, mailRole: evt.target.value });
   };
 
   const onEnabledChanged = (): void => {
@@ -147,13 +130,16 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
   const onFormSubmit = useCallback(
     (event) => {
       event.preventDefault();
-      if (model) {
-        formModel.uuid = model.uuid;
+      setSubmitted(true);
+      const payload: StockRule = {
+        ...formModel,
+        ...(model ? { uuid: model.uuid } : {}),
+        ...(stockItemUuid ? { stockItemUuid } : {}),
+      };
+      if (Object.keys(getStockRuleFieldErrors(stockRuleSchema, payload)).length > 0) {
+        return;
       }
-      if (stockItemUuid) {
-        formModel.stockItemUuid = stockItemUuid;
-      }
-      createOrUpdateStockRule(formModel)
+      createOrUpdateStockRule(payload)
         .then(
           () => {
             showSnackbar({
@@ -174,13 +160,13 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 : t('errorAddingRule', 'Error adding a rule'),
               kind: 'error',
               isLowContrast: true,
-              subtitle: error?.message,
+              subtitle: extractErrorMessagesFromResponse(error).join(', '),
             });
           },
         )
         .catch();
     },
-    [formModel, model, t, stockItemUuid, closeWorkspace, handleMutate],
+    [formModel, model, t, stockItemUuid, closeWorkspace, handleMutate, stockRuleSchema],
   );
 
   return (
@@ -195,6 +181,8 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 labelText={t('location', 'Location')}
                 id="location"
                 disabled={Boolean(model)}
+                invalid={!!fieldErrors.locationUuid}
+                invalidText={fieldErrors.locationUuid}
                 value={formModel?.locationUuid ? formModel.locationUuid : ''}
                 onChange={onLocationChange}
               >
@@ -205,11 +193,13 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
               </Select>
               <TextInput
                 id="name"
+                invalid={!!fieldErrors.name}
+                invalidText={fieldErrors.name}
                 type="text"
                 labelText={t('ruleName', 'Rule name')}
                 size="md"
                 onChange={onNameChanged}
-                value={model?.name}
+                value={formModel?.name ?? ''}
                 placeholder={t('ruleNamePlaceholder', 'e.g. Panado Alert')}
               />
               <Select
@@ -217,6 +207,8 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 className="select-field"
                 labelText={t('quantityUnit', 'Quantity unit')}
                 id="quantityUnit"
+                invalid={!!fieldErrors.stockItemPackagingUOMUuid}
+                invalidText={fieldErrors.stockItemPackagingUOMUuid}
                 value={formModel?.stockItemPackagingUOMUuid ? formModel.stockItemPackagingUOMUuid : ''}
                 onChange={onQuantityUnitChange}
               >
@@ -233,11 +225,13 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
               </Select>
               <TextInput
                 id="quantity"
+                invalid={!!fieldErrors.quantity}
+                invalidText={fieldErrors.quantity}
                 type="number"
                 labelText={t('quantityThreshold', 'Quantity threshold')}
                 size="md"
-                onChange={onQuantityChanged}
-                value={model?.quantity}
+                onChange={handleNumberFieldChange('quantity')}
+                value={formModel?.quantity ?? ''}
                 placeholder={t('quantityThresholdPlaceholder', 'e.g. 30 Boxes')}
               />
             </Stack>
@@ -250,10 +244,12 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 className="select-field"
                 labelText={t('alertRole', 'Alert role')}
                 id="alertRole"
+                invalid={!!fieldErrors.alertRole}
+                invalidText={fieldErrors.alertRole}
                 value={formModel?.alertRole ? formModel.alertRole : ''}
                 onChange={onAlertRoleChange}
               >
-                <SelectItem disabled hidden value="" text={t('chooseAlertRole', 'Choose an Alert Role')} />
+                <SelectItem value="" text={t('chooseAlertRole', 'Choose an Alert Role')} />
                 {rolesData?.results?.map((alertRole) => {
                   return <SelectItem key={alertRole.display} value={alertRole.display} text={alertRole.display} />;
                 })}
@@ -263,30 +259,36 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 className="select-field"
                 labelText={t('mailRole', 'Mail role')}
                 id="mailRole"
+                invalid={!!fieldErrors.mailRole}
+                invalidText={fieldErrors.mailRole}
                 value={formModel?.mailRole ? formModel.mailRole : ''}
                 onChange={onMailRoleChange}
               >
-                <SelectItem disabled hidden value="" text={t('chooseMailRole', 'Choose a Mail Role')} />
+                <SelectItem value="" text={t('chooseMailRole', 'Choose a Mail Role')} />
                 {rolesData?.results?.map((mailRole) => {
                   return <SelectItem key={mailRole.display} value={mailRole.display} text={mailRole.display} />;
                 })}
               </Select>
               <TextInput
                 id="evaluationFrequency"
+                invalid={!!fieldErrors.evaluationFrequency}
+                invalidText={fieldErrors.evaluationFrequency}
                 type="number"
                 labelText={t('evaluationFrequency', 'Frequency Check (Minutes)')}
                 size="md"
-                onChange={onEvaluationFrequencyChanged}
-                value={model?.evaluationFrequency}
+                onChange={handleNumberFieldChange('evaluationFrequency')}
+                value={formModel?.evaluationFrequency ?? ''}
                 placeholder={t('evaluationFrequencyPlaceholder', 'e.g. 30 Minutes')}
               />
               <TextInput
                 id="actionFrequency"
+                invalid={!!fieldErrors.actionFrequency}
+                invalidText={fieldErrors.actionFrequency}
                 type="number"
                 labelText={t('actionFrequency', 'Notification Frequency (Minutes)')}
                 size="md"
-                onChange={onActionFrequencyChanged}
-                value={model?.actionFrequency}
+                onChange={handleNumberFieldChange('actionFrequency')}
+                value={formModel?.actionFrequency ?? ''}
                 placeholder={t('actionFrequencyPlaceholder', 'e.g. 3600 Minutes')}
               />
             </Stack>
@@ -298,7 +300,7 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 onChange={onEnabledChanged}
                 checked={formModel?.enabled}
                 labelText={t('ruleEnabled', 'Enabled?')}
-                value={model?.enabled ? 'true' : 'false'}
+                value={formModel?.enabled ? 'true' : 'false'}
                 id="chk-ruleEnabled"
               />
             </CheckboxGroup>
@@ -307,7 +309,7 @@ const StockRulesAddOrUpdate: React.FC<Workspace2DefinitionProps<AddStockRuleProp
                 onChange={onAppliesToChildrenChanged}
                 name="appliesToChildren"
                 checked={formModel?.enableDescendants}
-                value={model?.enableDescendants ? 'true' : 'false'}
+                value={formModel?.enableDescendants ? 'true' : 'false'}
                 labelText={t('appliesToChildLocations', 'Applies to child locations?')}
                 id="chk-ruleAppliesToChildren"
               />

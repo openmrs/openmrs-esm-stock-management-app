@@ -11,11 +11,13 @@
   height: 100%;
 }
 
+// A Stack is a grid, so its rows keep their own height instead of stretching to fill the panel
 .formContent {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: layout.$spacing-05;
+  align-content: start;
 }
 
 // Style each group's legend as a section heading, so it doesn't read like the field labels below it

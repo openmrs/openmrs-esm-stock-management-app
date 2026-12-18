@@ -353,7 +353,7 @@ export function importStockItem(item: FormData) {
 // getStockRules
 export function useStockRules(filter: StockRuleFilter) {
   const apiUrl = `${restBaseUrl}/stockmanagement/stockrule${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<
+  const { data, error, isLoading, mutate } = useSWR<
     {
       data: PageableResult<StockRule>;
     },
@@ -364,6 +364,7 @@ export function useStockRules(filter: StockRuleFilter) {
     items: data?.data || <PageableResult<StockRule>>{},
     isLoading,
     error,
+    mutate,
   };
 }
 
