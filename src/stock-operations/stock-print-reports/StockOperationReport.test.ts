@@ -25,6 +25,25 @@ describe('BuildStockOperationData', () => {
     expect(data?.organizationName).toBe('Mosoriot Sub-County Hospital');
   });
 
+  it('prints the responsible and authorizing person with the given name first', async () => {
+    vi.mocked(getConfig).mockResolvedValue({ facilityName: 'Clinic' });
+
+    const data = await BuildStockOperationData(
+      {
+        operationTypeName: 'Receipt',
+        responsiblePersonGivenName: 'Jane',
+        responsiblePersonFamilyName: 'Doe',
+        completedDate: new Date('2026-12-14'),
+        completedByGivenName: 'Super',
+        completedByFamilyName: 'User',
+      } as StockOperationDTO,
+      [],
+    );
+
+    expect(data?.responsiblePerson).toBe('Jane Doe');
+    expect(data?.authorizedBy).toBe('Super User');
+  });
+
   it('preserves batch expiry dates on printed GRN and transfer documents behind the server timezone', async () => {
     process.env.TZ = 'America/New_York';
     vi.mocked(getConfig).mockResolvedValue({

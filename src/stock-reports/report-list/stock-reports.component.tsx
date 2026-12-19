@@ -52,6 +52,7 @@ import StockReportStatus from './stock-report-status.component';
 import StockReportParameters from './stock-report-parameters.component';
 import { isPendingReportStale } from './stock-report-status.utils';
 import styles from './stock-reports.scss';
+import { formatPersonName } from '../../core/utils/stringUtils';
 
 const StockReports: React.FC = () => {
   const { t } = useTranslation();
@@ -134,7 +135,7 @@ const StockReports: React.FC = () => {
         parameters: <StockReportParameters model={batchJob} />,
         report: batchJob?.description,
         requestedBy: batchJob?.owners?.map((p, index) => (
-          <div key={`${batchJob.uuid}-owner-${index}`}>{`${p.ownerFamilyName} ${p.ownerGivenName}`}</div>
+          <div key={`${batchJob.uuid}-owner-${index}`}>{formatPersonName(p.ownerGivenName, p.ownerFamilyName)}</div>
         )),
         status: (
           <div className={styles.reportStatus}>
