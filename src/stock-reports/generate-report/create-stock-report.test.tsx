@@ -216,6 +216,52 @@ describe('CreateReport', () => {
     });
   });
 
+  describe('saving fails', () => {
+    const fillAndSave = async (user: ReturnType<typeof userEvent.setup>) => {
+      const { closeWorkspace } = renderForm();
+      await selectReport(user, 'Stock Expiry Report');
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
+      typeDate('Start date', '01/01/2026');
+      typeDate('End date', '31/01/2026');
+      await save(user);
+      await waitFor(() => expect(createBatchJob).toHaveBeenCalledTimes(1));
+      return closeWorkspace;
+    };
+
+    it("keeps the form open with what was entered and shows the server's message", async () => {
+      vi.mocked(createBatchJob).mockRejectedValue({
+        responseBody: { error: { message: 'The location is not a stock location' } },
+      });
+      const user = userEvent.setup();
+      const closeWorkspace = await fillAndSave(user);
+
+      await waitFor(() =>
+        expect(showSnackbar).toHaveBeenCalledWith(
+          expect.objectContaining({ kind: 'error', subtitle: 'The location is not a stock location' }),
+        ),
+      );
+      expect(closeWorkspace).not.toHaveBeenCalled();
+      expect(screen.getByRole('combobox', { name: 'Location' })).toHaveValue('location-uuid');
+      expect(screen.getByRole('textbox', { name: `Start date (${DATE_PICKER_FORMAT})` })).toHaveValue('01/01/2026');
+    });
+
+    it('keeps the form open when the report is not queued', async () => {
+      vi.mocked(createBatchJob).mockResolvedValue({ status: 200 } as never);
+      const user = userEvent.setup();
+      const closeWorkspace = await fillAndSave(user);
+
+      await waitFor(() => expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' })));
+      expect(closeWorkspace).not.toHaveBeenCalled();
+    });
+
+    it('closes the form once the report is queued', async () => {
+      const user = userEvent.setup();
+      const closeWorkspace = await fillAndSave(user);
+
+      await waitFor(() => expect(closeWorkspace).toHaveBeenCalled());
+    });
+  });
+
   describe('Enter in a date field', () => {
     it('displays the expected date format in the label for date inputs', async () => {
       const user = userEvent.setup();

@@ -34,7 +34,13 @@ import {
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getParamDefaultLimit, isForecastReport, ReportParameter } from '../ReportType';
-import { DATE_PICKER_CONTROL_FORMAT, DATE_PICKER_FORMAT, formatForDatePicker, today } from '../../constants';
+import {
+  DATE_PICKER_CONTROL_FORMAT,
+  DATE_PICKER_FORMAT,
+  extractErrorMessagesFromResponse,
+  formatForDatePicker,
+  today,
+} from '../../constants';
 import { BatchJobTypeReport } from '../../core/api/types/BatchJob';
 import { createBatchJob } from '../../stock-batch/stock-batch.resource';
 import { formatDisplayDate, getDatePickerLocale } from '../../core/utils/datetimeUtils';
@@ -438,16 +444,18 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
               subtitle: t('batchJobErrorMessage', 'Error creating batch job'),
               kind: 'error',
             });
-            closeWorkspace();
           }
         })
-        .catch(() => {
+        .catch((error) => {
+          // Keep the form open with what was entered, and say what the server said when it said something
+          const serverMessages = error?.responseBody ? extractErrorMessagesFromResponse(error).filter(Boolean) : [];
           showSnackbar({
             title: t('batchJobErrorTitle', 'Batch job'),
-            subtitle: t('batchJobErrorMessage', 'Error creating batch job'),
+            subtitle: serverMessages.length
+              ? serverMessages.join(', ')
+              : t('batchJobErrorMessage', 'Error creating batch job'),
             kind: 'error',
           });
-          closeWorkspace();
         });
       hideSplash = false;
     } finally {
