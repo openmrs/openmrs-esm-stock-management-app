@@ -21,7 +21,10 @@ export const createStockItemDetailsSchema = (t: TFunction) =>
       conceptName: z.string().nullish(),
       preferredVendorUuid: z.string().nullish(),
       preferredVendorName: z.string().nullish(),
-      purchasePrice: z.coerce.number().nullish(),
+      purchasePrice: z.coerce
+        .number()
+        .min(0, { message: t('purchasePriceNotNegative', 'Purchase price cannot be negative') })
+        .nullish(),
       purchasePriceUoMUuid: z.string().nullish(),
       purchasePriceUoMName: z.string().nullish(),
       categoryUuid: z.string().nullish(),
@@ -32,7 +35,16 @@ export const createStockItemDetailsSchema = (t: TFunction) =>
       dispensingUnitPackagingUoMName: z.string().nullish(),
       defaultStockOperationsUoMUuid: z.string().nullish(),
       defaultStockOperationsUoMName: z.string().nullish(),
-      reorderLevel: z.preprocess((value) => (value === '' ? null : value), z.coerce.number().nullish()),
+      // Not z.preprocess: in zod 3.22 it skips its schema once an earlier field in the object has failed
+      reorderLevel: z
+        .any()
+        .transform((value) => (value === '' ? null : value))
+        .pipe(
+          z.coerce
+            .number()
+            .min(0, { message: t('reorderLevelNotNegative', 'Reorder level cannot be negative') })
+            .nullish(),
+        ),
       reorderLevelUoMUuid: z.string().nullish(),
       reorderLevelUoMName: z.string().nullish(),
       dateCreated: z.coerce.date().nullish(),

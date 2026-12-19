@@ -69,4 +69,34 @@ describe('createStockItemDetailsSchema', () => {
     expect(result.success).toBe(true);
     expect(result.success && result.data.reorderLevel).toBeNull();
   });
+  it('rejects a negative reorder level and purchase price', () => {
+    const schema = createStockItemDetailsSchema(mockT);
+    const result = schema.safeParse({
+      ...base,
+      reorderLevel: -5,
+      reorderLevelUoMUuid: 'reorder-unit',
+      purchasePrice: -10,
+      purchasePriceUoMUuid: 'purchase-unit',
+    });
+    expect(result.success).toBe(false);
+    if (result.success === false) {
+      expect(result.error.issues.map((issue) => [issue.path.join('.'), issue.message])).toEqual(
+        expect.arrayContaining([
+          ['reorderLevel', 'Reorder level cannot be negative'],
+          ['purchasePrice', 'Purchase price cannot be negative'],
+        ]),
+      );
+    }
+  });
+
+  it('accepts a reorder level and purchase price of 0', () => {
+    const schema = createStockItemDetailsSchema(mockT);
+    const result = schema.safeParse({
+      ...base,
+      reorderLevel: 0,
+      reorderLevelUoMUuid: 'reorder-unit',
+      purchasePrice: 0,
+    });
+    expect(result.success).toBe(true);
+  });
 });
