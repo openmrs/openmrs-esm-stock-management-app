@@ -182,8 +182,8 @@ describe('CreateReport', () => {
 
       await save(user);
 
-      expect(await screen.findByText(/Start Date is required/)).toBeInTheDocument();
-      expect(screen.getByText(/End Date is required/)).toBeInTheDocument();
+      expect(await screen.findByText(/Start date is required/)).toBeInTheDocument();
+      expect(screen.getByText(/End date is required/)).toBeInTheDocument();
       expect(screen.getByText('Location is required')).toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: `Start date (${DATE_PICKER_FORMAT})` })).toHaveAttribute(
         'data-invalid',
@@ -199,7 +199,7 @@ describe('CreateReport', () => {
 
       await save(user);
 
-      expect(await screen.findByText('Report Name Required')).toBeInTheDocument();
+      expect(await screen.findByText('Report name is required')).toBeInTheDocument();
       expect(createBatchJob).not.toHaveBeenCalled();
     });
 

@@ -121,21 +121,25 @@ export const stockOperationSchema = z.object({
 // Not z.preprocess: in zod 3.22 it skips its schema once an earlier field in the object has failed.
 const emptyAsMissing = z.any().transform((value) => (value === '' || value === null ? undefined : value));
 
-export const baseStockOperationItemSchema = z.object({
-  uuid: z.string().min(1, 'Required'),
-  stockItemUuid: z.string().min(1, { message: 'Required' }),
-  stockItemPackagingUOMUuid: z.string().min(1, { message: 'Required' }),
-  batchNo: z.string().min(1, { message: 'Required' }),
-  stockBatchUuid: z.string().optional(),
-  expiration: z.coerce.date({ required_error: 'Required' }),
-  quantity: emptyAsMissing.pipe(z.coerce.number({ invalid_type_error: 'Required' }).min(1, { message: 'Required' })),
-  purchasePrice: z.coerce.number().nullish(),
-  hasExpiration: z.boolean().nullish(),
-});
+export const getBaseStockOperationItemSchema = (t: TFunction) => {
+  const required = t('required', 'Required');
+  return z.object({
+    uuid: z.string().min(1, required),
+    stockItemUuid: z.string().min(1, { message: required }),
+    stockItemPackagingUOMUuid: z.string().min(1, { message: required }),
+    batchNo: z.string().min(1, { message: required }),
+    stockBatchUuid: z.string().optional(),
+    expiration: z.coerce.date({ required_error: required }),
+    quantity: emptyAsMissing.pipe(z.coerce.number({ invalid_type_error: required }).min(1, { message: required })),
+    purchasePrice: z.coerce.number().nullish(),
+    hasExpiration: z.boolean().nullish(),
+  });
+};
 
-export type BaseStockOperationItemFormData = z.infer<typeof baseStockOperationItemSchema>;
+export type BaseStockOperationItemFormData = z.infer<ReturnType<typeof getBaseStockOperationItemSchema>>;
 
 export const getStockOperationItemFormSchema = (operationType: OperationType, t: TFunction) => {
+  const baseStockOperationItemSchema = getBaseStockOperationItemSchema(t);
   switch (operationType) {
     case OperationType.RECEIPT_OPERATION_TYPE:
     case OperationType.OPENING_STOCK_OPERATION_TYPE:
@@ -163,8 +167,8 @@ export const getStockOperationItemFormSchema = (operationType: OperationType, t:
         .extend({
           // Override quantity to allow negative values for negative adjustment operation
           quantity: emptyAsMissing.pipe(
-            z.coerce.number({ invalid_type_error: 'Required' }).refine((value) => value !== 0, {
-              message: 'Quantity cannot be zero.',
+            z.coerce.number({ invalid_type_error: t('required', 'Required') }).refine((value) => value !== 0, {
+              message: t('quantityCannotBeZero', 'Quantity cannot be zero'),
             }),
           ),
         });
@@ -182,36 +186,34 @@ export const getStockOperationItemFormSchema = (operationType: OperationType, t:
       return baseStockOperationItemSchema;
   }
 };
-export const stockOperationItemDtoSchema = z.object({
-  operationDate: z.coerce.date(),
-  sourceUuid: z.string({ required_error: 'Location Required' }).min(1, {
-    message: 'Location Required',
-  }),
-  destinationUuid: z.string({ required_error: 'Location Required' }).min(1, {
-    message: 'Location Required',
-  }),
-  reasonUuid: z.string({ required_error: 'Reason Required' }).min(1, {
-    message: 'Reason Required',
-  }),
-  responsiblePersonUuid: z
-    .string({
-      required_error: 'Responsible Person Required',
-    })
-    .min(1, {
-      message: 'Responsible Person Required',
-    }),
-  responsiblePersonOther: z.string().nullish(),
-  remarks: z.string().nullish(),
-  operationType: z.string().min(1, 'Operation type required'),
-  stockOperationItems: baseStockOperationItemSchema.array().nonempty('You must add atleast one stock item'),
-  requisitionStockOperationUuid: z.string().uuid().optional(), // Suplied only for stock issue operation
-});
 
-export type StockOperationItemDtoSchema = z.infer<typeof stockOperationItemDtoSchema>;
+const requiredString = (message: string) => z.string({ required_error: message }).min(1, { message });
+
+const getStockOperationItemDtoSchema = (t: TFunction) =>
+  z.object({
+    operationDate: z.coerce.date(),
+    sourceUuid: requiredString(t('locationRequired', 'Location is required')),
+    destinationUuid: requiredString(t('locationRequired', 'Location is required')),
+    reasonUuid: requiredString(t('reasonRequired', 'Reason is required')),
+    responsiblePersonUuid: requiredString(t('responsiblePersonRequired', 'Responsible person is required')),
+    responsiblePersonOther: z.string().nullish(),
+    remarks: z.string().nullish(),
+    operationType: z.string().min(1, t('stockOperationTypeRequired', 'Operation type is required')),
+    stockOperationItems: getBaseStockOperationItemSchema(t)
+      .array()
+      .nonempty(t('addAtLeastOneStockItem', 'Add at least one stock item')),
+    requisitionStockOperationUuid: z.string().uuid().optional(), // Suplied only for stock issue operation
+  });
+
+export type StockOperationItemDtoSchema = z.infer<ReturnType<typeof getStockOperationItemDtoSchema>>;
 
 export type StockOperationFormData = z.infer<typeof stockOperationSchema>;
 
 export const getStockOperationFormSchema = (operation: OperationType, t: TFunction): z.Schema => {
+  const stockOperationItemDtoSchema = getStockOperationItemDtoSchema(t);
+  const stockOperationItems = getStockOperationItemFormSchema(operation, t)
+    .array()
+    .nonempty(t('addAtLeastOneStockItem', 'Add at least one stock item'));
   switch (operation) {
     case OperationType.OPENING_STOCK_OPERATION_TYPE:
       return stockOperationItemDtoSchema
@@ -219,34 +221,18 @@ export const getStockOperationFormSchema = (operation: OperationType, t: TFuncti
           destinationUuid: true,
           reasonUuid: true,
         })
-        .merge(
-          z.object({
-            stockOperationItems: getStockOperationItemFormSchema(operation, t)
-              .array()
-              .nonempty('You must add atleast one stock item'),
-          }),
-        );
+        .merge(z.object({ stockOperationItems }));
     case OperationType.STOCK_TAKE_OPERATION_TYPE:
     case OperationType.ADJUSTMENT_OPERATION_TYPE:
     case OperationType.DISPOSED_OPERATION_TYPE:
-      return stockOperationItemDtoSchema.omit({ destinationUuid: true }).merge(
-        z.object({
-          stockOperationItems: getStockOperationItemFormSchema(operation, t)
-            .array()
-            .nonempty('You must add atleast one stock item'),
-        }),
-      );
+      return stockOperationItemDtoSchema.omit({ destinationUuid: true }).merge(z.object({ stockOperationItems }));
     case OperationType.TRANSFER_OUT_OPERATION_TYPE:
     case OperationType.STOCK_ISSUE_OPERATION_TYPE:
       return stockOperationItemDtoSchema.omit({ reasonUuid: true }).merge(
         z.object({
           // Merged to overid initial one with error message having  location instead of destination
-          destinationUuid: z.string({ required_error: 'Destination Required' }).min(1, {
-            message: 'Destination Required',
-          }),
-          stockOperationItems: getStockOperationItemFormSchema(operation, t)
-            .array()
-            .nonempty('You must add atleast one stock item'),
+          destinationUuid: requiredString(t('destinationRequired', 'Destination is required')),
+          stockOperationItems,
         }),
       );
     case OperationType.RETURN_OPERATION_TYPE:
@@ -255,12 +241,8 @@ export const getStockOperationFormSchema = (operation: OperationType, t: TFuncti
       return stockOperationItemDtoSchema.omit({ reasonUuid: true }).merge(
         z.object({
           // Merged to overid initial one with error message having location instead of source
-          sourceUuid: z.string({ required_error: 'Source Required' }).min(1, {
-            message: 'Source Required',
-          }),
-          stockOperationItems: getStockOperationItemFormSchema(operation, t)
-            .array()
-            .nonempty('You must add atleast one stock item'),
+          sourceUuid: requiredString(t('sourceRequired', 'Source is required')),
+          stockOperationItems,
         }),
       );
   }

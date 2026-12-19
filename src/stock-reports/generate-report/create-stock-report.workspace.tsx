@@ -244,6 +244,8 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
     return () => searchPatients.cancel();
   }, [searchPatients]);
 
+  const reportSchema = useMemo(() => getReportSchema(t, displayLocation), [t, displayLocation]);
+
   const {
     handleSubmit,
     control,
@@ -252,7 +254,7 @@ const CreateReport: React.FC<Workspace2DefinitionProps<CreateReportProps>> = ({ 
     setValue,
   } = useForm<StockReportSchema>({
     mode: 'all',
-    resolver: zodResolver(getReportSchema(displayLocation)),
+    resolver: zodResolver(reportSchema),
   });
 
   if (isLoading) {
