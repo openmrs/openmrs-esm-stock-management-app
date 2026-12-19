@@ -2,6 +2,7 @@ import { formatDate, parseDate } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './stock-operation-status.scss';
+import { formatPersonName } from '../../core/utils/stringUtils';
 
 type Props = {
   status: string;
@@ -32,10 +33,7 @@ const StockOpertationStatus: React.FC<Props> = ({
 
         <span className={styles.text}>{t('by', 'By')}</span>
 
-        <span className={styles.text}>
-          {statusFillerFamilyName} &nbsp;
-          {statusFillerGivenName}
-        </span>
+        <span className={styles.text}>{formatPersonName(statusFillerGivenName, statusFillerFamilyName)}</span>
         {extraStatusinfo}
       </div>
     </div>

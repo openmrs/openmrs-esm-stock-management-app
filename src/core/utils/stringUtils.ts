@@ -24,3 +24,11 @@ export function toErrorMessage(payload: any) {
   }
   return errorMessage;
 }
+
+// Given name first, as in the rest of O3, without extra spaces for a missing part
+export function formatPersonName(givenName?: string | null, familyName?: string | null): string {
+  return [givenName, familyName]
+    .map((name) => name?.trim())
+    .filter(Boolean)
+    .join(' ');
+}

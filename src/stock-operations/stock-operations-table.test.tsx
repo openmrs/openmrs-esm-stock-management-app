@@ -126,6 +126,38 @@ describe('StockOperations', () => {
     expect(screen.queryByText('RCPT-0049')).not.toBeInTheDocument();
   });
 
+  it('shows the responsible person with the given name first, or the free-text name', () => {
+    mockPages({
+      items: [
+        {
+          uuid: 'uuid-51',
+          operationNumber: 'RCPT-0051',
+          status: 'NEW',
+          stockOperationItems: [],
+          responsiblePersonGivenName: 'Super',
+          responsiblePersonFamilyName: 'User',
+        },
+        {
+          uuid: 'uuid-52',
+          operationNumber: 'RCPT-0052',
+          status: 'NEW',
+          stockOperationItems: [],
+          responsiblePersonOther: 'Night storekeeper',
+        },
+      ],
+      tableHeaders: [
+        { id: 0, key: 'operationNumber', header: 'Number' },
+        { id: 1, key: 'responsiblePerson', header: 'Responsible Person' },
+      ],
+      totalItems: 2,
+    });
+
+    render(<StockOperations />);
+
+    expect(screen.getByText('Super User')).toBeInTheDocument();
+    expect(screen.getByText('Night storekeeper')).toBeInTheDocument();
+  });
+
   it('shows the stock item name in the Items column when an item has no common name', () => {
     mockPages({
       items: [

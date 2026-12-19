@@ -107,9 +107,9 @@ describe('StockUserRoleScopesItems', () => {
   it('shows user names as plain text, without links to routes the app does not serve', () => {
     render(<StockUserRoleScopesItems />);
 
-    expect(screen.getByText('Admin Super')).toBeInTheDocument();
-    expect(screen.getByText('Doe Jane')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Doe Jane' })).not.toBeInTheDocument();
+    expect(screen.getByText('Super Admin')).toBeInTheDocument();
+    expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Jane Doe' })).not.toBeInTheDocument();
   });
 
   it('renders an error state instead of the empty list when loading fails', () => {
@@ -161,7 +161,7 @@ describe('StockUserRoleScopesItems', () => {
     ]);
     render(<StockUserRoleScopesItems />);
 
-    const row = within(screen.getByRole('row', { name: /Doe Jane/ }));
+    const row = within(screen.getByRole('row', { name: /Jane Doe/ }));
     expect(row.getByText('Adjustment, Disposal, Transfer Out')).toBeVisible();
     expect(row.getByText('Central Medical Supplies Main Store +children')).toBeVisible();
     expect(row.getByText('Outpatient Department Main Pharmacy', { exact: true })).toBeVisible();
@@ -173,7 +173,7 @@ describe('StockUserRoleScopesItems', () => {
   it('summarizes four operations and five locations while retaining the first three locations', () => {
     render(<StockUserRoleScopesItems />);
 
-    const row = within(screen.getByRole('row', { name: /Doe Jane/ }));
+    const row = within(screen.getByRole('row', { name: /Jane Doe/ }));
     expect(row.getByRole('button', { name: '4 of 9' })).toBeVisible();
     expect(row.getByRole('button', { name: '+2 more' })).toBeVisible();
     expect(row.getByText('Central Medical Supplies Main Store +children')).toBeVisible();
@@ -206,7 +206,7 @@ describe('StockUserRoleScopesItems', () => {
     async ({ first, second, tabs }) => {
       const user = userEvent.setup();
       render(<StockUserRoleScopesItems />);
-      const row = within(screen.getByRole('row', { name: /Doe Jane/ }));
+      const row = within(screen.getByRole('row', { name: /Jane Doe/ }));
 
       row.getByRole('button', { name: 'Expand current row' }).focus();
       for (let index = 0; index < tabs; index++) {
@@ -256,7 +256,7 @@ describe('StockUserRoleScopesItems', () => {
       ]);
       render(<StockUserRoleScopesItems />);
 
-      const row = within(screen.getByRole('row', { name: /Doe Jane/ }));
+      const row = within(screen.getByRole('row', { name: /Jane Doe/ }));
       await user.click(row.getByRole('button', { name: 'Expand current row' }));
 
       const details = within(screen.getByRole('row', { name: /^Stock operations / }));
@@ -280,16 +280,16 @@ describe('StockUserRoleScopesItems', () => {
 
       await user.type(screen.getByRole('searchbox'), searchTerm);
 
-      expect(screen.queryByText('Admin Super')).not.toBeInTheDocument();
-      const row = within(screen.getByRole('row', { name: /Doe Jane/ }));
+      expect(screen.queryByText('Super Admin')).not.toBeInTheDocument();
+      const row = within(screen.getByRole('row', { name: /Jane Doe/ }));
       await user.click(row.getByRole('button', { name: 'Expand current row' }));
       const details = within(screen.getByRole('row', { name: /^Stock operations / }));
       expect(details.getByText('Community Outreach Supply Store')).toBeVisible();
       expect(details.getByText('Adjustment, Disposal, Transfer Out, Receipt')).toBeVisible();
 
       await user.clear(screen.getByRole('searchbox'));
-      expect(screen.getByText('Admin Super')).toBeVisible();
-      expect(screen.getByText('Doe Jane')).toBeVisible();
+      expect(screen.getByText('Super Admin')).toBeVisible();
+      expect(screen.getByText('Jane Doe')).toBeVisible();
     },
   );
 
@@ -302,7 +302,7 @@ describe('StockUserRoleScopesItems', () => {
     });
     render(<StockUserRoleScopesItems />);
 
-    const row = within(screen.getByRole('row', { name: /Doe Jane/ }));
+    const row = within(screen.getByRole('row', { name: /Jane Doe/ }));
     await user.click(row.getByRole('button', { name: '4 operations' }));
 
     expect(screen.getByText('Adjustment, Disposal, Transfer Out, Receipt')).toBeVisible();
