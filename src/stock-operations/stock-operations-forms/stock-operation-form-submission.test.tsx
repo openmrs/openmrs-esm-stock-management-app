@@ -130,16 +130,16 @@ describe('StockOperationForm: new requisition', () => {
     // Step 1: operation details
     await user.click(screen.getByRole('button', { name: /next/i }));
 
-    expect(await screen.findByText('Source Required')).toBeInTheDocument();
-    expect(screen.getByText('Location Required')).toBeInTheDocument();
-    expect(screen.getByText('Responsible Person Required')).toBeInTheDocument();
+    expect(await screen.findByText('Source is required')).toBeInTheDocument();
+    expect(screen.getByText('Location is required')).toBeInTheDocument();
+    expect(screen.getByText('Responsible person is required')).toBeInTheDocument();
 
     await selectComboBoxItem(user, /^from$/i, 'Dispensary');
     await selectComboBoxItem(user, /^to$/i, 'Main Store');
     await selectComboBoxItem(user, /responsible person/i, 'Grace Achieng');
     await user.type(screen.getByRole('textbox', { name: /remarks/i }), 'Monthly top-up');
 
-    await waitFor(() => expect(screen.queryByText('Source Required')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Source is required')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: /next/i }));
 
     // Step 2: stock items
