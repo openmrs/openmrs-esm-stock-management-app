@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import { z } from 'zod';
 
 export const reportSchema = z
@@ -42,6 +43,13 @@ export const reportSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'End Date is required',
+          path: ['endDate'],
+        });
+      }
+      if (data.startDate && data.endDate && dayjs(data.endDate).isBefore(data.startDate, 'day')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'End date must be on or after the start date',
           path: ['endDate'],
         });
       }
