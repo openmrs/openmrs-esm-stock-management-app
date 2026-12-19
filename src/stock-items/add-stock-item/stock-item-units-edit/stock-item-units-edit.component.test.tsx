@@ -66,4 +66,10 @@ describe('StockItemUnitsEdit', () => {
 
     expect(screen.getByRole('combobox', { name: /reorder level packaging unit/i })).toHaveValue('');
   });
+  it("doesn't offer values below 0 for the reorder level and purchase price", () => {
+    render(<Harness item={stockItem} />);
+
+    expect(screen.getByRole('spinbutton', { name: /^reorder level$/i })).toHaveAttribute('min', '0');
+    expect(screen.getByRole('spinbutton', { name: /^purchase price$/i })).toHaveAttribute('min', '0');
+  });
 });
