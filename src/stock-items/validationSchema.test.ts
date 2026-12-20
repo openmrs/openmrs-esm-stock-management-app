@@ -69,6 +69,14 @@ describe('createStockItemDetailsSchema', () => {
     expect(result.success).toBe(true);
     expect(result.success && result.data.reorderLevel).toBeNull();
   });
+
+  it('treats a cleared purchase price as unset rather than 0', () => {
+    const schema = createStockItemDetailsSchema(mockT);
+    const result = schema.safeParse({ ...base, purchasePrice: '', purchasePriceUoMUuid: null });
+    expect(result.success).toBe(true);
+    expect(result.success && result.data.purchasePrice).toBeNull();
+  });
+
   it('rejects a negative reorder level and purchase price', () => {
     const schema = createStockItemDetailsSchema(mockT);
     const result = schema.safeParse({
