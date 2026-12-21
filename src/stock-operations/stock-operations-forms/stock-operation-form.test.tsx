@@ -213,6 +213,51 @@ describe('StockOperationForm with a linked requisition', () => {
     );
   });
 
+  it('saves what the requisition asked for on each line of a new issue', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createStockOperation).mockResolvedValue({
+      data: { uuid: 'new-issue-uuid' },
+    } as FetchResponse<StockOperationDTO>);
+    mockUseStockOperationAndItems.mockImplementation((uuid) => ({
+      items:
+        uuid === requisitionUuid
+          ? {
+              ...requisition,
+              stockOperationItems: [{ ...requisition.stockOperationItems[0], stockItemPackagingUOMUuid: 'uom-uuid' }],
+            }
+          : undefined,
+      isLoading: false,
+      error: null,
+    }));
+    render(
+      <StockOperationForm
+        {...mockWorkspace2Props({
+          stockOperationType: stockIssueType,
+          stockRequisitionUuid: requisitionUuid,
+        })}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    await user.click(await screen.findByRole('button', { name: /next/i }));
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(createStockOperation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          stockOperationItems: [
+            expect.objectContaining({
+              stockItemUuid: 'item-uuid',
+              quantity: 30,
+              quantityRequested: 30,
+              quantityRequestedPackagingUOMUuid: 'uom-uuid',
+            }),
+          ],
+        }),
+      ),
+    );
+  });
+
   it("opens the line form with the saved issue's source for its batch picker", async () => {
     const user = userEvent.setup();
     render(
