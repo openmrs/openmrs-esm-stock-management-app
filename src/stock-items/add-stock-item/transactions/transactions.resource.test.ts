@@ -69,6 +69,29 @@ describe('useStockItemsTransactions', () => {
     expect(result.current.partyUuid).toBe('main-store-party-uuid');
   });
 
+  it('stays loading while the parties load for a chosen location', async () => {
+    mockUseParties.mockReturnValue({ items: {}, isLoading: true, error: undefined } as ReturnType<typeof useParties>);
+    const { result } = renderHook(() => useStockItemsTransactions({ stockItemUuid: 'item-uuid' }));
+    expect(result.current.isLoading).toBe(false);
+
+    act(() => result.current.setLocationUuid('main-store-uuid'));
+
+    await waitFor(() => expect(result.current.isLoading).toBe(true));
+  });
+
+  it('reports that the parties failed to load only when a location is chosen', async () => {
+    const partiesError = new Error('Parties unavailable');
+    mockUseParties.mockReturnValue({ items: {}, isLoading: false, error: partiesError } as ReturnType<
+      typeof useParties
+    >);
+    const { result } = renderHook(() => useStockItemsTransactions({ stockItemUuid: 'item-uuid' }));
+    expect(result.current.locationFilterError).toBeUndefined();
+
+    act(() => result.current.setLocationUuid('main-store-uuid'));
+
+    await waitFor(() => expect(result.current.locationFilterError).toBe(partiesError));
+  });
+
   it('removes the filter when the location is cleared', async () => {
     const { result } = renderHook(() => useStockItemsTransactions({ stockItemUuid: 'item-uuid' }));
 

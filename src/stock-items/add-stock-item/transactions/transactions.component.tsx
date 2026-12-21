@@ -1,4 +1,4 @@
-import { DataTableSkeleton } from '@carbon/react';
+import { DataTableSkeleton, InlineNotification } from '@carbon/react';
 import { ArrowLeft } from '@carbon/react/icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -37,6 +37,7 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
     binCardHeaders,
     inventory,
     partyUuid,
+    locationFilterError,
   } = useStockItemsTransactions(stockItemFilter);
 
   useEffect(() => {
@@ -139,6 +140,15 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
 
   return (
     <div className={styles.transactionsTable}>
+      {locationFilterError ? (
+        <InlineNotification
+          kind="error"
+          lowContrast
+          hideCloseButton
+          title={t('transactionsLocationFilterError', "Couldn't filter the transactions by location")}
+          subtitle={locationFilterError?.message}
+        />
+      ) : null}
       <DataList
         children={() => (
           <>

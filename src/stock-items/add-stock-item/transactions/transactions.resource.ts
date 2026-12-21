@@ -70,13 +70,18 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
     });
   }, [searchString, currentPage, currentPageSize, stockItemUuid, partyUuid, locationUuid, stockBatchUuid]);
 
-  const { items: parties } = useParties();
+  const { items: parties, isLoading: isLoadingParties, error: partiesError } = useParties();
   const transactionsFilter = useMemo(() => {
     const { locationUuid: location, ...rest } = stockItemFilter;
     return location ? { ...rest, partyUuid: partyUuidForLocation(parties?.results, location) } : rest;
   }, [stockItemFilter, parties]);
 
-  const { items, isLoading, error } = useStockItemTransactions(transactionsFilter);
+  const { items, isLoading: isLoadingTransactions, error } = useStockItemTransactions(transactionsFilter);
+  // The parties only matter once a location is chosen: until they load the list can't be trusted,
+  // and if they fail the location can't be matched to its party at all.
+  const isFilteredByLocation = Boolean(stockItemFilter.locationUuid);
+  const isLoading = isLoadingTransactions || (isFilteredByLocation && isLoadingParties);
+  const locationFilterError = isFilteredByLocation ? partiesError : undefined;
   const { items: inventory } = useStockItemInventory(stockItemFilter);
 
   const tableHeaders = useMemo(
@@ -178,5 +183,6 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
     binCardHeaders,
     inventory: inventory,
     partyUuid: transactionsFilter.partyUuid,
+    locationFilterError,
   };
 }
