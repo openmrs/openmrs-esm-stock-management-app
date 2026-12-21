@@ -3,6 +3,14 @@ import { z } from 'zod';
 
 const nullableString = z.string().max(255).nullish();
 
+// A cleared number input gives '', which z.coerce.number() would turn into 0, so treat it as unset.
+// Not z.preprocess: in zod 3.22 it skips its schema once an earlier field in the object has failed.
+const optionalNonNegativeNumber = (message: string) =>
+  z
+    .any()
+    .transform((value) => (value === '' ? null : value))
+    .pipe(z.coerce.number().min(0, { message }).nullish());
+
 // Stock item details
 export const createStockItemDetailsSchema = (t: TFunction) =>
   z
@@ -21,7 +29,7 @@ export const createStockItemDetailsSchema = (t: TFunction) =>
       conceptName: z.string().nullish(),
       preferredVendorUuid: z.string().nullish(),
       preferredVendorName: z.string().nullish(),
-      purchasePrice: z.coerce.number().nullish(),
+      purchasePrice: optionalNonNegativeNumber(t('purchasePriceNotNegative', 'Purchase price cannot be negative')),
       purchasePriceUoMUuid: z.string().nullish(),
       purchasePriceUoMName: z.string().nullish(),
       categoryUuid: z.string().nullish(),
@@ -32,7 +40,7 @@ export const createStockItemDetailsSchema = (t: TFunction) =>
       dispensingUnitPackagingUoMName: z.string().nullish(),
       defaultStockOperationsUoMUuid: z.string().nullish(),
       defaultStockOperationsUoMName: z.string().nullish(),
-      reorderLevel: z.preprocess((value) => (value === '' ? null : value), z.coerce.number().nullish()),
+      reorderLevel: optionalNonNegativeNumber(t('reorderLevelNotNegative', 'Reorder level cannot be negative')),
       reorderLevelUoMUuid: z.string().nullish(),
       reorderLevelUoMName: z.string().nullish(),
       dateCreated: z.coerce.date().nullish(),
