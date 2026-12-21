@@ -1,6 +1,7 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import { type StockItemDTO } from '../../../core/api/types/stockItem/StockItem';
 import { useStockItem } from '../../stock-items.resource';
@@ -65,5 +66,30 @@ describe('StockItemUnitsEdit', () => {
     render(<Harness item={itemWithoutReorderUnit} />);
 
     expect(screen.getByRole('combobox', { name: /reorder level packaging unit/i })).toHaveValue('');
+  });
+
+  it('marks reorder level and purchase price packaging units as required only when those values are set', async () => {
+    const user = userEvent.setup();
+    const unsetItem = {
+      ...stockItem,
+      reorderLevel: null,
+      reorderLevelUoMUuid: null,
+      purchasePrice: null,
+      purchasePriceUoMUuid: null,
+    };
+    mockUseStockItem.mockReturnValue({ isLoading: false, item: unsetItem, error: undefined });
+
+    render(<Harness item={unsetItem} />);
+
+    expect(screen.getByText('Reorder level packaging unit')).toBeInTheDocument();
+    expect(screen.getByText('Purchase price packaging unit')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('spinbutton', { name: /reorder level/i }), '0');
+    expect(screen.getByRole('combobox', { name: 'Reorder level packaging unit (required)' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Purchase price packaging unit' })).toBeInTheDocument();
+    await user.type(screen.getByRole('spinbutton', { name: /purchase price/i }), '25');
+
+    expect(screen.getByText('Reorder level packaging unit (required)')).toBeInTheDocument();
+    expect(screen.getByText('Purchase price packaging unit (required)')).toBeInTheDocument();
   });
 });
