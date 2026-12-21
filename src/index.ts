@@ -3,7 +3,6 @@ import { configSchema } from './config-schema';
 import { createDashboardLink } from './createDashboardLink';
 import StockManagementDashboardLink from './dashboard/stock-management-dashboard-link.component';
 import appMenu from './stock-app-menu-item/item.component';
-import deletePackagingUnitModalButtonComponent from './stock-items/add-stock-item/packaging-units/delete-packaging-unit-action-button.component';
 import Root from './root.component';
 import SideMenu from './side-menu/side-menu.component';
 import stockManagementAdminCardLinkComponent from './stock-management-admin-card-link.component';
@@ -45,11 +44,6 @@ export const deletePackagingUnitModal = getAsyncLifecycle(
     moduleName,
   },
 );
-
-export const deletePackagingUnitButton = getSyncLifecycle(deletePackagingUnitModalButtonComponent, {
-  featureName: 'delete-packaging-unit-button',
-  moduleName,
-});
 
 export const expiredStockModal = getAsyncLifecycle(() => import('./stock-home/expired-stock.modal'), {
   featureName: 'expired-stock-modal',
