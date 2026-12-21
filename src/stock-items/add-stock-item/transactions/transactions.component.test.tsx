@@ -75,4 +75,34 @@ describe('Transactions', () => {
 
     expect(screen.getByText('BATCH-001 (31-Dec-2027)')).toBeInTheDocument();
   });
+
+  it('says so when the transactions could not be filtered by location', () => {
+    vi.mocked(useStockTagLocations).mockReturnValue({
+      stockLocations: [{ id: 'loc-1', name: 'Main Pharmacy' }],
+      isLoading: false,
+      error: undefined,
+    } as ReturnType<typeof useStockTagLocations>);
+    vi.mocked(useStockItem).mockReturnValue({ item: undefined, isLoading: false } as ReturnType<typeof useStockItem>);
+    vi.mocked(useStockItemTransactions).mockReturnValue({
+      items: { results: [] },
+      isLoading: false,
+    } as ReturnType<typeof useStockItemTransactions>);
+    vi.mocked(useStockItemsTransactions).mockReturnValue({
+      isLoading: false,
+      items: [],
+      tableHeaders: [{ key: 'date', header: 'Date' }],
+      binCardHeaders: [{ key: 'date', header: 'Date' }],
+      totalCount: 0,
+      setCurrentPage: vi.fn(),
+      setStockItemUuid: vi.fn(),
+      setLocationUuid: vi.fn(),
+      inventory: { total: 0 },
+      locationFilterError: new Error('Parties unavailable'),
+    } as unknown as ReturnType<typeof useStockItemsTransactions>);
+
+    render(<Transactions stockItemUuid="item-1" />);
+
+    expect(screen.getByText("Couldn't filter the transactions by location")).toBeInTheDocument();
+    expect(screen.getByText('Parties unavailable')).toBeInTheDocument();
+  });
 });

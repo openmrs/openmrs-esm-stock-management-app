@@ -1,10 +1,20 @@
 import { ResourceRepresentation } from '../../../core/api/api';
 import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from 'react';
+import { type Party } from '../../../core/api/types/Party';
+import { useParties } from '../../../stock-lookups/stock-lookups.resource';
 import {
   type StockItemInventoryFilter,
   useStockItemInventory,
   useStockItemTransactions,
 } from '../../stock-items.resource';
+
+/**
+ * stockitemtransaction filters by party and ignores locationUuid, so a location is sent as its party.
+ * A location without a party has no transactions; its own uuid matches no party, which gives an empty list.
+ */
+export function partyUuidForLocation(parties: Array<Party> | undefined, locationUuid: string) {
+  return parties?.find((party) => party.locationUuid === locationUuid)?.uuid ?? locationUuid;
+}
 
 export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
   const [stockItemFilter, setStockItemFilter] = useState<StockItemInventoryFilter>({
@@ -60,7 +70,18 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
     });
   }, [searchString, currentPage, currentPageSize, stockItemUuid, partyUuid, locationUuid, stockBatchUuid]);
 
-  const { items, isLoading, error } = useStockItemTransactions(stockItemFilter);
+  const { items: parties, isLoading: isLoadingParties, error: partiesError } = useParties();
+  const transactionsFilter = useMemo(() => {
+    const { locationUuid: location, ...rest } = stockItemFilter;
+    return location ? { ...rest, partyUuid: partyUuidForLocation(parties?.results, location) } : rest;
+  }, [stockItemFilter, parties]);
+
+  const { items, isLoading: isLoadingTransactions, error } = useStockItemTransactions(transactionsFilter);
+  // The parties only matter once a location is chosen: until they load the list can't be trusted,
+  // and if they fail the location can't be matched to its party at all.
+  const isFilteredByLocation = Boolean(stockItemFilter.locationUuid);
+  const isLoading = isLoadingTransactions || (isFilteredByLocation && isLoadingParties);
+  const locationFilterError = isFilteredByLocation ? partiesError : undefined;
   const { items: inventory } = useStockItemInventory(stockItemFilter);
 
   const tableHeaders = useMemo(
@@ -161,5 +182,7 @@ export function useStockItemsTransactions(filter?: StockItemInventoryFilter) {
     setStockBatchUuid: resettingSetters.setStockBatchUuid,
     binCardHeaders,
     inventory: inventory,
+    partyUuid: transactionsFilter.partyUuid,
+    locationFilterError,
   };
 }
