@@ -45,6 +45,7 @@ import styles from './add-stock-user-role-scope.scss';
 import { getAllLocations, getAllOperationTypes, getSelectionState } from './selection.utils';
 import { getDatePickerLocale } from '../../core/utils/datetimeUtils';
 import { parseStockExpiryDate } from '../../stock-operations/expiry-date.utils';
+import { formatPersonName } from '../../core/utils/stringUtils';
 
 const MinDate: Date = today();
 
@@ -334,7 +335,7 @@ const AddStockUserRoleScope: React.FC<Workspace2DefinitionProps<AddStockUserRole
               labelText={t('user', 'User')}
               readOnly
               size="md"
-              value={`${model?.userFamilyName ?? ''} ${model?.userGivenName ?? ''}`.trim() || model?.userName}
+              value={formatPersonName(model?.userGivenName, model?.userFamilyName) || model?.userName}
             />
           ) : (
             <ComboBox

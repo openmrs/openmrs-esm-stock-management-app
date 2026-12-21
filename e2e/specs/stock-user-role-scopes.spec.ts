@@ -20,7 +20,7 @@ test('keeps role scope actions visible and usable at 1024px with long location n
   );
 
   await page.goto(`${process.env.E2E_BASE_URL.replace(/\/$/, '')}/spa/stock-management/configuration/user-scopes`);
-  const row = page.getByRole('row', { name: /Doe Jane/ });
+  const row = page.getByRole('row', { name: /Jane Doe/ });
   await expect(row).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 

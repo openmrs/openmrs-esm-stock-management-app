@@ -146,7 +146,7 @@ describe('AddStockUserRoleScope', () => {
       renderForm(savedScope);
 
       const userField = screen.getByRole('textbox', { name: 'User' });
-      expect(userField).toHaveValue('Doe Jane');
+      expect(userField).toHaveValue('Jane Doe');
       expect(userField).toHaveAttribute('readonly');
       expect(screen.queryByRole('combobox', { name: 'User' })).not.toBeInTheDocument();
     });

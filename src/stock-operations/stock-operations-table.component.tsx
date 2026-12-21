@@ -36,6 +36,7 @@ import StockOperationsFilters from './stock-operations-filters.component';
 import StockOperationExpandedRow from './add-stock-operation/stock-operations-expanded-row/stock-operation-expanded-row.component';
 import StockOperationStatusTag from './stock-operation-status-tag/stock-operation-status-tag.component';
 import styles from './stock-operations-table.scss';
+import { formatPersonName } from '../core/utils/stringUtils';
 
 interface StockOperationsTableProps {
   status?: string;
@@ -196,9 +197,9 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
               {stockOperation?.destinationName ?? ''}
             </>
           ),
-          responsiblePerson: `${
-            stockOperation?.responsiblePersonFamilyName ?? stockOperation?.responsiblePersonOther ?? ''
-          } ${stockOperation?.responsiblePersonGivenName ?? ''}`,
+          responsiblePerson:
+            formatPersonName(stockOperation?.responsiblePersonGivenName, stockOperation?.responsiblePersonFamilyName) ||
+            (stockOperation?.responsiblePersonOther ?? ''),
           operationDate: formatDisplayDate(stockOperation?.operationDate),
           actions: <EditStockOperationActionMenu stockOperation={stockOperation} showIcon={true} showprops={false} />,
         };

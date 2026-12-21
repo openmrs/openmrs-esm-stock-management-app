@@ -34,6 +34,7 @@ import EditStockUserRoleActionsMenu from './edit-stock-user-scope/edit-stock-use
 import StockUserScopeDeleteActionMenu from './delete-stock-user-scope/delete-stock-user-scope.component';
 import useStockUserRoleScopesPage from './stock-user-role-scopes-items-table.resource';
 import styles from './stock-user-role-scopes.scss';
+import { formatPersonName } from '../core/utils/stringUtils';
 
 const INLINE_OPERATION_NAME_LIMIT = 3;
 const VISIBLE_LOCATION_COUNT = 3;
@@ -229,7 +230,7 @@ function StockUserRoleScopesItems() {
         id: userRoleScope?.uuid,
         key: `key-${userRoleScope?.uuid}`,
         uuid: `${userRoleScope?.uuid}`,
-        user: `${userRoleScope?.userFamilyName} ${userRoleScope.userGivenName}`,
+        user: formatPersonName(userRoleScope?.userGivenName, userRoleScope?.userFamilyName),
 
         roleName: userRoleScope?.role,
         locations: (userRoleScope?.locations ?? []).map((location) => location.locationName).join(', '),

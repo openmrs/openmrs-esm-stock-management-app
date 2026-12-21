@@ -6,6 +6,7 @@ import { type StockOperationItemCost } from '../../core/api/types/stockOperation
 import { type StockOperationItemDTO } from '../../core/api/types/stockOperation/StockOperationItemDTO';
 import { moduleName } from '../../constants';
 import { OperationType } from '../../core/api/types/stockOperation/StockOperationType';
+import { formatPersonName } from '../../core/utils/stringUtils';
 
 export interface StockOperationPrintData {
   operationNumber?: string;
@@ -53,9 +54,9 @@ export const BuildStockOperationData = async (
   const data: StockOperationPrintData = {};
   if (OperationType.REQUISITION_OPERATION_TYPE !== currentOperation.operationType) {
     data.authorizedBy = currentOperation?.dispatchedDate
-      ? `${currentOperation.dispatchedByFamilyName ?? ''} ${currentOperation.dispatchedByGivenName ?? ''}`
+      ? formatPersonName(currentOperation.dispatchedByGivenName, currentOperation.dispatchedByFamilyName)
       : currentOperation?.completedDate
-      ? `${currentOperation.completedByFamilyName ?? ''} ${currentOperation.completedByGivenName ?? ''}`
+      ? formatPersonName(currentOperation.completedByGivenName, currentOperation.completedByFamilyName)
       : '';
   }
   data.remarks = currentOperation.remarks;
@@ -65,8 +66,8 @@ export const BuildStockOperationData = async (
   data.source = currentOperation?.sourceName;
   data.destination = currentOperation?.destinationName;
   data.responsiblePerson = data.orderedBy = parentOperation?.responsiblePersonFamilyName
-    ? `${parentOperation.responsiblePersonFamilyName ?? ''} ${parentOperation?.responsiblePersonGivenName ?? ''}`
-    : `${currentOperation.responsiblePersonFamilyName ?? ''} ${currentOperation.responsiblePersonGivenName ?? ''}`;
+    ? formatPersonName(parentOperation.responsiblePersonGivenName, parentOperation.responsiblePersonFamilyName)
+    : formatPersonName(currentOperation.responsiblePersonGivenName, currentOperation.responsiblePersonFamilyName);
   const { facilityName } = await getConfig<ConfigObject>(moduleName);
   data.organizationName = facilityName;
   data.documentTitle = `${currentOperation.operationTypeName} ${currentOperation?.operationNumber}${
