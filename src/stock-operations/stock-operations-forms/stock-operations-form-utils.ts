@@ -1,4 +1,5 @@
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
+import { type StockOperationItemDTO } from '../../core/api/types/stockOperation/StockOperationItemDTO';
 import { OperationType } from '../../core/api/types/stockOperation/StockOperationType';
 
 export function mapIssueStockLocations(stockOperation) {
@@ -30,3 +31,15 @@ export const getStockOperationLocationByOperationType = (
     destinationUuid: stockOperation?.destinationUuid ?? '',
   };
 };
+
+/**
+ * A line of a stock issue made from a requisition: the requisition's line, which also records the
+ * quantity and unit that were asked for. The backend saves them on the issue's new lines.
+ */
+export function requisitionItemToIssueItem(item: StockOperationItemDTO) {
+  return {
+    ...item,
+    quantityRequested: item.quantity,
+    quantityRequestedPackagingUOMUuid: item.stockItemPackagingUOMUuid,
+  };
+}

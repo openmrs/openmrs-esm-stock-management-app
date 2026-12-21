@@ -168,9 +168,20 @@ export const getStockOperationItemFormSchema = (operationType: OperationType, t:
             }),
           ),
         });
+    case OperationType.STOCK_ISSUE_OPERATION_TYPE:
+      return baseStockOperationItemSchema
+        .omit({
+          batchNo: true,
+          expiration: true,
+          purchasePrice: true,
+        })
+        .extend({
+          // What the requisition asked for, when the issue is made from one
+          quantityRequested: z.number().nullish(),
+          quantityRequestedPackagingUOMUuid: z.string().nullish(),
+        });
     case OperationType.DISPOSED_OPERATION_TYPE:
     case OperationType.RETURN_OPERATION_TYPE:
-    case OperationType.STOCK_ISSUE_OPERATION_TYPE:
     case OperationType.STOCK_TAKE_OPERATION_TYPE:
     case OperationType.TRANSFER_OUT_OPERATION_TYPE:
       return baseStockOperationItemSchema.omit({

@@ -36,6 +36,7 @@ import StockOperationItemsFormStep from './steps/stock-operation-items-form-step
 import StockOperationSubmissionFormStep from './steps/stock-operation-submission-form-step.component';
 import StockItemForm, { type StockItemFormProps } from './stock-item-form/stock-item-form.workspace';
 import StockOperationStepper from './stock-operation-stepper/stock-operation-stepper.component';
+import { requisitionItemToIssueItem } from './stock-operations-form-utils';
 import { useStockOperationAndItems } from '../stock-operations.resource';
 
 /**
@@ -114,7 +115,10 @@ const StockOperationForm: React.FC<Workspace2DefinitionProps<StockOperationFormP
           stockOperationItems: (_stockOperation?.stockOperationItems && _stockOperation.stockOperationItems.length > 0
             ? _stockOperation.stockOperationItems.map((item) =>
                 pick(
-                  { ...item, expiration: item?.expiration ? parseStockExpiryDate(String(item.expiration)) : undefined },
+                  {
+                    ...requisitionItemToIssueItem(item),
+                    expiration: item?.expiration ? parseStockExpiryDate(String(item.expiration)) : undefined,
+                  },
                   stockOperationItemFormSchema.keyof().options,
                 ),
               )
