@@ -26,6 +26,7 @@ const mockUseConfig = vi.mocked(useConfig);
 const mockUseSession = vi.mocked(useSession);
 
 vi.mock('../../stock-lookups/stock-lookups.resource', () => ({
+  useStockManagementSession: vi.fn().mockReturnValue({ privilegeScopes: [], isLoading: false, error: undefined }),
   useStockOperationTypes: vi.fn(),
   useUsers: vi.fn().mockReturnValue({ items: { results: [] }, isLoading: false }),
   useUser: vi.fn().mockReturnValue({ data: { display: 'Test User' }, isLoading: false, error: null }),
@@ -148,7 +149,7 @@ describe('Stock Operation step 1 (baseoperation details)', () => {
     expect(screen.getByText(/error state/i)).toBeInTheDocument();
   });
 
-  it('should have only next btn and not previous btn', async () => {
+  it('shows the details and stock items on one page, without step buttons', async () => {
     mockUseParties.mockReturnValue({
       destinationParties: [],
       destinationPartiesFilter: () => true,
@@ -164,8 +165,10 @@ describe('Stock Operation step 1 (baseoperation details)', () => {
 
     render(<StockOperationForm {...mockWorkspace2Props({ stockOperationType: receiptOperationTypeMock as any })} />);
 
-    expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /previous/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: `${receiptOperationTypeMock.name} Details` })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /stock operation items/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^next$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^previous$/i })).not.toBeInTheDocument();
   });
 
   it('should render operation type in title', async () => {
