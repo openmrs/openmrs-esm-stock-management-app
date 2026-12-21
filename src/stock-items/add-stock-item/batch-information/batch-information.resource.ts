@@ -9,6 +9,7 @@ export function useStockItemBatchInformationHook(filter?: StockItemInventoryFilt
     limit: 10,
     q: filter?.q,
     totalCount: true,
+    stockItemUuid: filter?.stockItemUuid,
     includeBatchNo: true,
     excludeExpired: filter?.excludeExpired,
   });
@@ -71,7 +72,7 @@ export function useStockItemBatchInformationHook(filter?: StockItemInventoryFilt
     excludeExpired,
   ]);
 
-  const { items, isLoading, error } = useStockItemInventory(stockItemFilter);
+  const { items, isLoading, error, mutate } = useStockItemInventory(stockItemFilter);
 
   return {
     items: items.results ?? [],
@@ -83,6 +84,7 @@ export function useStockItemBatchInformationHook(filter?: StockItemInventoryFilt
     pageSizes,
     isLoading,
     error,
+    mutate,
     setSearchString: resettingSetters.setSearchString,
     setStockItemUuid: resettingSetters.setStockItemUuid,
     setLocationUuid: resettingSetters.setLocationUuid,
