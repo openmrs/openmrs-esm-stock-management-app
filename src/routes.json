@@ -143,10 +143,6 @@
       "meta": {
         "name": "Stock Management"
       }
-    },
-    {
-      "name": "delete-packaging-unit-button",
-      "component": "deletePackagingUnitButton"
     }
   ],
   "modals": [
