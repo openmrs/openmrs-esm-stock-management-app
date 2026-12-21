@@ -216,6 +216,36 @@ describe('CreateReport', () => {
     });
   });
 
+  describe('date range', () => {
+    const fillReport = async (user: ReturnType<typeof userEvent.setup>, startDate: string, endDate: string) => {
+      renderForm();
+      await selectReport(user, 'Stock Expiry Report');
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Main Store');
+      typeDate('Start date', startDate);
+      typeDate('End date', endDate);
+    };
+
+    it('marks an end date before the start date and sends nothing', async () => {
+      const user = userEvent.setup();
+      await fillReport(user, '15/01/2026', '01/01/2026');
+
+      await save(user);
+
+      expect(await screen.findByText('End date must be on or after the start date')).toBeInTheDocument();
+      expect(createBatchJob).not.toHaveBeenCalled();
+    });
+
+    it('accepts an end date on the start date', async () => {
+      const user = userEvent.setup();
+      await fillReport(user, '15/01/2026', '15/01/2026');
+
+      await save(user);
+
+      await waitFor(() => expect(createBatchJob).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText('End date must be on or after the start date')).not.toBeInTheDocument();
+    });
+  });
+
   describe('Enter in a date field', () => {
     it('displays the expected date format in the label for date inputs', async () => {
       const user = userEvent.setup();
