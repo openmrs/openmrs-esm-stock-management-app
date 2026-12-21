@@ -5,6 +5,8 @@ import { FormatRequisitionDocument } from './RequisitionDocument';
 import { FormatTransferDocument } from './StockTransferDocument';
 import { type StockOperationPrintData } from './StockOperationReport';
 
+const mockT = ((key: string, defaultValue?: string) => defaultValue || key) as any;
+
 const data: StockOperationPrintData = {
   items: [
     {
@@ -27,7 +29,7 @@ describe('printout config options', () => {
 
   describe('requisition document', () => {
     it('leaves out costs and balance on hand when the options are off', async () => {
-      const html = await FormatRequisitionDocument(data);
+      const html = await FormatRequisitionDocument(data, mockT);
 
       expect(html).not.toContain('750');
       expect(html).not.toContain('5/Tablet');
@@ -37,7 +39,7 @@ describe('printout config options', () => {
     it('prints costs only when printItemCost is on', async () => {
       useConfigValues({ printItemCost: true, printBalanceOnHand: false });
 
-      const html = await FormatRequisitionDocument(data);
+      const html = await FormatRequisitionDocument(data, mockT);
 
       expect(html).toContain('5/Tablet');
       expect(html).toContain('1,000');
@@ -47,7 +49,7 @@ describe('printout config options', () => {
     it('prints balance on hand only when printBalanceOnHand is on', async () => {
       useConfigValues({ printItemCost: false, printBalanceOnHand: true });
 
-      const html = await FormatRequisitionDocument(data);
+      const html = await FormatRequisitionDocument(data, mockT);
 
       expect(html).toContain('750  Tablet');
       expect(html).not.toContain('5/Tablet');
@@ -56,7 +58,10 @@ describe('printout config options', () => {
     it('prints a balance on hand of zero', async () => {
       useConfigValues({ printItemCost: false, printBalanceOnHand: true });
 
-      const html = await FormatRequisitionDocument({ items: [{ balanceOnHand: 0, balanceOnHandUoM: 'Tablet' }] });
+      const html = await FormatRequisitionDocument(
+        { items: [{ balanceOnHand: 0, balanceOnHandUoM: 'Tablet' }] },
+        mockT,
+      );
 
       expect(html).toContain('0  Tablet');
     });
@@ -64,7 +69,7 @@ describe('printout config options', () => {
 
   describe('transfer document', () => {
     it('leaves out costs when printItemCost is off', async () => {
-      const html = await FormatTransferDocument(data);
+      const html = await FormatTransferDocument(data, mockT);
 
       expect(html).not.toContain('5/Tablet');
       expect(html).not.toContain('1,000');
@@ -73,7 +78,7 @@ describe('printout config options', () => {
     it('prints costs when printItemCost is on', async () => {
       useConfigValues({ printItemCost: true });
 
-      const html = await FormatTransferDocument(data);
+      const html = await FormatTransferDocument(data, mockT);
 
       expect(html).toContain('5/Tablet');
       expect(html).toContain('1,000');
