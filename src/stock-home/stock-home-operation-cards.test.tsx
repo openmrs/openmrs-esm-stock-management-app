@@ -10,6 +10,18 @@ import StockHomeReceivingCard from './stock-home-receiving-card.component';
 import { useStockIssuing } from './stock-home-issuing.resource';
 import { useStockReceiving } from './stock-home-receiving.resource';
 
+// These tests cover a user who can read every Overview figure
+vi.mock('./useOverviewReadScopes', () => ({
+  stockManagementSessionUrl: '/ws/rest/v1/stockmanagement/session',
+  useOverviewReadScopes: () => ({
+    canReadInventory: true,
+    canReadReceipts: true,
+    canReadIssues: true,
+    canReadDisposals: true,
+    isLoading: false,
+    error: undefined,
+  }),
+}));
 vi.mock('../stock-operations/stock-operations.resource', () => ({
   getStockOperation: vi.fn(),
   useStockOperations: vi.fn(),

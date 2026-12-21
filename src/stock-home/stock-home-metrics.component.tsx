@@ -7,6 +7,7 @@ import { useHandleMutate } from '../utils';
 import { useDisposalList } from './useDisposalList';
 import { useStockInventory } from './stock-home-inventory-expiry.resource';
 import { useStockInventoryItems } from './stock-home-inventory-items.resource';
+import { stockManagementSessionUrl, useOverviewReadScopes } from './useOverviewReadScopes';
 import MetricsCard from '../core/components/card/metrics-card-component';
 import {
   getDisposalReasonCategory,
@@ -20,6 +21,7 @@ const StockManagementMetrics: React.FC = () => {
   const { t } = useTranslation();
   const config = useConfig<ConfigObject>();
   const handleMutate = useHandleMutate();
+  const { canReadInventory, canReadDisposals, isLoading: scopesLoading, error: scopesError } = useOverviewReadScopes();
   const { items: inventoryItems, isLoading: inventoryLoading, error: inventoryError } = useStockInventory();
   const { items: stockItems, error: stockItemsError } = useStockInventoryItems();
   const {
@@ -39,6 +41,25 @@ const StockManagementMetrics: React.FC = () => {
 
   const retryInventory = () => handleMutate(`${restBaseUrl}/stockmanagement/stockitem`);
   const retryDisposals = () => handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
+  const retrySession = () => handleMutate(stockManagementSessionUrl);
+
+  // Without a matching scope the backend returns nothing, which would read as zero stock or zero disposals
+  const inventoryTileState = {
+    error: scopesError || (canReadInventory ? inventoryError || stockItemsError : undefined),
+    isLoading: scopesLoading || (canReadInventory && inventoryLoading),
+    onRetry: scopesError ? retrySession : retryInventory,
+    unavailableReason: canReadInventory
+      ? undefined
+      : t('inventoryUnavailable', "You don't have a store scope that lets you view stock items"),
+  };
+  const disposedTileState = {
+    error: scopesError || (canReadDisposals ? disposedError : undefined),
+    isLoading: scopesLoading || (canReadDisposals && disposedLoading),
+    onRetry: scopesError ? retrySession : retryDisposals,
+    unavailableReason: canReadDisposals
+      ? undefined
+      : t('disposalsUnavailable', "You don't have a store scope that lets you view disposals"),
+  };
 
   return (
     <div className={styles.cardContainer}>
@@ -47,17 +68,13 @@ const StockManagementMetrics: React.FC = () => {
           expiry6monthsLabel: t('within180Days', 'Within 180 days'),
           expiry6months: sixMonthsExpiryStocks,
         }}
-        error={inventoryError || stockItemsError}
+        {...inventoryTileState}
         headerLabel={t('expiringStock', 'Expiring stock')}
-        isLoading={inventoryLoading}
         label={t('withinNoticePeriod', 'Within notice period')}
-        onRetry={retryInventory}
         value={expiringItems.length}
       />
       <MetricsCard
-        error={inventoryError || stockItemsError}
-        isLoading={inventoryLoading}
-        onRetry={retryInventory}
+        {...inventoryTileState}
         label={t('outOfStock', 'Out of stock')}
         headerLabel={t('outOfStock', 'Out of stock')}
         outOfStockCount={{
@@ -73,11 +90,9 @@ const StockManagementMetrics: React.FC = () => {
           poorQualityLabel: t('poorQuality', 'Poor Quality'),
           poorQuality: poorQualityItems,
         }}
-        error={disposedError}
+        {...disposedTileState}
         headerLabel={t('disposedStock', 'Disposed stock')}
-        isLoading={disposedLoading}
         label={t('disposedStock', 'Disposed stock')}
-        onRetry={retryDisposals}
         value={disposedItems.length}
       />
     </div>

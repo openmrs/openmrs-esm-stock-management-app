@@ -8,22 +8,35 @@ import { useStockIssuing } from './stock-home-issuing.resource';
 import StockOperationStatusTag from '../stock-operations/stock-operation-status-tag/stock-operation-status-tag.component';
 import styles from './stock-home-detail-card.scss';
 import { useHandleMutate } from '../utils';
+import UnavailableState from '../core/components/unavailable-state/unavailable-state.component';
+import { stockManagementSessionUrl, useOverviewReadScopes } from './useOverviewReadScopes';
 
 const StockHomeIssuingCard = () => {
   const { t } = useTranslation();
 
   const handleMutate = useHandleMutate();
+  const { canReadIssues, isLoading: scopesLoading, error: scopesError } = useOverviewReadScopes();
   const { items, isLoading, error } = useStockIssuing({
     v: ResourceRepresentation.Full,
     totalCount: true,
   });
 
-  if (isLoading) {
+  if (scopesLoading || (canReadIssues && isLoading)) {
     return null;
   }
 
+  // Without a scope for this operation type the backend returns none, which would read as an empty list
+  if (!scopesError && !canReadIssues) {
+    return (
+      <UnavailableState
+        className={styles.unavailable}
+        reason={t('issuingUnavailable', "You don't have a store scope that lets you view stock issues")}
+      />
+    );
+  }
+
   // Checked before the data, which SWR keeps from an earlier load when a reload fails.
-  if (error) {
+  if (scopesError || error) {
     return (
       <ActionableNotification
         actionButtonLabel={t('tryAgain', 'Try again')}
@@ -34,7 +47,9 @@ const StockHomeIssuingCard = () => {
         kind="error"
         lowContrast
         // The trailing "?" keeps the retry to the operations list
-        onActionButtonClick={() => handleMutate(`${restBaseUrl}/stockmanagement/stockoperation?`)}
+        onActionButtonClick={() =>
+          handleMutate(scopesError ? stockManagementSessionUrl : `${restBaseUrl}/stockmanagement/stockoperation?`)
+        }
         role="alert"
         title={t('issuedStockLoadError', "Couldn't load issued stock")}
       />

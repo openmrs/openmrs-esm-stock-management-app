@@ -10,6 +10,18 @@ import { useStockInventory } from './stock-home-inventory-expiry.resource';
 import { useStockInventoryItems } from './stock-home-inventory-items.resource';
 import StockManagementMetrics from './stock-home-metrics.component';
 
+// These tests cover a user who can read every Overview figure
+vi.mock('./useOverviewReadScopes', () => ({
+  stockManagementSessionUrl: '/ws/rest/v1/stockmanagement/session',
+  useOverviewReadScopes: () => ({
+    canReadInventory: true,
+    canReadReceipts: true,
+    canReadIssues: true,
+    canReadDisposals: true,
+    isLoading: false,
+    error: undefined,
+  }),
+}));
 vi.mock('../utils', () => ({ useHandleMutate: vi.fn() }));
 vi.mock('./useDisposalList', () => ({ useDisposalList: vi.fn() }));
 vi.mock('./stock-home-inventory-expiry.resource', () => ({ useStockInventory: vi.fn() }));
