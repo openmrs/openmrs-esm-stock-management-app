@@ -41,6 +41,9 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ title, requ
     approve: t('approve', 'Approve'),
   };
   const confirmLabel = confirmLabels[confirmType] ?? t('submit', 'Submit');
+  // `title` is the English name that selects the action. The dialog and its toast name the action in the
+  // user's language, unescaped because React escapes the text itself.
+  const actionLabel = { title: confirmLabels[confirmType] ?? title, interpolation: { escapeValue: false } };
 
   const handleClick = async (event) => {
     event.preventDefault();
@@ -101,12 +104,10 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ title, requ
         showSnackbar({
           title: isCancelling
             ? t('operationCancelled', 'Operation cancelled')
-            : t('operationSuccessTitle', '{{title}} Operation', { title }),
+            : t('operationSuccessTitle', '{{title}} Operation', actionLabel),
           subtitle: isCancelling
             ? undefined
-            : t('operationSuccessful', 'You have successfully {{title}} operation', {
-                title,
-              }),
+            : t('operationSuccessful', 'You have successfully {{title}} operation', actionLabel),
           kind: 'success',
         });
         closeModal();
@@ -139,7 +140,7 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ title, requ
           title={
             isCancelling
               ? t('cancelOperationTitle', 'Cancel operation?')
-              : t('operationModalTitle', '{{title}} Operation', { title })
+              : t('operationModalTitle', '{{title}} Operation', actionLabel)
           }
         />
         <ModalBody>
@@ -148,7 +149,7 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ title, requ
               <h5 className={styles.section}>
                 {isCancelling
                   ? t('cancelOperationDescription', 'This operation will be marked as cancelled.')
-                  : t('confirmOperation', 'Would you really like to {{title}} the operation?', { title })}
+                  : t('confirmOperation', 'Would you really like to {{title}} the operation?', actionLabel)}
               </h5>
             </section>
             <br />
