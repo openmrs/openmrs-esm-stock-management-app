@@ -146,6 +146,20 @@ describe('BatchNoSelector', () => {
     expect(screen.getAllByRole('option')).toHaveLength(2);
   });
 
+  it('lists every batch again after a batch is chosen on a line that had none', async () => {
+    const user = userEvent.setup();
+    render(<BatchNoSelector stockItemUuid={mockStockItemUuid} onValueChange={mockOnValueChange} />);
+
+    const combobox = screen.getByRole('combobox');
+    await user.click(combobox);
+    await user.click(screen.getByRole('option', { name: /BATCH-001/ }));
+    expect(mockOnValueChange).toHaveBeenCalledWith('1');
+
+    await user.click(combobox);
+
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+  });
+
   it('should display error message when error prop is provided', () => {
     const errorMessage = 'This is an error';
     render(

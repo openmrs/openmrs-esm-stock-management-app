@@ -135,14 +135,14 @@ const BatchNoSelector: React.FC<BatchNoSelectorProps> = ({
   );
 
   // Carbon lists every item whatever is typed unless it's told how to filter. Once a batch is chosen
-  // the input holds its text, and opening the list then should offer every batch again.
+  // the input holds that batch's text, and opening the list then should offer every batch again.
   const shouldFilterItem = useCallback(
     ({ item, inputValue }: { item: StockBatchWithUoM; inputValue: string | null }) => {
       const query = inputValue?.trim().toLowerCase();
-      if (!query || (initialSelectedItem && inputValue === itemToString(initialSelectedItem))) return true;
+      if (!query || filteredBatches.some((batch) => itemToString(batch) === inputValue)) return true;
       return itemToString(item).toLowerCase().includes(query);
     },
-    [initialSelectedItem, itemToString],
+    [filteredBatches, itemToString],
   );
 
   const handleChange = useCallback(
