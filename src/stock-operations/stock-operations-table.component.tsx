@@ -277,65 +277,72 @@ const StockOperations: React.FC<StockOperationsTableProps> = () => {
               </TableToolbarContent>
             </TableToolbar>
             {rows.length > 0 ? (
-              <Table {...getTableProps()}>
-                <TableHead>
-                  <TableRow>
-                    <TableExpandHeader />
-                    {headers.map(
-                      (header: any) =>
-                        header.key !== 'details' && (
-                          <TableHeader
-                            {...getHeaderProps({
-                              header,
-                              isSortable: header.isSortable,
-                            })}
-                            className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
-                            key={`${header.key}`}
-                          >
-                            {header.header?.content ?? header.header}
-                          </TableHeader>
-                        ),
-                    )}
-                    <TableHeader></TableHeader>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows?.map((row: any) => {
-                    const props = getRowProps({ row });
-                    const expandedRowProps = getExpandedRowProps({ row });
-                    const operation = itemsById.get(row.id);
-                    return (
-                      <React.Fragment key={row.id}>
-                        <TableExpandRow className={isDesktop ? styles.desktopRow : styles.tabletRow} {...props}>
-                          {row.cells.map((cell) => (
-                            <TableCell key={cell.id}>
-                              {cell?.info?.header === 'stockOperationItems' ? (
-                                <span>
-                                  <span>{cell.value.commonNames}</span>
-                                  {cell.value.more > 0 && (
-                                    <Link onClick={() => expandRow(row.id)}>{`...(${cell.value.more} more)`}</Link>
-                                  )}
-                                </span>
-                              ) : cell?.info?.header === 'status' ? (
-                                <StockOperationStatusTag status={cell.value} />
-                              ) : (
-                                cell.value
-                              )}
-                            </TableCell>
-                          ))}
-                        </TableExpandRow>
-                        {row.isExpanded && operation ? (
-                          <TableExpandedRow colSpan={headers.length + 2}>
-                            <StockOperationExpandedRow model={operation} />
-                          </TableExpandedRow>
-                        ) : (
-                          <TableExpandedRow className={styles.hiddenRow} colSpan={headers.length + 2} />
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+              <div
+                className={styles.tableScrollContainer}
+                role="region"
+                aria-label={t('stockOperationsTable', 'Stock operations table')}
+                tabIndex={0}
+              >
+                <Table {...getTableProps()}>
+                  <TableHead>
+                    <TableRow>
+                      <TableExpandHeader />
+                      {headers.map(
+                        (header: any) =>
+                          header.key !== 'details' && (
+                            <TableHeader
+                              {...getHeaderProps({
+                                header,
+                                isSortable: header.isSortable,
+                              })}
+                              className={isDesktop ? styles.desktopHeader : styles.tabletHeader}
+                              key={`${header.key}`}
+                            >
+                              {header.header?.content ?? header.header}
+                            </TableHeader>
+                          ),
+                      )}
+                      <TableHeader></TableHeader>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {rows?.map((row: any) => {
+                      const props = getRowProps({ row });
+                      const expandedRowProps = getExpandedRowProps({ row });
+                      const operation = itemsById.get(row.id);
+                      return (
+                        <React.Fragment key={row.id}>
+                          <TableExpandRow className={isDesktop ? styles.desktopRow : styles.tabletRow} {...props}>
+                            {row.cells.map((cell) => (
+                              <TableCell key={cell.id}>
+                                {cell?.info?.header === 'stockOperationItems' ? (
+                                  <span>
+                                    <span>{cell.value.commonNames}</span>
+                                    {cell.value.more > 0 && (
+                                      <Link onClick={() => expandRow(row.id)}>{`...(${cell.value.more} more)`}</Link>
+                                    )}
+                                  </span>
+                                ) : cell?.info?.header === 'status' ? (
+                                  <StockOperationStatusTag status={cell.value} />
+                                ) : (
+                                  cell.value
+                                )}
+                              </TableCell>
+                            ))}
+                          </TableExpandRow>
+                          {row.isExpanded && operation ? (
+                            <TableExpandedRow colSpan={headers.length + 2}>
+                              <StockOperationExpandedRow model={operation} />
+                            </TableExpandedRow>
+                          ) : (
+                            <TableExpandedRow className={styles.hiddenRow} colSpan={headers.length + 2} />
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             ) : !isLoading && !error ? (
               <div className={styles.tileContainer}>
                 <Tile className={styles.tile}>
