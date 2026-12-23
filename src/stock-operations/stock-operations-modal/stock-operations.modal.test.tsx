@@ -113,6 +113,31 @@ describe('StockOperationsModal', () => {
     expect(mockHandleMutate).toHaveBeenCalledWith(`${restBaseUrl}/stockmanagement/stockoperation`);
   });
 
+  it('names the action by its label in the heading, the question and the success toast', async () => {
+    const user = userEvent.setup();
+    render(
+      <StockOperationsModal
+        title="DispatchApproval"
+        requireReason={false}
+        operation={{ uuid: 'operation-uuid' } as StockOperationDTO}
+        closeModal={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Dispatch Operation' })).toBeInTheDocument();
+    expect(screen.getByText('Would you really like to Dispatch the operation?')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Dispatch' }));
+
+    await waitFor(() =>
+      expect(showSnackbar).toHaveBeenCalledWith({
+        title: 'Dispatch Operation',
+        subtitle: 'You have successfully Dispatch operation',
+        kind: 'success',
+      }),
+    );
+  });
+
   it('uses a danger button named after the action for destructive actions', () => {
     render(
       <StockOperationsModal
