@@ -47,6 +47,14 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
   const toTableRow = useCallback(
     (stockItemTransaction: StockItemTransactionDTO) => {
       const balance = inventory?.total ?? '';
+      // "2 Box of 10": the quantity in its packaging unit and how many dispensing units that unit holds
+      const quantityOfFactor = (quantity: number) =>
+        t('quantityOfFactor', '{{quantity}} {{unit}} of {{factor}}', {
+          quantity: quantity?.toLocaleString(),
+          unit: stockItemTransaction?.packagingUomName ?? '',
+          factor: stockItemTransaction.packagingUomFactor,
+          interpolation: { escapeValue: false },
+        });
 
       return {
         ...stockItemTransaction,
@@ -87,7 +95,7 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
             stockItemTransaction?.partyName
           ),
         transaction: stockItemTransaction?.isPatientTransaction
-          ? 'Patient Dispense'
+          ? t('patientDispense', 'Patient Dispense')
           : stockItemTransaction.stockOperationTypeName,
         quantity: `${stockItemTransaction?.quantity?.toLocaleString()} ${stockItemTransaction?.packagingUomName ?? ''}`,
         batch: stockItemTransaction.stockBatchNo
@@ -104,18 +112,8 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
           />
         ),
         status: stockItemTransaction?.stockOperationStatus ?? '',
-        in:
-          stockItemTransaction?.quantity >= 0
-            ? `${stockItemTransaction?.quantity?.toLocaleString()} ${stockItemTransaction?.packagingUomName ?? ''} of ${
-                stockItemTransaction.packagingUomFactor
-              }`
-            : '',
-        out:
-          stockItemTransaction?.quantity < 0
-            ? `${(-1 * stockItemTransaction?.quantity)?.toLocaleString()} ${
-                stockItemTransaction?.packagingUomName ?? ''
-              } of ${stockItemTransaction.packagingUomFactor}`
-            : '',
+        in: stockItemTransaction?.quantity >= 0 ? quantityOfFactor(stockItemTransaction.quantity) : '',
+        out: stockItemTransaction?.quantity < 0 ? quantityOfFactor(-1 * stockItemTransaction.quantity) : '',
         totalin:
           stockItemTransaction?.quantity >= 0
             ? `${stockItemTransaction?.quantity * Number(stockItemTransaction.packagingUomFactor)}`
@@ -127,7 +125,7 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
         balance: `${balance} ${stockItemTransaction?.packagingUomName ?? ''}`,
       };
     },
-    [inventory],
+    [inventory, t],
   );
 
   const tableRows = useMemo(() => items?.map((item) => toTableRow(item)), [items, toTableRow]);
