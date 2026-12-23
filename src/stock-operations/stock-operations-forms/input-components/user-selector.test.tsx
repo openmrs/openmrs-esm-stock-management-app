@@ -1,7 +1,7 @@
 import React from 'react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { useFormContext, type Control, type FieldValues, type UseFormReturn } from 'react-hook-form';
 import { otherUser } from '../../../core/utils/utils';
 import { useUser } from '../../../stock-lookups/stock-lookups.resource';
@@ -157,7 +157,38 @@ describe('User Selector', () => {
     const combobox = screen.getByRole('combobox');
     await user.click(combobox);
     await user.type(combobox, 'test');
-    await new Promise((resolve) => setTimeout(resolve, 2000)); // Simulate debounce
-    expect(setSearchString).toHaveBeenCalledWith('test');
+    await waitFor(() => expect(setSearchString).toHaveBeenCalledWith('test'));
+  });
+
+  it('narrows the listed users as a name is typed, and keeps Other', async () => {
+    const user = userEvent.setup();
+    const listedUser = (uuid: string, name: string) => ({
+      uuid,
+      person: { display: name, uuid },
+      display: name.toLowerCase().replace(' ', '.'),
+      givenName: name,
+      familyName: name,
+      firstName: name,
+      lastName: name,
+      privileges: [],
+    });
+    mockUseSearchUser.mockReturnValue({
+      isLoading: false,
+      userList: [listedUser('1', 'Amina Yusuf'), listedUser('2', 'Brian Otieno')],
+      setSearchString: vi.fn(),
+      setLimit: vi.fn(),
+      setRepresentation: vi.fn(),
+    });
+    mockUseUser.mockReturnValue({ isLoading: false, data: null, error: null });
+
+    render(<UsersSelector />);
+
+    const combobox = screen.getByRole('combobox');
+    await user.click(combobox);
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+
+    await user.type(combobox, 'bri');
+
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Brian Otieno', 'Other']);
   });
 });
