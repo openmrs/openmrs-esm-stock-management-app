@@ -95,7 +95,7 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
               style={{
                 position: 'static',
                 overflow: 'visible',
-                backgroundColor: 'color',
+                height: 'auto',
               }}
             >
               <TableToolbarContent className={styles.toolbarContent}>
@@ -104,6 +104,7 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
                   style={{
                     display: 'flex',
                     alignItems: 'center',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   <StockRulesFilter
@@ -119,8 +120,8 @@ const StockItemRules: React.FC<StockItemRulesProps> = ({ stockItemUuid, model, c
                       goTo(1);
                     }}
                   />
+                  <AddStockRuleActionButton stockItemUuid={stockItemUuid} />
                 </div>
-                <AddStockRuleActionButton stockItemUuid={stockItemUuid} />
               </TableToolbarContent>
             </TableToolbar>
             {rows.length > 0 ? (

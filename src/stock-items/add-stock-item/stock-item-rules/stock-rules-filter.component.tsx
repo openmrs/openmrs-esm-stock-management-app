@@ -54,6 +54,7 @@ const StockRulesFilter: React.FC<StockRulesFilterProps> = ({
         selectedItem={locations.find((location) => location.uuid === selectedLocationUuid) ?? locations[0]}
         size="sm"
         titleText={t('location', 'Location')}
+        hideLabel
         type="inline"
       />
       <Dropdown
@@ -65,6 +66,7 @@ const StockRulesFilter: React.FC<StockRulesFilterProps> = ({
         selectedItem={statuses.find((status) => status.id === selectedStatus)}
         size="sm"
         titleText={t('status', 'Status')}
+        hideLabel
         type="inline"
       />
     </div>
