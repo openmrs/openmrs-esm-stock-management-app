@@ -1,4 +1,6 @@
 .filterContainer {
+  display: flex;
+  align-items: center;
   :global(.cds--dropdown__wrapper--inline) {
     gap: 0;
   }
