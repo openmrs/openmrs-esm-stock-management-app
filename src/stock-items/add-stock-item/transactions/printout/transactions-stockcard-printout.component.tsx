@@ -23,30 +23,36 @@ type Props = {
   items: any;
 };
 
+interface StockCardPatient {
+  uuid: string;
+  person: { display: string } | null;
+  identifiers: Array<{ identifier: string; preferred: boolean }>;
+}
+
+async function fetchPatient(patientUuid: string): Promise<StockCardPatient | null> {
+  try {
+    const { data } = await openmrsFetch<StockCardPatient>(
+      `${restBaseUrl}/patient/${patientUuid}?v=custom:(uuid,person:(display),identifiers:(identifier,preferred))`,
+    );
+    return data;
+  } catch {
+    // The card still has to show the other patients
+    return null;
+  }
+}
+
+const getPatientIdentifier = (patient: StockCardPatient | null) =>
+  (patient?.identifiers?.find(({ preferred }) => preferred) ?? patient?.identifiers?.[0])?.identifier ?? '';
+
 const TransactionsStockcardPrintout: React.FC<Props> = ({ columns, items, title }) => {
   const [mappedData, setMappedData] = useState([]);
-  const [patientData, setPatientData] = useState({});
+  const [patientData, setPatientData] = useState<Record<string, StockCardPatient | null>>({});
 
   useEffect(() => {
     const fetchPatients = async () => {
-      const patientPromises = items
-        .filter((item) => item.patientUuid) // Only fetch for items with patientUuid
-        .map(async (item) => {
-          const customePresentation = 'custom:(uuid,display,identifiers,links)';
-          const url = `${restBaseUrl}/patient/${item.patientUuid}?v=${customePresentation}`;
-          const response = await openmrsFetch(url); // Assume `openmrsFetch` is a fetch utility
-          return { uuid: item.patientUuid, data: response.data };
-        });
-
-      const resolvedPatients = await Promise.all(patientPromises);
-
-      // Map patient UUIDs to their data
-      const patientMap = {};
-      resolvedPatients.forEach((patient) => {
-        patientMap[patient.uuid] = patient.data;
-      });
-
-      setPatientData(patientMap); // Save patient data in state
+      const patientUuids: Array<string> = [...new Set<string>(items.map((item) => item.patientUuid).filter(Boolean))];
+      const patients = await Promise.all(patientUuids.map(fetchPatient));
+      setPatientData(Object.fromEntries(patientUuids.map((uuid, index) => [uuid, patients[index]])));
     };
 
     fetchPatients();
@@ -118,8 +124,8 @@ const TransactionsStockcardPrintout: React.FC<Props> = ({ columns, items, title 
             : '',
         patientId: stockItemTransaction?.patientId ?? '',
         patientUuid: stockItemTransaction?.patientUuid ?? '',
-        patientName: patient?.display ?? '', // Use patient display name if available
-        patientIdentifier: '',
+        patientName: patient?.person?.display ?? '',
+        patientIdentifier: getPatientIdentifier(patient),
       };
     });
 

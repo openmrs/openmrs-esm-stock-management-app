@@ -19,6 +19,7 @@ const mockOnClose = vi.fn();
 
 const columns = [
   { key: 'patientName', header: 'Patient Name' },
+  { key: 'patientIdentifier', header: 'Patient Identifier' },
   { key: 'date', header: 'Date' },
   { key: 'location', header: 'Location' },
   { key: 'transaction', header: 'Transaction' },
@@ -62,7 +63,16 @@ describe('TransactionsStockcardPrintPreviewModal', () => {
       }
       return getDefaultsFromConfigSchema(configSchema) as ConfigObject;
     });
-    mockOpenmrsFetch.mockResolvedValue({ data: { uuid: 'patient-1', display: 'John Doe' } } as FetchResponse);
+    mockOpenmrsFetch.mockResolvedValue({
+      data: {
+        uuid: 'patient-1',
+        person: { display: 'John Doe' },
+        identifiers: [
+          { identifier: 'OLD-7', preferred: false },
+          { identifier: '100GEJ', preferred: true },
+        ],
+      },
+    } as FetchResponse);
     mockUseReactToPrint.mockReturnValue(mockHandlePrint);
   });
 
@@ -102,8 +112,51 @@ describe('TransactionsStockcardPrintPreviewModal', () => {
     expect(screen.getByText('Amoxicillin 500 Mg')).toBeInTheDocument();
     columns.forEach(({ header }) => expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument());
     expect(
-      await screen.findByRole('row', { name: /john doe .* main pharmacy patient dispense 20 batch-001/i }),
+      await screen.findByRole('row', { name: /^john doe 100gej .* main pharmacy patient dispense 20 batch-001/i }),
     ).toBeInTheDocument();
+  });
+
+  it('shows the other patients when one of them could not be loaded', async () => {
+    mockOpenmrsFetch.mockImplementation((url: string) =>
+      url.includes('/patient/patient-2')
+        ? Promise.reject(new Error('Server responded with 500'))
+        : Promise.resolve({
+            data: {
+              uuid: 'patient-1',
+              person: { display: 'John Doe' },
+              identifiers: [{ identifier: '100GEJ', preferred: true }],
+            },
+          } as FetchResponse),
+    );
+    render(
+      <TransactionsStockcardPrintPreviewModal
+        onClose={mockOnClose}
+        title="Amoxicillin 500mg"
+        columns={columns}
+        data={[
+          transactions[0],
+          { ...transactions[0], uuid: 'transaction-2', patientUuid: 'patient-2', stockBatchNo: 'BATCH-002' },
+        ]}
+      />,
+    );
+
+    expect(await screen.findByRole('row', { name: /^john doe 100gej .* batch-001/i })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /batch-002/i })).toBeInTheDocument();
+  });
+
+  it('loads a patient with several transactions only once', async () => {
+    mockOpenmrsFetch.mockClear();
+    render(
+      <TransactionsStockcardPrintPreviewModal
+        onClose={mockOnClose}
+        title="Amoxicillin 500mg"
+        columns={columns}
+        data={[1, 2, 3].map((number) => ({ ...transactions[0], uuid: `transaction-${number}` }))}
+      />,
+    );
+
+    expect(await screen.findAllByRole('row', { name: /^john doe 100gej/i })).toHaveLength(3);
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(1);
   });
 
   it('renders the header without a logo when none is configured', () => {
