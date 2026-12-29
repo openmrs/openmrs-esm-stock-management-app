@@ -132,7 +132,7 @@ describe('Transactions print preview modals', () => {
     ];
 
     beforeEach(() => {
-      mockOpenmrsFetch.mockResolvedValue({ data: { display: 'Jane Wanjiru' } } as FetchResponse);
+      mockOpenmrsFetch.mockResolvedValue({ data: { person: { display: 'Jane Wanjiru' } } } as FetchResponse);
     });
 
     it('prints the stock card, including patient names fetched for dispense rows', async () => {
