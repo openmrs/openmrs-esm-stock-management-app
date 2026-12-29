@@ -11,6 +11,7 @@ import {
 import { ArrowLeft } from '@carbon/react/icons';
 import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { formatDisplayDate } from '../../../../core/utils/datetimeUtils';
 import { parseStockExpiryDate } from '../../../../stock-operations/expiry-date.utils';
 import PrintableStockcardTransactionHeader from './printable-stockcard-transaction-header.component';
@@ -41,10 +42,11 @@ async function fetchPatient(patientUuid: string): Promise<StockCardPatient | nul
   }
 }
 
-const getPatientIdentifier = (patient: StockCardPatient | null) =>
+const getPatientIdentifier = (patient?: StockCardPatient | null) =>
   (patient?.identifiers?.find(({ preferred }) => preferred) ?? patient?.identifiers?.[0])?.identifier ?? '';
 
 const TransactionsStockcardPrintout: React.FC<Props> = ({ columns, items, title }) => {
+  const { t } = useTranslation();
   const [mappedData, setMappedData] = useState([]);
   const [patientData, setPatientData] = useState<Record<string, StockCardPatient | null>>({});
 
@@ -61,7 +63,7 @@ const TransactionsStockcardPrintout: React.FC<Props> = ({ columns, items, title 
   useEffect(() => {
     // Map items with patient data
     const data = items.map((stockItemTransaction) => {
-      const patient = stockItemTransaction.patientUuid ? patientData[stockItemTransaction.patientUuid] : null;
+      const patient = patientData[stockItemTransaction.patientUuid];
 
       return {
         ...stockItemTransaction,
@@ -124,13 +126,13 @@ const TransactionsStockcardPrintout: React.FC<Props> = ({ columns, items, title 
             : '',
         patientId: stockItemTransaction?.patientId ?? '',
         patientUuid: stockItemTransaction?.patientUuid ?? '',
-        patientName: patient?.person?.display ?? '',
+        patientName: patient === null ? t('couldNotLoad', "Couldn't load") : patient?.person?.display ?? '',
         patientIdentifier: getPatientIdentifier(patient),
       };
     });
 
     setMappedData(data);
-  }, [items, patientData]);
+  }, [items, patientData, t]);
 
   return (
     <div>

@@ -116,7 +116,7 @@ describe('TransactionsStockcardPrintPreviewModal', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the other patients when one of them could not be loaded', async () => {
+  it('says which patient could not be loaded and still shows the others', async () => {
     mockOpenmrsFetch.mockImplementation((url: string) =>
       url.includes('/patient/patient-2')
         ? Promise.reject(new Error('Server responded with 500'))
@@ -141,7 +141,7 @@ describe('TransactionsStockcardPrintPreviewModal', () => {
     );
 
     expect(await screen.findByRole('row', { name: /^john doe 100gej .* batch-001/i })).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: /batch-002/i })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /^couldn't load .* batch-002/i })).toBeInTheDocument();
   });
 
   it('loads a patient with several transactions only once', async () => {
